@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Rebuild resources/atlases/unit-atlas.png for Frente Orbital.
+
+The atlas is a strip of 13x13 grayscale cells that the unit shader colours
+by band:  L = 180 (territory colour), M = 130 (mid), C = 100 (centre accent),
+D = 70 (border colour), '.' = transparent.
+
+Ships, planes and satellites are drawn pointing RIGHT (+x); the shader rotates
+them to their heading. Columns 0-11 keep the upstream order (the ship columns
+are redrawn as real ship silhouettes); new units are appended after them.
+
+Usage: python3 scripts/frente/build_unit_sprites.py
+"""
+
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+ATLAS = ROOT / "resources" / "atlases" / "unit-atlas.png"
+ORIGINAL = ROOT / "scripts" / "frente" / "unit-atlas.original.png"
+CELL = 13
+BANDS = {"L": 180, "M": 130, "C": 100, "D": 70}
+
+TRANSPORT = [
+    ".DDDDDD..",
+    "DLLLLLLD.",
+    "DLDLDLLLD",
+    "DLLLLLLD.",
+    ".DDDDDD..",
+]
+
+TRADE_SHIP = [
+    "LLLLLLLLL..",
+    "LDMDMDMDDL.",
+    "LDMDMDMDDDL",
+    "LDMDMDMDDL.",
+    "LLLLLLLLL..",
+]
+
+WARSHIP = [
+    "..DDDDDDD....",
+    ".DLLLLLLLDD..",
+    "DLLLDDDLLLLD.",
+    "DLCCDCDLLLLLD",
+    "DLLLDDDLLLLD.",
+    ".DLLLLLLLDD..",
+    "..DDDDDDD....",
+]
+
+PLANE = [
+    "...DD......",
+    "...DLD.....",
+    "...DLLD....",
+    "D..DLLLD...",
+    "DLDDLLLLDD.",
+    "DLLLLLLLLLD",
+    "DLDDLLLLDD.",
+    "D..DLLLD...",
+    "...DLLD....",
+    "...DLD.....",
+    "...DD......",
+]
+
+SATELLITE = [
+    "......D......",
+    "DDDD.DLD.DDDD",
+    "DMMD.DLD.DMMD",
+    "DMMDDDCDDDMMD",
+    "DMMD.DLD.DMMD",
+    "DDDD.DLD.DDDD",
+    "......D......",
+]
+
+# Falling orbital-cannon round: a bright 5x5 diamond.
+ORBITAL_STRIKE = [
+    "..L..",
+    ".LML.",
+    "LMCML",
+    ".LML.",
+    "..L..",
+]
+
+
+def stamp(img: Image.Image, col: int, art: list[str]) -> None:
+    h = len(art)
+    w = len(art[0])
+    assert all(len(r) == w for r in art), art
+    assert w <= CELL and h <= CELL
+    ox = col * CELL + (CELL - w) // 2
+    oy = (CELL - h) // 2
+    px = img.load()
+    for y in range(CELL):
+        for x in range(CELL):
+            px[col * CELL + x, y] = (0, 0, 0, 0)
+    for y, row in enumerate(art):
+        for x, ch in enumerate(row):
+            if ch == ".":
+                continue
+            g = BANDS[ch]
+            px[ox + x, oy + y] = (g, g, g, 255)
+
+
+def main() -> None:
+    src = Image.open(ORIGINAL if ORIGINAL.exists() else ATLAS).convert("RGBA")
+    if not ORIGINAL.exists():
+        src.save(ORIGINAL)
+    upstream_cols = src.width // CELL  # 12
+    extra = [PLANE, SATELLITE, ORBITAL_STRIKE]
+    out = Image.new("RGBA", ((upstream_cols + len(extra)) * CELL, CELL))
+    out.paste(src.crop((0, 0, upstream_cols * CELL, CELL)), (0, 0))
+    stamp(out, 0, TRANSPORT)
+    stamp(out, 1, TRADE_SHIP)
+    stamp(out, 2, WARSHIP)
+    for i, art in enumerate(extra):
+        stamp(out, upstream_cols + i, art)
+    out.save(ATLAS)
+    print(f"wrote {ATLAS} ({out.width}x{out.height})")
+
+
+if __name__ == "__main__":
+    main()

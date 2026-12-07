@@ -1,6 +1,10 @@
 /**
  * UnitPass — GPU-rendered mobile unit sprites.
  *
+ * Frente Orbital: ships, bombers and satellites are drawn as real silhouettes
+ * pointing +x and rotated to their heading (byte 15 of the instance, 0-255 →
+ * 0-2π). The heading is derived CPU-side from each unit's recent movement.
+ *
  * Renders all mobile (non-structure) units: boats, nukes, shells, SAM
  * missiles, and MIRV warheads. All unit types are rotationally symmetric
  * — no rotation needed. Sprites are tiny grayscale PNGs colorized on the
@@ -39,10 +43,13 @@ import {
   SMOOTHED_NUKE_TYPES,
   TrainType,
   UT_ATOM_BOMB,
+  UT_BOMBER,
   UT_HYDROGEN_BOMB,
   UT_MIRV,
   UT_MIRV_WARHEAD,
+  UT_ORBITAL_STRIKE,
   UT_SAM_MISSILE,
+  UT_SATELLITE,
   UT_SHELL,
   UT_TRADE_SHIP,
   UT_TRAIN,
@@ -85,6 +92,9 @@ const UNIT_ORDER = [
   "TrainEngine",
   "TrainCarriage",
   "TrainCarriageLoaded",
+  UT_BOMBER,
+  UT_SATELLITE,
+  UT_ORBITAL_STRIKE,
 ] as const;
 
 const ATLAS_COLS = UNIT_ORDER.length;
@@ -98,6 +108,19 @@ const WARSHIP_COL = UNIT_ORDER.indexOf(UT_WARSHIP);
 /** First atlas column of the train sprites (engine, carriage, loaded
  *  carriage are contiguous) — gates the train cosmetic effect. */
 const TRAIN_FIRST_COL = UNIT_ORDER.indexOf("TrainEngine");
+const TRAIN_LAST_COL = UNIT_ORDER.indexOf("TrainCarriageLoaded");
+
+/** Units drawn as directional silhouettes, rotated to their heading. */
+const ROTATING_TYPES: ReadonlySet<string> = new Set([
+  UT_TRANSPORT,
+  UT_TRADE_SHIP,
+  UT_WARSHIP,
+  UT_BOMBER,
+  UT_SATELLITE,
+]);
+
+/** Tiles a unit must travel before its heading is re-aimed. Larger = steadier. */
+const HEADING_ANCHOR_DIST = 3;
 
 // ---------------------------------------------------------------------------
 // Instance data layout
@@ -109,7 +132,7 @@ const TRAIN_FIRST_COL = UNIT_ORDER.indexOf("TrainEngine");
  *   uint8 atlasIdx         —  1 byte  (atlas column 0–11)
  *   uint8 flags            —  1 byte  (0 = normal, 1 = flicker, 2 = angry, 3 = trade-friendly, 4 = retreating, 5 = flicker-untargetable)
  *   uint8 flickerHash      —  1 byte  (per-instance flicker phase offset)
- *   1 byte padding         — aligns to 4-byte boundary
+ *   uint8 heading          —  1 byte  (0-255 → 0-2π, clockwise from +x)
  */
 const FLOATS_PER_INSTANCE = 4;
 const BYTES_PER_INSTANCE = FLOATS_PER_INSTANCE * 4;
@@ -130,6 +153,7 @@ const TRAIN_CARRIAGE_LOADED_COL = UNIT_ORDER.indexOf("TrainCarriageLoaded");
 
 /** Nuke + warhead types — rendered with flickering hot colors */
 const FLICKER_TYPES: ReadonlySet<string> = new Set([
+  UT_ORBITAL_STRIKE,
   UT_ATOM_BOMB,
   UT_HYDROGEN_BOMB,
   UT_MIRV,
@@ -141,6 +165,9 @@ const FLICKER_TYPES: ReadonlySet<string> = new Set([
 /** Missile/projectile types — rendered on top of structures in the layer order.
  *  Ground/sea units (boats, trains) render below structures. */
 const MISSILE_TYPES: ReadonlySet<string> = new Set([
+  UT_BOMBER,
+  UT_SATELLITE,
+  UT_ORBITAL_STRIKE,
   UT_ATOM_BOMB,
   UT_HYDROGEN_BOMB,
   UT_MIRV,
@@ -186,9 +213,9 @@ function createUnitVao(
   gl.vertexAttribPointer(1, 3, gl.FLOAT, false, BYTES_PER_INSTANCE, 0);
   gl.vertexAttribDivisor(1, 1);
 
-  // Attribute 2: per-instance (atlasIdx, flags, flickerHash) — 3 uint8s at offset 12, converted to float
+  // Attribute 2: per-instance (atlasIdx, flags, flickerHash, heading) — 4 uint8s at offset 12, converted to float
   gl.enableVertexAttribArray(2);
-  gl.vertexAttribPointer(2, 3, gl.UNSIGNED_BYTE, false, BYTES_PER_INSTANCE, 12);
+  gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, false, BYTES_PER_INSTANCE, 12);
   gl.vertexAttribDivisor(2, 1);
 
   gl.bindVertexArray(null);
@@ -257,6 +284,12 @@ export class UnitPass {
   private typeToAtlasCol = new Map<string, number>();
   private mapW: number;
 
+  /** Per-unit heading state: anchor position + smoothed angle (radians). */
+  private headings = new Map<
+    number,
+    { ax: number; ay: number; angle: number }
+  >();
+
   // Trade-friendly detection: enemy trade ships heading to a self/allied port
   private localPlayerID = 0;
   private friendlyOwners = new Set<number>();
@@ -297,6 +330,7 @@ export class UnitPass {
         WARSHIP_COL,
         WARSHIP_EFFECT_ROW_BASE: WARSHIP_EFFECT_BLOCK * MAX_TRAIL_COLORS,
         TRAIN_FIRST_COL,
+        TRAIN_LAST_COL,
         TRAIN_EFFECT_ROW_BASE: TRAIN_EFFECT_BLOCK * MAX_TRAIL_COLORS,
       }),
       "UnitPass",
@@ -410,6 +444,7 @@ export class UnitPass {
     ownerID: number,
     atlasIdx: number,
     flags: number,
+    heading = 0,
   ): void {
     this.groundBuf.ensureCapacity(this.groundCount + 1);
     const off = this.groundCount * FLOATS_PER_INSTANCE;
@@ -420,6 +455,7 @@ export class UnitPass {
     this.groundBuf.uint8[byteOff + 12] = atlasIdx;
     this.groundBuf.uint8[byteOff + 13] = flags;
     this.groundBuf.uint8[byteOff + 14] = flickerHashByte(x, y);
+    this.groundBuf.uint8[byteOff + 15] = heading;
     this.groundCount++;
   }
 
@@ -429,6 +465,7 @@ export class UnitPass {
     ownerID: number,
     atlasIdx: number,
     flags: number,
+    heading = 0,
   ): void {
     this.missileBuf.ensureCapacity(this.missileCount + 1);
     const off = this.missileCount * FLOATS_PER_INSTANCE;
@@ -439,7 +476,34 @@ export class UnitPass {
     this.missileBuf.uint8[byteOff + 12] = atlasIdx;
     this.missileBuf.uint8[byteOff + 13] = flags;
     this.missileBuf.uint8[byteOff + 14] = flickerHashByte(x, y);
+    this.missileBuf.uint8[byteOff + 15] = heading;
     this.missileCount++;
+  }
+
+  /** Heading byte (0-255) for a directional unit, smoothed across ticks. */
+  private headingByte(unit: UnitState, x: number, y: number): number {
+    let h = this.headings.get(unit.id);
+    if (h === undefined) {
+      const lx = unit.lastPos % this.mapW;
+      const ly = (unit.lastPos - lx) / this.mapW;
+      const angle = unit.lastPos !== unit.pos ? Math.atan2(y - ly, x - lx) : 0;
+      h = { ax: x, ay: y, angle };
+      this.headings.set(unit.id, h);
+    }
+    const dx = x - h.ax;
+    const dy = y - h.ay;
+    if (dx * dx + dy * dy >= HEADING_ANCHOR_DIST * HEADING_ANCHOR_DIST) {
+      const target = Math.atan2(dy, dx);
+      let diff = target - h.angle;
+      while (diff > Math.PI) diff -= 2 * Math.PI;
+      while (diff < -Math.PI) diff += 2 * Math.PI;
+      h.angle += diff * 0.6;
+      h.ax = x;
+      h.ay = y;
+    }
+    let a = h.angle % (2 * Math.PI);
+    if (a < 0) a += 2 * Math.PI;
+    return Math.round((a / (2 * Math.PI)) * 256) & 255;
   }
 
   setFrameTick(frameTick: number): void {
@@ -454,6 +518,12 @@ export class UnitPass {
     this.groundCount = 0;
     this.missileCount = 0;
     this.smoothSegs.length = 0;
+
+    // Drop heading state of units that are gone.
+    for (const id of this.headings.keys()) {
+      const u = units.get(id);
+      if (u === undefined || !u.isActive) this.headings.delete(id);
+    }
 
     for (const unit of units.values()) {
       if (!unit.isActive || unit.waitTicks > 0) continue;
@@ -523,6 +593,9 @@ export class UnitPass {
 
       const x = unit.pos % this.mapW;
       const y = (unit.pos - x) / this.mapW;
+      const heading = ROTATING_TYPES.has(unit.unitType)
+        ? this.headingByte(unit, x, y)
+        : 0;
 
       if (isMissile) {
         if (
@@ -533,7 +606,7 @@ export class UnitPass {
           const ly = (unit.lastPos - lx) / this.mapW;
           this.smoothSegs.push(this.missileCount, lx, ly, x, y);
         }
-        this.emitMissile(x, y, unit.ownerID, atlasIdx, flags);
+        this.emitMissile(x, y, unit.ownerID, atlasIdx, flags, heading);
 
         // Shells emit a second instance at lastPos (2-pixel trail effect)
         if (unit.unitType === UT_SHELL && unit.lastPos !== unit.pos) {
@@ -542,7 +615,7 @@ export class UnitPass {
           this.emitMissile(lx, ly, unit.ownerID, atlasIdx, flags);
         }
       } else {
-        this.emitGround(x, y, unit.ownerID, atlasIdx, flags);
+        this.emitGround(x, y, unit.ownerID, atlasIdx, flags, heading);
       }
     }
 

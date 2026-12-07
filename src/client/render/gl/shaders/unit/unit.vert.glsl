@@ -5,7 +5,7 @@ layout(location = 0) in vec2 aPos;
 
 // Per-instance attributes
 layout(location = 1) in vec3 aInstPos;   // x, y, ownerID
-layout(location = 2) in vec3 aInstFlags; // atlasIdx, flags, flickerHash (uint8→float)
+layout(location = 2) in vec4 aInstFlags; // atlasIdx, flags, flickerHash, heading (uint8→float)
 
 uniform mat3  uCamera;
 
@@ -46,7 +46,13 @@ void main() {
   float halfSize = uUnitSize * 0.5 * scale;
 
   vec2 center = vec2(worldX + 0.5, worldY + 0.5);
-  vec2 worldPos = center + (aPos - 0.5) * halfSize * 2.0;
+  // Directional sprites (ships, bombers, satellites) point +x in the atlas and
+  // are rotated to their heading; everything else has heading 0.
+  float ang = aInstFlags.w * (6.28318530718 / 256.0);
+  float ca = cos(ang);
+  float sa = sin(ang);
+  vec2 off = (aPos - 0.5) * halfSize * 2.0;
+  vec2 worldPos = center + vec2(off.x * ca - off.y * sa, off.x * sa + off.y * ca);
   vWorldPos = worldPos;
 
   vec3 clip = uCamera * vec3(worldPos, 1.0);
