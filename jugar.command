@@ -23,7 +23,7 @@ falta_node() {
 
 command -v node >/dev/null 2>&1 || falta_node
 case "$(node -v)" in
-  v24*) ;;
+  v24*|v25*|v26*|v27*) ;;
   *) echo "Tienes Node $(node -v)."; falta_node ;;
 esac
 

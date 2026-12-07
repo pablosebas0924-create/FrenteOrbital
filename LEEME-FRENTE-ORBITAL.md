@@ -18,7 +18,7 @@ Precios: aeropuerto 750k (sube con cada uno), bombardero 400k por salida, base e
 
 ## Jugar con tus amigos (Mac)
 
-1. Instala **Node.js 24** desde <https://nodejs.org> (o `brew install node@24`).
+1. Instala **Node.js 24 o más nuevo** desde <https://nodejs.org> (o `brew install node@24`).
 2. Para que entren amigos desde su casa, instala **cloudflared**: `brew install cloudflared` (gratis, sin cuenta).
 3. Doble clic en **`jugar.command`** (la primera vez: clic derecho → Abrir, por el aviso de seguridad de macOS).
    - La primera vez instala y compila (unos minutos). Las siguientes arranca al momento.
