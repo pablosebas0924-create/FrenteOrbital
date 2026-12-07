@@ -757,7 +757,7 @@ export class GameModeSelector extends LitElement {
             ${translateText("frente.new_title")}
           </h3>
           <div
-            class="mt-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"
+            class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"
           >
             ${(
               [
