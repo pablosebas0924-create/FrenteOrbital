@@ -6,7 +6,6 @@ import {
   isSteamShell,
 } from "../DesktopShell";
 import { currentGameVersion } from "../GameVersion";
-import { translateText } from "../Utils";
 import { FRENTE_SOURCE_URL } from "./FrenteConfig";
 
 @customElement("page-footer")
@@ -50,14 +49,14 @@ export class Footer extends LitElement {
             class="flex items-center justify-center gap-4 lg:gap-6 pt-2 w-full relative"
           >
             <span class="text-xs text-white/60 text-center px-4">
-              ${translateText("frente.based_on")}
+              <span data-i18n="frente.based_on"></span>
               <a
                 href=${FRENTE_SOURCE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 class="underline hover:text-white"
-                >${translateText("frente.source_code")}</a
-              >
+                data-i18n="frente.source_code"
+              ></a>
             </span>
           </div>
           <!-- Steam build only. The nav bar shows the game version alone so it

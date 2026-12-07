@@ -16,7 +16,12 @@ import { UnitType } from "@openfront/engine-api/game/GameTypes";
 import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { maxHealthWithVeterancy } from "@openfront/engine-lib/game/Veterancy";
 import type { RendererConfig, UnitState } from "../../types";
-import { UT_MISSILE_SILO, UT_SAM_LAUNCHER } from "../../types";
+import {
+  UT_AIRPORT,
+  UT_BOMBER,
+  UT_MISSILE_SILO,
+  UT_SAM_LAUNCHER,
+} from "../../types";
 import type { RenderSettings } from "../RenderSettings";
 import { createProgram } from "../utils/GlUtils";
 
@@ -146,11 +151,14 @@ export class BarPass {
       if (unit.health === null || unit.health <= 0) continue;
       // Veteran warships have a higher effective max health, so a full veteran
       // ship reads as full. Shared with the engine's UnitImpl.maxHealth().
-      const maxHealth = maxHealthWithVeterancy(
-        this.warshipMaxHealth,
-        unit.veterancy,
-        this.veterancyHealthBonus,
-      );
+      const maxHealth =
+        unit.unitType === UT_BOMBER
+          ? (this.config.unitInfo(UnitType.Bomber).maxHealth ?? 1)
+          : maxHealthWithVeterancy(
+              this.warshipMaxHealth,
+              unit.veterancy,
+              this.veterancyHealthBonus,
+            );
       if (unit.health < maxHealth) {
         this.pushHealth(unit, unit.health / maxHealth);
       }
@@ -318,7 +326,8 @@ export class BarPass {
     // Missile readiness (Silo / SAM)
     if (
       unit.unitType === UT_MISSILE_SILO ||
-      unit.unitType === UT_SAM_LAUNCHER
+      unit.unitType === UT_SAM_LAUNCHER ||
+      unit.unitType === UT_AIRPORT
     ) {
       const readiness = this.missileReadiness(unit, gameTick);
       if (readiness < 1) return readiness;
@@ -337,7 +346,9 @@ export class BarPass {
     const cooldown =
       unit.unitType === UT_SAM_LAUNCHER
         ? this.config.SAMCooldown()
-        : this.config.SiloCooldown();
+        : unit.unitType === UT_AIRPORT
+          ? this.config.airportCooldown()
+          : this.config.SiloCooldown();
 
     let readiness = ready / maxMissiles;
     for (const timer of unit.missileTimerQueue) {
