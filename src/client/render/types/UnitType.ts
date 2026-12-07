@@ -82,6 +82,9 @@ export const NUKE_MAGNITUDES: Readonly<
   [UT_ATOM_BOMB]: { inner: 12, outer: 30 },
   [UT_HYDROGEN_BOMB]: { inner: 80, outer: 100 },
   [UT_MIRV_WARHEAD]: { inner: 12, outer: 18 },
+  // Frente Orbital: must match Config.orbitalStrikeRadius / bomberBlastRadius
+  [UT_ORBITAL_STRIKE]: { inner: 7, outer: 7 },
+  [UT_BOMBER]: { inner: 9, outer: 9 },
 };
 
 // ---------------------------------------------------------------------------

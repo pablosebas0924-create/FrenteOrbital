@@ -7,6 +7,7 @@ import {
   UT_ATOM_BOMB,
   UT_HYDROGEN_BOMB,
   UT_MIRV_WARHEAD,
+  UT_ORBITAL_STRIKE,
 } from "../../../types";
 import type { RenderSettings } from "../../RenderSettings";
 
@@ -24,6 +25,8 @@ export function nukeExplosionRadius(
     case UT_HYDROGEN_BOMB:
       return fx.nukeRadiusHydro;
     case UT_MIRV_WARHEAD:
+      return fx.nukeRadiusMirv;
+    case UT_ORBITAL_STRIKE:
       return fx.nukeRadiusMirv;
     default:
       return undefined;

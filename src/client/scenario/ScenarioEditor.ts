@@ -145,6 +145,8 @@ const UNIT_NAMES: Record<UnitPick, string> = {
   [UnitType.Port]: "unit_type.port",
   [UnitType.Factory]: "unit_type.factory",
   [UnitType.Warship]: "unit_type.warship",
+  [UnitType.Airport]: "unit_type.airport",
+  [UnitType.SpacePort]: "unit_type.space_port",
 };
 
 const UNIT_PROBLEMS: Record<UnitProblem, string> = {
@@ -169,6 +171,11 @@ const DISABLEABLE_UNITS: [UnitType, string][] = [
   [UnitType.HydrogenBomb, "unit_type.hydrogen_bomb"],
   [UnitType.MIRV, "unit_type.mirv"],
   [UnitType.Factory, "unit_type.factory"],
+  [UnitType.Airport, "unit_type.airport"],
+  [UnitType.Bomber, "unit_type.bomber"],
+  [UnitType.SpacePort, "unit_type.space_port"],
+  [UnitType.Satellite, "unit_type.satellite"],
+  [UnitType.OrbitalStrike, "unit_type.orbital_strike"],
 ];
 
 /** The game's alliance duration in minutes, when the settings don't set one. */

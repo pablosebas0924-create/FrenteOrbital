@@ -492,7 +492,12 @@ export class UnitPass {
     }
     const dx = x - h.ax;
     const dy = y - h.ay;
-    if (dx * dx + dy * dy >= HEADING_ANCHOR_DIST * HEADING_ANCHOR_DIST) {
+    const d2 = dx * dx + dy * dy;
+    if (d2 > 40 * 40) {
+      // Teleport (a satellite wrapping around the map): keep the heading.
+      h.ax = x;
+      h.ay = y;
+    } else if (d2 >= HEADING_ANCHOR_DIST * HEADING_ANCHOR_DIST) {
       const target = Math.atan2(dy, dx);
       let diff = target - h.angle;
       while (diff > Math.PI) diff -= 2 * Math.PI;

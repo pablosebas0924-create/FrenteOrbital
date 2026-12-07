@@ -168,6 +168,9 @@ export class UnitDisplay extends LitElement implements Controller {
   private _port = 0;
   private _defensePost = 0;
   private _samLauncher = 0;
+  private _airports = 0;
+  private _spacePorts = 0;
+  private _satellites = 0;
   private allDisabled = false;
   private enabledUnitCount = 0;
   private tutorialMode = false;
@@ -722,6 +725,9 @@ export class UnitDisplay extends LitElement implements Controller {
     this._samLauncher = player.totalUnitLevels(UnitType.SAMLauncher);
     this._factories = player.totalUnitLevels(UnitType.Factory);
     this._warships = player.totalUnitLevels(UnitType.Warship);
+    this._airports = player.totalUnitLevels(UnitType.Airport);
+    this._spacePorts = player.totalUnitLevels(UnitType.SpacePort);
+    this._satellites = player.totalUnitLevels(UnitType.Satellite);
     this.requestUpdate();
   }
 
@@ -844,6 +850,46 @@ export class UnitDisplay extends LitElement implements Controller {
               UnitType.MIRV,
               "mirv",
               this.getHotkey("buildMIRV", "Digit0"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "airport",
+              this._airports,
+              UnitType.Airport,
+              "airport",
+              this.getHotkey("buildAirport", "KeyZ"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "bomber",
+              null,
+              UnitType.Bomber,
+              "bomber",
+              this.getHotkey("buildBomber", "KeyV"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "space-port",
+              this._spacePorts,
+              UnitType.SpacePort,
+              "space_port",
+              this.getHotkey("buildSpacePort", "Shift+KeyZ"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "satellite",
+              this._satellites,
+              UnitType.Satellite,
+              "satellite",
+              this.getHotkey("buildSatellite", "Shift+KeyV"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "orbital-strike",
+              null,
+              UnitType.OrbitalStrike,
+              "orbital_strike",
+              this.getHotkey("buildOrbitalStrike", "Shift+KeyX"),
               needs,
             )}
           </div>

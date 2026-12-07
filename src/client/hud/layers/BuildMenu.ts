@@ -37,6 +37,11 @@ const atomBombIcon = assetUrl("images/NukeIconWhite.svg");
 const portIcon = assetUrl("images/PortIcon.svg");
 const samlauncherIcon = assetUrl("images/SamLauncherIconWhite.svg");
 const shieldIcon = assetUrl("images/ShieldIconWhite.svg");
+const airportIcon = assetUrl("images/AirportIconWhite.svg");
+const bomberIcon = assetUrl("images/BomberIconWhite.svg");
+const spacePortIcon = assetUrl("images/SpacePortIconWhite.svg");
+const satelliteIcon = assetUrl("images/SatelliteIconWhite.svg");
+const orbitalStrikeIcon = assetUrl("images/OrbitalStrikeIconWhite.svg");
 
 export interface BuildItemDisplay {
   unitType: PlayerBuildableUnitType;
@@ -117,6 +122,44 @@ const buildTable: BuildItemDisplay[][] = [
       description: "build_menu.desc.factory",
       key: "unit_type.factory",
       countable: true,
+    },
+  ],
+  // Frente Orbital
+  [
+    {
+      unitType: UnitType.Airport,
+      icon: airportIcon,
+      description: "build_menu.desc.airport",
+      key: "unit_type.airport",
+      countable: true,
+    },
+    {
+      unitType: UnitType.Bomber,
+      icon: bomberIcon,
+      description: "build_menu.desc.bomber",
+      key: "unit_type.bomber",
+      countable: false,
+    },
+    {
+      unitType: UnitType.SpacePort,
+      icon: spacePortIcon,
+      description: "build_menu.desc.space_port",
+      key: "unit_type.space_port",
+      countable: true,
+    },
+    {
+      unitType: UnitType.Satellite,
+      icon: satelliteIcon,
+      description: "build_menu.desc.satellite",
+      key: "unit_type.satellite",
+      countable: true,
+    },
+    {
+      unitType: UnitType.OrbitalStrike,
+      icon: orbitalStrikeIcon,
+      description: "build_menu.desc.orbital_strike",
+      key: "unit_type.orbital_strike",
+      countable: false,
     },
   ],
 ];

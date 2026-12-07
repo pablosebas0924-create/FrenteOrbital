@@ -39,6 +39,12 @@ export function getDefaultKeybinds(isMac: boolean): Record<string, string> {
     buildAtomBomb: "Digit8",
     buildHydrogenBomb: "Digit9",
     buildMIRV: "Digit0",
+    // Frente Orbital
+    buildAirport: "KeyZ",
+    buildBomber: "KeyV",
+    buildSpacePort: "Shift+KeyZ",
+    buildSatellite: "Shift+KeyV",
+    buildOrbitalStrike: "Shift+KeyX",
     attackRatioDown: "KeyT",
     attackRatioUp: "KeyY",
     boatAttack: "KeyB",

@@ -82,6 +82,9 @@ export class BomberExecution implements Execution {
       if (!this.returning) {
         this.dropBombs();
         this.returning = true;
+        // Clear the target ring on the way home.
+        this.bomber.setTargetTile(undefined);
+        this.bomber.touch();
       } else {
         this.bomber.delete(false);
         this.active = false;
