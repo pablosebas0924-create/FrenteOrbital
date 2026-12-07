@@ -1,10 +1,4 @@
 {
-  "lang": {
-    "en": "Spanish",
-    "lang_code": "es",
-    "native": "Español",
-    "svg": "es"
-  },
   "account_modal": {
     "cancel_subscription": "Cancelar",
     "cancel_subscription_confirm": "¿Cancelar tu suscripción? Podrías perder el acceso de inmediato.",
@@ -793,6 +787,39 @@
     "minimize": "Minimizar",
     "open_on_twitch": "Abrir {channel} en Twitch"
   },
+  "frente": {
+    "based_on": "Frente Orbital es una versión modificada de OpenFront (AGPL-3.0). No es un juego oficial de OpenFront.",
+    "how_to_play": "¿Cómo quieres jugar?",
+    "how_to_play_sub": "Elige un modo. Para jugar con amigos, uno crea la sala y comparte el código.",
+    "mode_friends": "Partida con amigos",
+    "mode_friends_cta": "Crear sala",
+    "mode_friends_desc": "Crea una sala privada, elige mapa y reglas, y pasa el código a tus amigos.",
+    "mode_join": "Unirse a una sala",
+    "mode_join_cta": "Meter código",
+    "mode_join_desc": "Mete el código que te ha pasado un amigo o entra en una sala abierta del servidor.",
+    "mode_solo": "Contra la IA",
+    "mode_solo_cta": "Jugar solo",
+    "mode_solo_desc": "Practica contra naciones y bots, con todos los ajustes que quieras.",
+    "mode_tutorial": "Tutorial",
+    "mode_tutorial_cta": "Empezar",
+    "mode_tutorial_desc": "Aprende lo básico en unos minutos antes de tu primera partida.",
+    "new_airport": "Aeropuertos",
+    "new_airport_desc": "Cada nivel añade un escuadrón de bombarderos",
+    "new_bomber": "Bombarderos",
+    "new_bomber_desc": "Bombardean tropas y edificios; los SAM pueden derribarlos",
+    "new_orbital": "Cañón orbital",
+    "new_orbital_desc": "Disparo preciso que quema el terreno. No se puede interceptar",
+    "new_satellite": "Satélites",
+    "new_satellite_desc": "Dan oro desde la órbita y cargan el cañón",
+    "new_ships": "Barcos de verdad",
+    "new_ships_desc": "Lanchas, mercantes y buques de guerra con su forma, mirando hacia donde navegan",
+    "new_space_port": "Base espacial",
+    "new_space_port_desc": "Pon hasta 3 satélites en órbita",
+    "new_title": "Novedades de Frente Orbital",
+    "public_hint": "Aquí salen las partidas públicas cuando alguien del servidor abre una. Para jugar en privado usa Partida con amigos.",
+    "public_title": "Partidas públicas en este servidor",
+    "source_code": "Código fuente"
+  },
   "friends": {
     "accept": "Aceptar",
     "add_friend": "Añadir amigo",
@@ -1210,6 +1237,12 @@
     "lobby_creator": "Expulsado por el creador del lobby",
     "match_cancelled": "Partida cancelada: un jugador falló a conectarse. No has perdido ELO."
   },
+  "lang": {
+    "en": "Spanish",
+    "lang_code": "es",
+    "native": "Español",
+    "svg": "es"
+  },
   "leaderboard": {
     "allies": "Aliados",
     "betrayals": "Traiciones",
@@ -1296,7 +1329,7 @@
     "solo": "Solo",
     "store": "Tienda",
     "terms_of_service": "Términos de servicio",
-    "title": "OpenFront (ALPHA)",
+    "title": "Frente Orbital",
     "troubleshooting": "Solución de problemas",
     "tutorial": "Tutorial",
     "user_avatar_alt": "Foto de perfil de {username}",

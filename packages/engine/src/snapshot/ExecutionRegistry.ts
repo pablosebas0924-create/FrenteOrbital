@@ -1,15 +1,12 @@
 // Every entry is `<ClassName>Snapshot`, exported next to its class.
+import { AirportExecutionSnapshot } from "../execution/AirportExecution";
 import { AllianceExtensionExecutionSnapshot } from "../execution/alliance/AllianceExtensionExecution";
 import { AllianceRejectExecutionSnapshot } from "../execution/alliance/AllianceRejectExecution";
 import { AllianceRequestExecutionSnapshot } from "../execution/alliance/AllianceRequestExecution";
 import { BreakAllianceExecutionSnapshot } from "../execution/alliance/BreakAllianceExecution";
-import { AirportExecutionSnapshot } from "../execution/AirportExecution";
 import { AttackExecutionSnapshot } from "../execution/AttackExecution";
-import { BomberExecutionSnapshot } from "../execution/BomberExecution";
-import { OrbitalStrikeExecutionSnapshot } from "../execution/OrbitalStrikeExecution";
-import { SatelliteExecutionSnapshot } from "../execution/SatelliteExecution";
-import { SpacePortExecutionSnapshot } from "../execution/SpacePortExecution";
 import { BoatRetreatExecutionSnapshot } from "../execution/BoatRetreatExecution";
+import { BomberExecutionSnapshot } from "../execution/BomberExecution";
 import { CityExecutionSnapshot } from "../execution/CityExecution";
 import { ConstructionExecutionSnapshot } from "../execution/ConstructionExecution";
 import { CrowdControlExecutionSnapshot } from "../execution/CrowdControlExecution";
@@ -29,6 +26,7 @@ import { MoveWarshipExecutionSnapshot } from "../execution/MoveWarshipExecution"
 import { NationExecutionSnapshot } from "../execution/NationExecution";
 import { NoOpExecutionSnapshot } from "../execution/NoOpExecution";
 import { NukeExecutionSnapshot } from "../execution/NukeExecution";
+import { OrbitalStrikeExecutionSnapshot } from "../execution/OrbitalStrikeExecution";
 import { PauseExecutionSnapshot } from "../execution/PauseExecution";
 import { PlayerExecutionSnapshot } from "../execution/PlayerExecution";
 import { PortExecutionSnapshot } from "../execution/PortExecution";
@@ -37,7 +35,9 @@ import { RecomputeRailClusterExecutionSnapshot } from "../execution/RecomputeRai
 import { RetreatExecutionSnapshot } from "../execution/RetreatExecution";
 import { SAMLauncherExecutionSnapshot } from "../execution/SAMLauncherExecution";
 import { SAMMissileExecutionSnapshot } from "../execution/SAMMissileExecution";
+import { SatelliteExecutionSnapshot } from "../execution/SatelliteExecution";
 import { ShellExecutionSnapshot } from "../execution/ShellExecution";
+import { SpacePortExecutionSnapshot } from "../execution/SpacePortExecution";
 import { SpawnExecutionSnapshot } from "../execution/SpawnExecution";
 import { SpawnTimerExecutionSnapshot } from "../execution/SpawnTimerExecution";
 import { TargetPlayerExecutionSnapshot } from "../execution/TargetPlayerExecution";

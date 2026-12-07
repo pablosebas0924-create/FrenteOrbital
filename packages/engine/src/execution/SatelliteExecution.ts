@@ -92,7 +92,10 @@ export class SatelliteExecution implements Execution {
     this.player.addGold(BigInt(config.satelliteGoldPerTick()));
 
     const front = sat.missileTimerQueue()[0];
-    if (front !== undefined && ticks - front >= config.orbitalStrikeCooldown()) {
+    if (
+      front !== undefined &&
+      ticks - front >= config.orbitalStrikeCooldown()
+    ) {
       sat.reloadMissile();
     }
   }

@@ -5,15 +5,18 @@ import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { ClientEnv } from "src/client/ClientEnv";
 import { getDesktopSessionState } from "./Auth";
+import { FRENTE_SELF_HOSTED } from "./components/FrenteConfig";
+import "./components/FrenteLogo";
+import "./components/OfIcon";
 import {
   canJoinTrustedLobby,
   lobbyCard,
   mapAspectRatios,
-  trustLockIcon,
   trustRequiredDialog,
   viewerIsSignedIn,
   viewerIsTrusted,
 } from "./components/LobbyCard";
+import type { OfIconName } from "./components/OfIcon";
 import {
   getDesktopUpdateState,
   isDesktopShell,
@@ -49,7 +52,6 @@ import { UsernameInput } from "./UsernameInput";
 import {
   calculateServerTimeOffset,
   getGameModeLabel,
-  getGamesPlayed,
   getSecondsUntilServerTimestamp,
   reloadForUpdate,
   renderDuration,
@@ -58,17 +60,9 @@ import {
 } from "./Utils";
 import { isReplayShellHost } from "./VersionedReplay";
 
-const PRIMARY_ACTION =
-  "bg-malibu-blue hover:bg-aquarius active:bg-malibu-blue/80 hover:scale-y-105 hover:scale-x-[1.01]";
 const SECONDARY_ACTION =
   "bg-surface hover:brightness-[1.08] active:brightness-[0.95] hover:scale-105 hover:shadow-[var(--shadow-action-card-hover)]";
 const DISABLED = "opacity-50 cursor-not-allowed pointer-events-none";
-/** Tutorial card: the panel's gold, dark text for contrast. */
-const TUTORIAL_ACTION =
-  "bg-cyber-yellow hover:bg-yellow-300 active:bg-cyber-yellow/80 !text-gray-900 hover:scale-y-105 hover:scale-x-[1.01]";
-
-/** The Tutorial card shows beside Solo until the player has played this many games. */
-const TUTORIAL_CARD_MAX_GAMES = 5;
 
 /**
  * THE REACHABILITY RULE (OPE-439). Stated once, here; every other call site
@@ -428,7 +422,11 @@ export class GameModeSelector extends LitElement {
     // unreachable on the web, and the heartbeat's first attempts often settle
     // before this element exists (it is started in Main's initialize, we are
     // rendered by <play-page> later), so the event alone would miss them.
-    this.backendOutage = backendUnreachableConfirmed();
+    // Frente Orbital: a self-hosted server has no account API, so its
+    // "outage" must never lock the friends' buttons.
+    this.backendOutage = FRENTE_SELF_HOSTED
+      ? false
+      : backendUnreachableConfirmed();
     document.addEventListener(
       "backend-reachability",
       this.onBackendReachability,
@@ -547,6 +545,7 @@ export class GameModeSelector extends LitElement {
   };
 
   private onBackendReachability = (e: Event) => {
+    if (FRENTE_SELF_HOSTED) return;
     this.backendOutage = (
       e as CustomEvent<BackendReachabilityDetail>
     ).detail.confirmed;
@@ -683,135 +682,144 @@ export class GameModeSelector extends LitElement {
     this.requestUpdate();
   }
 
+  // Frente Orbital: the home menu is built around "how do you want to play?"
+  // — friends first, then solo; the public lobbies of this server sit below.
   render() {
     const ffa = this.lobbies?.games?.["ffa"]?.[0];
-    const teams = this.lobbies?.games?.["team"]?.[0];
-    const special = this.lobbies?.games?.["special"]?.[0];
-    // A lone secondary card takes both of the column's card rows.
-    const cardRows =
-      teams && special
-        ? { special: "sm:row-start-2", teams: "sm:row-start-3" }
-        : {
-            special: "sm:row-start-2 sm:row-span-2",
-            teams: "sm:row-start-2 sm:row-span-2",
-          };
-
-    // DOM is in phone order; sm+ places the same elements onto a grid and
-    // reading-flow keeps focus order following the rows (Chromium only).
-    // On compact screens (styles.css) Solo/Tutorial sit under the hero card only,
-    // and the lobby column runs down beside them, so its two cards get that height.
     return html`
-      <div
-        class="flex flex-col gap-4 sm:compact:gap-3 w-full px-4 pb-4 mx-auto sm:px-0 sm:pb-0 sm:grid sm:grid-cols-[2fr_1fr] sm:grid-rows-[min(24rem,40vh)_auto_auto] sm:compact:grid-rows-[minmax(min(24rem,40vh),auto)_3.5rem_auto] desktop:sm:grid-rows-[40vh_auto_auto] sm:[reading-flow:grid-rows]"
-      >
-        <div
-          class="flex gap-4 sm:compact:gap-3 h-14 sm:col-span-2 sm:row-start-2 sm:compact:col-span-1!"
+      <div class="flex flex-col gap-4 w-full px-4 pb-4 mx-auto sm:px-0 sm:pb-0">
+        <section
+          class="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-slate-950/90 via-indigo-950/85 to-slate-900/90 p-4 sm:p-6 shadow-[0_10px_40px_rgba(0,0,0,0.35)]"
         >
-          <div class="flex-[2]">
-            ${this.renderSmallActionCard(
-              translateText("main.solo"),
-              this.openSinglePlayerModal,
-              PRIMARY_ACTION,
+          <div
+            class="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-cyan-400/10 blur-3xl"
+          ></div>
+          <div
+            class="pointer-events-none absolute -left-10 -bottom-28 size-72 rounded-full bg-amber-300/10 blur-3xl"
+          ></div>
+          <div class="relative flex flex-col items-center gap-1 text-center">
+            <frente-logo size="lg"></frente-logo>
+            <h2
+              class="mt-3 text-lg sm:text-2xl font-bold text-white tracking-wide"
+            >
+              ${translateText("frente.how_to_play")}
+            </h2>
+            <p class="text-sm text-white/60">
+              ${translateText("frente.how_to_play_sub")}
+            </p>
+          </div>
+          <div
+            class="relative mt-4 sm:mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
+          >
+            ${this.renderModeCard({
+              icon: "team",
+              title: translateText("frente.mode_friends"),
+              desc: translateText("frente.mode_friends_desc"),
+              cta: translateText("frente.mode_friends_cta"),
+              onClick: this.openHostLobby,
+              accent: "from-sky-500 to-cyan-400",
+              highlight: true,
+              gated: true,
+            })}
+            ${this.renderModeCard({
+              icon: "alliance",
+              title: translateText("frente.mode_join"),
+              desc: translateText("frente.mode_join_desc"),
+              cta: translateText("frente.mode_join_cta"),
+              onClick: this.openJoinLobby,
+              accent: "from-violet-500 to-fuchsia-400",
+              badge: this.hostedLobbyCount(),
+              gated: true,
+            })}
+            ${this.renderModeCard({
+              icon: "nation",
+              title: translateText("frente.mode_solo"),
+              desc: translateText("frente.mode_solo_desc"),
+              cta: translateText("frente.mode_solo_cta"),
+              onClick: this.openSinglePlayerModal,
+              accent: "from-emerald-500 to-teal-400",
+            })}
+            ${this.renderModeCard({
+              icon: "info",
+              title: translateText("frente.mode_tutorial"),
+              desc: translateText("frente.mode_tutorial_desc"),
+              cta: translateText("frente.mode_tutorial_cta"),
+              onClick: this.startTutorial,
+              accent: "from-amber-400 to-yellow-300",
+            })}
+          </div>
+        </section>
+
+        <section
+          class="rounded-2xl border border-white/10 bg-surface/90 p-4 sm:p-5"
+        >
+          <h3 class="text-sm font-bold uppercase tracking-widest text-white/70">
+            ${translateText("frente.new_title")}
+          </h3>
+          <div
+            class="mt-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"
+          >
+            ${(
+              [
+                ["boat", "frente.new_ships"],
+                ["airport", "frente.new_airport"],
+                ["bomber", "frente.new_bomber"],
+                ["space-port", "frente.new_space_port"],
+                ["satellite", "frente.new_satellite"],
+                ["orbital-strike", "frente.new_orbital"],
+              ] as const
+            ).map(
+              ([icon, key]) =>
+                html`<div
+                  class="flex items-start gap-2 rounded-xl bg-white/[0.04] border border-white/10 p-2.5"
+                >
+                  <span class="mt-0.5 text-cyan-300 shrink-0"
+                    ><of-icon name=${icon} size="22"></of-icon
+                  ></span>
+                  <span class="min-w-0">
+                    <span class="block text-sm font-semibold text-white"
+                      >${translateText(key)}</span
+                    >
+                    <span class="block text-xs leading-snug text-white/55"
+                      >${translateText(key + "_desc")}</span
+                    >
+                  </span>
+                </div>`,
             )}
           </div>
-          ${
-            getGamesPlayed() < TUTORIAL_CARD_MAX_GAMES
-              ? html`<div class="flex-1">
-                  ${this.renderSmallActionCard(
-                    translateText("main.tutorial"),
-                    this.startTutorial,
-                    TUTORIAL_ACTION,
-                  )}
-                </div>`
-              : nothing
-          }
-        </div>
-        <div
-          class="grid grid-cols-3 gap-4 sm:compact:gap-3 h-14 sm:col-span-2 sm:row-start-3"
-        >
-          ${this.renderSmallActionCard(
-            translateText("main.create"),
-            this.openHostLobby,
-            SECONDARY_ACTION,
-            undefined,
-            true,
-          )}
-          ${this.renderSmallActionCard(
-            translateText("mode_selector.ranked_title"),
-            this.openRankedMenu,
-            SECONDARY_ACTION,
-            undefined,
-            true,
-            // Ranked admits trusted accounts only. A trusted viewer gets the
-            // green open lock; anyone else meets the red locks and the trust
-            // popup inside the ranked modal. Small, so it clears the label on
-            // narrow (mobile) buttons.
-            this.viewerTrusted
-              ? trustLockIcon(true, {
-                  tooltipTitle: translateText(
-                    "mode_selector.ranked_trust_tooltip_title",
-                  ),
-                  position: "top-1 right-1",
-                  small: true,
-                })
-              : nothing,
-          )}
-          ${this.renderSmallActionCard(
-            translateText("main.join"),
-            this.openJoinLobby,
-            SECONDARY_ACTION,
-            this.hostedLobbyCount(),
-            true,
-          )}
-        </div>
+        </section>
 
-        <div class="min-w-0 sm:col-start-1 sm:row-start-1">
-          ${
-            ffa?.gameConfig
-              ? this.renderLobbyCard(ffa, getGameModeLabel(ffa.gameConfig))
-              : this.offlineForLobbies()
-                ? this.renderLobbiesUnavailable()
-                : this.lobbies === null
-                  ? html`<div
-                      class="flex items-center justify-center h-44 sm:h-full"
-                      role="status"
-                      aria-label=${translateText("common.loading")}
-                    >
-                      <span
-                        class="size-24 rounded-full border-[6px] border-blue-500/30 border-t-blue-500 animate-spin"
-                      ></span>
-                    </div>`
-                  : html`<div
-                      class="h-44 sm:h-full rounded-2xl bg-surface"
-                    ></div>`
-          }
-        </div>
-
-        <!-- Always rendered: the heading is the only way into the lobby browser. -->
-        <section
-          class="flex flex-col gap-4 sm:compact:gap-3 min-w-0 sm:grid sm:grid-rows-[auto_1fr_1fr] sm:row-start-1 sm:min-h-0 sm:[reading-flow:grid-rows] sm:col-start-2 sm:compact:row-end-3 sm:compact:grid-rows-[auto_minmax(7.5rem,1fr)_minmax(7.5rem,1fr)]"
-        >
-          ${
-            teams
-              ? html`<div class="min-w-0 sm:min-h-0 ${cardRows.teams}">
-                  ${this.renderLobbyCard(
-                    teams,
-                    getGameModeLabel(teams.gameConfig!),
-                  )}
-                </div>`
-              : nothing
-          }
-          ${
-            special
-              ? html`<div class="min-w-0 sm:min-h-0 ${cardRows.special}">
-                  ${this.renderLobbyCard(
-                    special,
-                    getGameModeLabel(special.gameConfig!),
-                  )}
-                </div>`
-              : nothing
-          }
-          ${this.renderUpcomingHeading()}
+        <section class="flex flex-col gap-3">
+          <h3
+            class="text-sm font-bold uppercase tracking-widest text-white/70 px-1"
+          >
+            ${translateText("frente.public_title")}
+          </h3>
+          <div class="flex flex-col gap-4 sm:grid sm:grid-cols-[2fr_1fr]">
+            <div class="min-w-0 h-56 sm:h-64">
+              ${
+                ffa?.gameConfig
+                  ? this.renderLobbyCard(ffa, getGameModeLabel(ffa.gameConfig))
+                  : this.offlineForLobbies()
+                    ? this.renderLobbiesUnavailable()
+                    : html`<div
+                        class="flex items-center justify-center h-full rounded-2xl bg-surface"
+                        role="status"
+                        aria-label=${translateText("common.loading")}
+                      >
+                        <span
+                          class="size-16 rounded-full border-[6px] border-blue-500/30 border-t-blue-500 animate-spin"
+                        ></span>
+                      </div>`
+              }
+            </div>
+            <div class="flex flex-col gap-3 min-w-0">
+              ${this.renderUpcomingHeading()}
+              <p class="text-xs leading-relaxed text-white/50 px-1">
+                ${translateText("frente.public_hint")}
+              </p>
+            </div>
+          </div>
         </section>
 
         ${
@@ -823,6 +831,62 @@ export class GameModeSelector extends LitElement {
             : nothing
         }
       </div>
+    `;
+  }
+
+  private renderModeCard(card: {
+    icon: OfIconName;
+    title: string;
+    desc: string;
+    cta: string;
+    onClick: () => void;
+    accent: string;
+    highlight?: boolean;
+    badge?: number;
+    gated?: boolean;
+  }) {
+    const blocked =
+      (card.gated ?? false) &&
+      shouldBlockMultiplayerAction(
+        this.desktopUpdateState,
+        this.desktopSessionState,
+        this.backendOutage,
+      );
+    const disabled = !this.inputValid || this.inLobby;
+    return html`
+      <button
+        @click=${card.onClick}
+        ?disabled=${disabled}
+        aria-disabled=${blocked || this.inLobby}
+        class="group relative flex flex-col items-start gap-2 rounded-xl p-4 text-left transition-all duration-200 border ${
+          card.highlight
+            ? "border-cyan-300/60 bg-cyan-400/10 shadow-[0_0_24px_rgba(34,211,238,0.18)]"
+            : "border-white/10 bg-white/[0.04]"
+        } hover:-translate-y-0.5 hover:border-white/30 hover:bg-white/[0.08] ${
+          disabled ? DISABLED : blocked ? "opacity-50 cursor-not-allowed" : ""
+        }"
+      >
+        <span
+          class="flex size-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.accent} text-slate-950 shadow-md"
+          ><of-icon name=${card.icon} size="24"></of-icon
+        ></span>
+        <span class="text-base font-bold text-white">${card.title}</span>
+        <span class="text-xs leading-snug text-white/60 flex-1"
+          >${card.desc}</span
+        >
+        <span
+          class="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-gradient-to-r ${card.accent} px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-950 group-hover:brightness-110"
+          >${card.cta} →</span
+        >
+        ${
+          card.badge
+            ? html`<span
+                class="absolute -top-2 -right-2 min-w-[1.375rem] h-[1.375rem] px-1.5 flex items-center justify-center rounded-full bg-red-500 text-white text-xs font-bold"
+                >${card.badge}</span
+              >`
+            : nothing
+        }
+      </button>
     `;
   }
 
