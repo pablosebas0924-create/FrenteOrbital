@@ -172,6 +172,46 @@ export class Config {
     return 90;
   }
 
+  // ---------------------------------------------------------------------
+  // Frente Orbital tuning (ticks are 100 ms)
+  // ---------------------------------------------------------------------
+
+  /** Tiles a bomber flies per tick. */
+  bomberSpeed(): number {
+    return 4;
+  }
+  /** Radius (tiles) of a bomber's carpet of bombs. */
+  bomberBlastRadius(): number {
+    return 9;
+  }
+  /** Share of the hit player's troops lost per tile bombed (fraction). */
+  bomberTroopLossPerTile(): number {
+    return 0.0008;
+  }
+  /** Ticks an airport squadron needs to refuel after landing. */
+  airportCooldown(): number {
+    return 150;
+  }
+  maxSatellitesPerPlayer(): number {
+    return 3;
+  }
+  /** Gold each satellite adds to its owner every tick. */
+  satelliteGoldPerTick(): number {
+    return 150;
+  }
+  /** Ticks a satellite needs to recharge its orbital cannon. */
+  orbitalStrikeCooldown(): number {
+    return 450;
+  }
+  /** Warning time (ticks) between firing and impact of the orbital cannon. */
+  orbitalStrikeDelay(): number {
+    return 30;
+  }
+  /** Radius (tiles) burnt by an orbital strike. */
+  orbitalStrikeRadius(): number {
+    return 7;
+  }
+
   defensePostRange(): number {
     return 30;
   }
@@ -246,6 +286,24 @@ export class Config {
           constructionDuration: this.instantBuild() ? 0 : 2 * 10,
           upgradable: true,
         };
+        break;
+      // Frente Orbital
+      case UnitType.Airport:
+        // Each level is one bomber squadron (one sortie at a time).
+        info = {
+          constructionDuration: this.instantBuild() ? 0 : 8 * 10,
+          upgradable: true,
+        };
+        break;
+      case UnitType.SpacePort:
+        info = { constructionDuration: this.instantBuild() ? 0 : 15 * 10 };
+        break;
+      case UnitType.Bomber:
+        info = { maxHealth: 300 };
+        break;
+      case UnitType.Satellite:
+      case UnitType.OrbitalStrike:
+        info = {};
         break;
       case UnitType.TransportShip:
       case UnitType.SAMMissile:

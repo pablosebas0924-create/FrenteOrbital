@@ -121,6 +121,23 @@ export interface UnitParamsMap {
   [UnitType.SAMLauncher]: Record<string, never>;
 
   [UnitType.City]: Record<string, never>;
+
+  // Frente Orbital
+  [UnitType.Airport]: Record<string, never>;
+
+  [UnitType.SpacePort]: Record<string, never>;
+
+  [UnitType.Bomber]: {
+    targetTile?: number;
+    // Home airport the bomber returns to.
+    targetUnit?: Unit;
+  };
+
+  [UnitType.Satellite]: Record<string, never>;
+
+  [UnitType.OrbitalStrike]: {
+    targetTile?: number;
+  };
 }
 
 // Type helper to get params type for a specific unit type

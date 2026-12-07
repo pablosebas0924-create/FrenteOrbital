@@ -397,6 +397,26 @@ export class EngineConfig extends Config {
           UnitType.Factory,
           UnitType.Port,
         );
+      // Frente Orbital
+      case UnitType.Airport:
+        return this.costWrapper(
+          (numUnits: number) => Math.min(2_000_000, (numUnits + 1) * 750_000),
+          UnitType.Airport,
+        );
+      case UnitType.SpacePort:
+        return this.costWrapper(
+          (numUnits: number) => Math.min(9_000_000, (numUnits + 1) * 3_000_000),
+          UnitType.SpacePort,
+        );
+      case UnitType.Bomber:
+        return this.costWrapper(() => 400_000, UnitType.Bomber);
+      case UnitType.Satellite:
+        return this.costWrapper(
+          (numUnits: number) => Math.min(6_000_000, (numUnits + 1) * 2_000_000),
+          UnitType.Satellite,
+        );
+      case UnitType.OrbitalStrike:
+        return this.costWrapper(() => 1_000_000, UnitType.OrbitalStrike);
       case UnitType.TransportShip:
       case UnitType.Shell:
       case UnitType.SAMMissile:

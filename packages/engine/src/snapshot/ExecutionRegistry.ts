@@ -3,7 +3,12 @@ import { AllianceExtensionExecutionSnapshot } from "../execution/alliance/Allian
 import { AllianceRejectExecutionSnapshot } from "../execution/alliance/AllianceRejectExecution";
 import { AllianceRequestExecutionSnapshot } from "../execution/alliance/AllianceRequestExecution";
 import { BreakAllianceExecutionSnapshot } from "../execution/alliance/BreakAllianceExecution";
+import { AirportExecutionSnapshot } from "../execution/AirportExecution";
 import { AttackExecutionSnapshot } from "../execution/AttackExecution";
+import { BomberExecutionSnapshot } from "../execution/BomberExecution";
+import { OrbitalStrikeExecutionSnapshot } from "../execution/OrbitalStrikeExecution";
+import { SatelliteExecutionSnapshot } from "../execution/SatelliteExecution";
+import { SpacePortExecutionSnapshot } from "../execution/SpacePortExecution";
 import { BoatRetreatExecutionSnapshot } from "../execution/BoatRetreatExecution";
 import { CityExecutionSnapshot } from "../execution/CityExecution";
 import { ConstructionExecutionSnapshot } from "../execution/ConstructionExecution";
@@ -99,4 +104,10 @@ export const EXECUTION_SNAPSHOT_TYPES = [
   UpgradeStructureExecutionSnapshot,
   WarshipExecutionSnapshot,
   WinCheckExecutionSnapshot,
+  // Frente Orbital
+  AirportExecutionSnapshot,
+  SpacePortExecutionSnapshot,
+  BomberExecutionSnapshot,
+  SatelliteExecutionSnapshot,
+  OrbitalStrikeExecutionSnapshot,
 ] as unknown as readonly ExecutionSnapshotType<unknown>[];

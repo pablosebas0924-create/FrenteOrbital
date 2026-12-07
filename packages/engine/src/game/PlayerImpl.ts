@@ -1650,10 +1650,68 @@ export class PlayerImpl implements Player {
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
+      case UnitType.Airport:
+      case UnitType.SpacePort:
         return this.landBasedStructureSpawn(targetTile, validTiles);
+      case UnitType.Bomber:
+        return this.bomberSpawn(targetTile);
+      case UnitType.Satellite:
+        return this.satelliteSpawn();
+      case UnitType.OrbitalStrike:
+        return this.orbitalStrikeSpawn(targetTile);
       default:
         assertNever(unitType);
     }
+  }
+
+  // ---------------------------------------------------------------------
+  // Frente Orbital: aviones, satélites y cañón orbital
+  // ---------------------------------------------------------------------
+
+  /** A tile this player may bomb: not its own and not a friend's. */
+  private canStrikeTile(tile: TileRef): boolean {
+    const mg = this.mg;
+    if (mg.isSpawnImmunityActive() || mg.isImpassable(tile)) {
+      return false;
+    }
+    const owner = mg.owner(tile);
+    if (owner === this) return false;
+    if (owner.isPlayer() && this.isFriendly(owner)) return false;
+    return true;
+  }
+
+  /** The nearest airport with a free squadron, or false. */
+  bomberSpawn(tile: TileRef): TileRef | false {
+    if (!this.canStrikeTile(tile)) return false;
+    const ready = findClosestBy(
+      this.units(UnitType.Airport),
+      (a) => this.mg.manhattanDist(a.tile(), tile),
+      (a) => a.isActive() && !a.isUnderConstruction() && !a.isInCooldown(),
+    );
+    return ready?.tile() ?? false;
+  }
+
+  /** Launches from a finished space port, up to the satellite cap. */
+  satelliteSpawn(): TileRef | false {
+    if (
+      this.units(UnitType.Satellite).length >=
+      this.mg.config().maxSatellitesPerPlayer()
+    ) {
+      return false;
+    }
+    const port = this.units(UnitType.SpacePort).find(
+      (p) => p.isActive() && !p.isUnderConstruction(),
+    );
+    return port?.tile() ?? false;
+  }
+
+  /** Fires from a charged satellite (not in cooldown). */
+  orbitalStrikeSpawn(tile: TileRef): TileRef | false {
+    if (!this.canStrikeTile(tile)) return false;
+    const sat = this.units(UnitType.Satellite).find(
+      (s) => s.isActive() && !s.isInCooldown(),
+    );
+    return sat?.tile() ?? false;
   }
 
   nukeSpawn(tile: TileRef, nukeType: UnitType): TileRef | false {

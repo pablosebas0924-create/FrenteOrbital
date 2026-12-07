@@ -18,14 +18,19 @@ import type {
   SnapshotReader,
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
+import { AirportExecution } from "./AirportExecution";
+import { BomberExecution } from "./BomberExecution";
 import { CityExecution } from "./CityExecution";
 import { DefensePostExecution } from "./DefensePostExecution";
 import { FactoryExecution } from "./FactoryExecution";
 import { MirvExecution } from "./MIRVExecution";
 import { MissileSiloExecution } from "./MissileSiloExecution";
 import { NukeExecution } from "./NukeExecution";
+import { OrbitalStrikeExecution } from "./OrbitalStrikeExecution";
 import { PortExecution } from "./PortExecution";
 import { SAMLauncherExecution } from "./SAMLauncherExecution";
+import { SatelliteExecution } from "./SatelliteExecution";
+import { SpacePortExecution } from "./SpacePortExecution";
 import { WarshipExecution } from "./WarshipExecution";
 
 /**
@@ -47,6 +52,10 @@ export function structureExecution(structure: Unit): Execution {
       return new CityExecution(structure);
     case UnitType.Factory:
       return new FactoryExecution(structure);
+    case UnitType.Airport:
+      return new AirportExecution(structure);
+    case UnitType.SpacePort:
+      return new SpacePortExecution(structure);
     default:
       throw new Error(`${structure.type()} is not a structure`);
   }
@@ -172,12 +181,23 @@ export class ConstructionExecution implements Execution {
           new WarshipExecution({ owner: player, patrolTile: this.tile }),
         );
         break;
+      case UnitType.Bomber:
+        this.mg.addExecution(new BomberExecution(player, this.tile));
+        break;
+      case UnitType.Satellite:
+        this.mg.addExecution(new SatelliteExecution(player, this.tile));
+        break;
+      case UnitType.OrbitalStrike:
+        this.mg.addExecution(new OrbitalStrikeExecution(player, this.tile));
+        break;
       case UnitType.Port:
       case UnitType.MissileSilo:
       case UnitType.DefensePost:
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
+      case UnitType.Airport:
+      case UnitType.SpacePort:
         this.mg.addExecution(structureExecution(this.structure!));
         break;
       default:
@@ -196,6 +216,8 @@ export class ConstructionExecution implements Execution {
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
+      case UnitType.Airport:
+      case UnitType.SpacePort:
         return true;
       default:
         return false;
