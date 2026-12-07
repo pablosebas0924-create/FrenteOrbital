@@ -23,7 +23,7 @@ Precios: aeropuerto 750k (sube con cada uno), bombardero 400k por salida, base e
 3. Doble clic en **`jugar.command`** (la primera vez: clic derecho → Abrir, por el aviso de seguridad de macOS).
    - La primera vez instala y compila (unos minutos). Las siguientes arranca al momento.
    - Se abre el juego en tu navegador y en la ventana sale un enlace `https://algo.trycloudflare.com`, ya copiado al portapapeles. Pásaselo a tus amigos.
-   - Amigos en tu misma WiFi también pueden entrar con la dirección `http://192.168.x.x:3000` que sale en la ventana.
+   - Amigos en tu misma WiFi también pueden entrar con la dirección `http://192.168.x.x:8080` que sale en la ventana.
 4. En el juego: **Partida con amigos → Crear sala**, elige mapa y reglas y comparte el código o el enlace de la sala. Tus amigos entran con **Unirse a una sala**.
 5. Tu Mac hace de servidor: tiene que estar encendido con la ventana abierta mientras jugáis. El enlace de cloudflared cambia cada vez que lo arrancas.
 

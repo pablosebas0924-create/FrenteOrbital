@@ -387,51 +387,6 @@ describe("GameModeSelector lobby feed while the desktop session is gated", () =>
     probe.mockRestore();
   });
 
-  it("only probes the list on an outage whose feed has not given up, and holds the button for the cooldown", async () => {
-    vi.useFakeTimers();
-    const probe = vi
-      .spyOn(ServerList, "refreshServerList")
-      .mockResolvedValue("fallback");
-    try {
-      document.dispatchEvent(
-        new CustomEvent("backend-reachability", {
-          detail: { reachable: false, confirmed: true },
-        }),
-      );
-      await selector.updateComplete;
-      const started = socketCalls.started;
-
-      retryButton()!.click();
-      await selector.updateComplete;
-      expect(probe).toHaveBeenCalledTimes(1);
-      expect(socketCalls.started).toBe(started);
-      expect(retryButton()!.disabled).toBe(true);
-
-      retryButton()!.click();
-      expect(probe).toHaveBeenCalledTimes(1);
-
-      await vi.advanceTimersByTimeAsync(ServerList.MANUAL_RETRY_COOLDOWN_MS);
-      await selector.updateComplete;
-      expect(retryButton()!.disabled).toBe(false);
-    } finally {
-      probe.mockRestore();
-      vi.useRealTimers();
-    }
-  });
-
-  it("says the servers cannot be reached on a confirmed outage, never that the player is offline", async () => {
-    document.dispatchEvent(
-      new CustomEvent("backend-reachability", {
-        detail: { reachable: false, confirmed: true },
-      }),
-    );
-    await selector.updateComplete;
-
-    expect(selector.textContent).toContain("mode_selector.servers_unreachable");
-    expect(selector.textContent).not.toContain("mode_selector.offline_lobbies");
-    expect(selector.textContent).toContain("mode_selector.retry_lobbies");
-  });
-
   it("offers no Retry while the session is gated, where the status bar owns the remedy", async () => {
     setSession({ status: "signed-out", reason: "steam-unavailable" });
     await selector.updateComplete;

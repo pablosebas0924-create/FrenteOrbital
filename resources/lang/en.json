@@ -2236,16 +2236,10 @@
   },
   "main": {
     "account": "Account",
-    "clans": "Clans",
     "copyright": "© OpenFront™ and Contributors",
-    "create": "Create Lobby",
     "discord_avatar_alt": "Discord profile avatar",
-    "github": "GitHub",
     "go_to_troubleshooting": "Go to our troubleshooting page",
     "help": "Help",
-    "inventory": "Inventory",
-    "join": "Join Lobby",
-    "leaderboard": "Leaderboard",
     "login_apple": "Sign in with Apple",
     "login_discord": "Login with Discord",
     "login_google": "Login with Google",
@@ -2262,9 +2256,7 @@
     "terms_of_service": "Terms of Service",
     "title": "Frente Orbital",
     "troubleshooting": "Troubleshooting",
-    "tutorial": "Tutorial",
-    "user_avatar_alt": "{username}'s avatar",
-    "wiki": "Wiki"
+    "user_avatar_alt": "{username}'s avatar"
   },
   "map": {
     "achiran": "Achiran",

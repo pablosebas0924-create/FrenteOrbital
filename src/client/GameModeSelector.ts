@@ -761,15 +761,27 @@ export class GameModeSelector extends LitElement {
           >
             ${(
               [
-                ["boat", "frente.new_ships"],
-                ["airport", "frente.new_airport"],
-                ["bomber", "frente.new_bomber"],
-                ["space-port", "frente.new_space_port"],
-                ["satellite", "frente.new_satellite"],
-                ["orbital-strike", "frente.new_orbital"],
+                ["boat", "frente.new_ships", "frente.new_ships_desc"],
+                ["airport", "frente.new_airport", "frente.new_airport_desc"],
+                ["bomber", "frente.new_bomber", "frente.new_bomber_desc"],
+                [
+                  "space-port",
+                  "frente.new_space_port",
+                  "frente.new_space_port_desc",
+                ],
+                [
+                  "satellite",
+                  "frente.new_satellite",
+                  "frente.new_satellite_desc",
+                ],
+                [
+                  "orbital-strike",
+                  "frente.new_orbital",
+                  "frente.new_orbital_desc",
+                ],
               ] as const
             ).map(
-              ([icon, key]) =>
+              ([icon, key, descKey]) =>
                 html`<div
                   class="flex items-start gap-2 rounded-xl bg-white/[0.04] border border-white/10 p-2.5"
                 >
@@ -781,7 +793,7 @@ export class GameModeSelector extends LitElement {
                       >${translateText(key)}</span
                     >
                     <span class="block text-xs leading-snug text-white/55"
-                      >${translateText(key + "_desc")}</span
+                      >${translateText(descKey)}</span
                     >
                   </span>
                 </div>`,
@@ -858,7 +870,7 @@ export class GameModeSelector extends LitElement {
         @click=${card.onClick}
         ?disabled=${disabled}
         aria-disabled=${blocked || this.inLobby}
-        class="group relative flex flex-col items-start gap-2 rounded-xl p-4 text-left transition-all duration-200 border ${
+        class="group/mode relative flex flex-col items-start gap-2 rounded-xl p-4 text-left transition-all duration-200 border ${
           card.highlight
             ? "border-cyan-300/60 bg-cyan-400/10 shadow-[0_0_24px_rgba(34,211,238,0.18)]"
             : "border-white/10 bg-white/[0.04]"
@@ -875,7 +887,7 @@ export class GameModeSelector extends LitElement {
           >${card.desc}</span
         >
         <span
-          class="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-gradient-to-r ${card.accent} px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-950 group-hover:brightness-110"
+          class="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-gradient-to-r ${card.accent} px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-950 group-hover/mode:brightness-110"
           >${card.cta} →</span
         >
         ${

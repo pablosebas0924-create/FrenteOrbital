@@ -331,9 +331,9 @@ describe("GameModeSelector Click-Lock & In-Lobby State", () => {
   });
 
   it.each([
-    ["single-player-modal", en.main.solo],
-    ["host-lobby-modal", en.main.create],
-    ["join-lobby-modal", en.main.join],
+    ["single-player-modal", en.frente.mode_solo],
+    ["host-lobby-modal", en.frente.mode_friends],
+    ["join-lobby-modal", en.frente.mode_join],
   ] as const)(
     "aborts pending whenModalLoaded callback for %s if inLobby flips true before load finishes",
     async (tag, label) => {

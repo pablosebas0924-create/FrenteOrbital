@@ -357,6 +357,46 @@ function buildStructureIntent(
   return null;
 }
 
+function frenteIntent(
+  game: Game,
+  p: Player,
+  rand: PseudoRandom,
+  other: Player | null,
+): Intent | null {
+  const ready = (t: UnitType) =>
+    p.units(t).some((u) => u.isActive() && !u.isUnderConstruction());
+  const onOwnLand = (unit: UnitType): Intent | null => {
+    for (let i = 0; i < 10; i++) {
+      const tile = randomOwnedTile(rand, p);
+      if (tile !== null && p.canBuild(unit, tile) !== false) {
+        return { type: "build_unit", unit, tile };
+      }
+    }
+    return null;
+  };
+  for (const unit of [UnitType.Airport, UnitType.SpacePort]) {
+    if (p.units(unit).length === 0 && canAfford(game, p, unit)) {
+      return onOwnLand(unit);
+    }
+  }
+  if (
+    ready(UnitType.SpacePort) &&
+    p.units(UnitType.Satellite).length === 0 &&
+    canAfford(game, p, UnitType.Satellite)
+  ) {
+    return onOwnLand(UnitType.Satellite);
+  }
+  if (other === null) return null;
+  const target = randomOwnedTile(rand, other);
+  if (target === null) return null;
+  for (const unit of [UnitType.Bomber, UnitType.OrbitalStrike]) {
+    if (canAfford(game, p, unit) && p.canBuild(unit, target) !== false) {
+      return { type: "build_unit", unit, tile: target };
+    }
+  }
+  return null;
+}
+
 function buildWarshipIntent(
   game: Game,
   p: Player,
@@ -482,6 +522,13 @@ function playIntent(game: Game, p: Player, rand: PseudoRandom): Intent | null {
   ) {
     const bombIntent = launchBombIntent(game, p, rand, other);
     if (bombIntent !== null) return bombIntent;
+  }
+
+  // Frente Orbital: airports, bombers, space ports, satellites and the
+  // orbital cannon, so their executions get snapshotted as well.
+  if (rand.chance(2)) {
+    const frente = frenteIntent(game, p, rand, other);
+    if (frente !== null) return frente;
   }
 
   switch (rand.nextInt(0, 22)) {

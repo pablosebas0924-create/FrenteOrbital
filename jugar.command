@@ -10,7 +10,7 @@
 #  · Para pararlo: cierra la ventana o pulsa Ctrl+C.
 # ─────────────────────────────────────────────────────────────────────────────
 cd "$(dirname "$0")" || exit 1
-PORT=3000
+PORT=8080   # puerta de entrada (proxy); el juego usa 3000-3002 por dentro
 
 falta_node() {
   echo ""
@@ -46,10 +46,13 @@ API_KEY=frente-orbital-local \
 ADMIN_BOT_API_KEY=frente-orbital-local \
   npx tsx src/server/Server.ts > servidor.log 2>&1 &
 SERVER_PID=$!
-trap 'kill $SERVER_PID 2>/dev/null; exit' INT TERM EXIT
+node scripts/frente/proxy.mjs "$PORT" > proxy.log 2>&1 &
+PROXY_PID=$!
+trap 'kill $SERVER_PID $PROXY_PID 2>/dev/null; exit' INT TERM EXIT
 
-for _ in $(seq 1 60); do
-  curl -s -o /dev/null "http://localhost:$PORT" && break
+for _ in $(seq 1 90); do
+  curl -s -o /dev/null "http://localhost:3000" && \
+    curl -s -o /dev/null "http://localhost:$PORT" && break
   sleep 1
 done
 
