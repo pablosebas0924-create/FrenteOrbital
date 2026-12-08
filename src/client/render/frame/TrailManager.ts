@@ -20,7 +20,7 @@
  */
 
 import type { UnitState } from "../types";
-import { SMOOTHED_NUKE_TYPES } from "../types";
+import { SMOOTHED_NUKE_TYPES, UT_SATELLITE } from "../types";
 
 // Bit 12 of the trail texel flags a nuke trail (vs a boat trail); bits 0-11 are
 // the owner smallID. Must match the mask/shift in trail.frag.glsl (owner & 0xFFF,
@@ -93,14 +93,16 @@ export class TrailManager {
    * have disappeared (overlapping tiles get repainted from survivors).
    */
   update(units: Map<number, UnitState>, trackedIds: number[]): void {
-    this.clearDeadUnits(units);
+    this.clearDeadUnits(units, new Set(trackedIds));
     for (const id of trackedIds) {
       const unit = units.get(id);
       if (!unit) continue;
       const isNuke = SMOOTHED_NUKE_TYPES.has(unit.unitType);
       let trail = this.unitTrails.get(id);
       if (!trail) {
-        const value = unit.ownerID | (isNuke ? NUKE_TRAIL_BIT : 0);
+        // Frente Orbital: a launch rocket's exhaust burns like a nuke trail.
+        const fiery = isNuke || unit.unitType === UT_SATELLITE;
+        const value = unit.ownerID | (fiery ? NUKE_TRAIL_BIT : 0);
         trail = { value, tiles: new Set(), lastPosStamped: -1 };
         this.unitTrails.set(id, trail);
       }
@@ -119,9 +121,14 @@ export class TrailManager {
     }
   }
 
-  private clearDeadUnits(units: Map<number, UnitState>): void {
+  private clearDeadUnits(
+    units: Map<number, UnitState>,
+    tracked: ReadonlySet<number>,
+  ): void {
     for (const [id, trail] of this.unitTrails) {
-      if (units.has(id)) continue;
+      // Frente Orbital: also drop trails of units no longer tracked (a
+      // satellite stops leaving exhaust once it reaches orbit).
+      if (units.has(id) && tracked.has(id)) continue;
       this.unitTrails.delete(id);
       // Release each tile: clear the texel only when the last claimant dies.
       // Tiles still claimed by a surviving trail keep their last-stamped value.

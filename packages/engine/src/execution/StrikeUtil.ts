@@ -1,11 +1,11 @@
 import { TileRef } from "@openfront/engine-api/game/GameMap";
 import { Structures, UnitType } from "@openfront/engine-api/game/GameTypes";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
-import { Game, Player } from "../game/Game";
+import { Game, Player, Unit } from "../game/Game";
 
 /**
- * Shared helpers for the Frente Orbital strikes (bombers and the orbital
- * cannon). Everything here is deterministic: it runs on every client.
+ * Shared helpers for the Frente Orbital weapons (fighters, carriers and the
+ * railgun). Everything here is deterministic: it runs on every client.
  */
 
 /** Tiles within `radius` of `center`, skipping impassable terrain. */
@@ -68,5 +68,48 @@ export function spawnBlastFx(
     const shell = owner.buildUnit(UnitType.Shell, tile, {}, true);
     shell.setReachedTarget();
     shell.delete(false);
+  }
+}
+
+/**
+ * True while `tile` sits inside a fresh electromagnetic zone left by the
+ * railgun: nobody can conquer (and so build on) it until the zone fades.
+ */
+export function isEMLocked(mg: Game, tile: TileRef): boolean {
+  return mg.hasUnitNearby(
+    tile,
+    mg.config().railgunMagnitude().outer,
+    UnitType.EMField,
+  );
+}
+
+/** Moves `unit` up to `speed` tiles toward `goal`; true once there. */
+export function flyToward(
+  mg: Game,
+  unit: { tile(): TileRef; move(t: TileRef): void },
+  goal: TileRef,
+  speed: number,
+): boolean {
+  const x = mg.x(unit.tile());
+  const y = mg.y(unit.tile());
+  const dx = mg.x(goal) - x;
+  const dy = mg.y(goal) - y;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  if (dist <= speed) {
+    if (unit.tile() !== goal) unit.move(goal);
+    return true;
+  }
+  const nx = Math.round(x + (dx / dist) * speed);
+  const ny = Math.round(y + (dy / dist) * speed);
+  unit.move(mg.ref(nx, ny));
+  return false;
+}
+
+/** Hurts a unit; units without a health bar are destroyed outright. */
+export function damageUnit(unit: Unit, amount: number, attacker: Player): void {
+  if (unit.hasHealth()) {
+    unit.modifyHealth(-amount, attacker);
+  } else {
+    unit.delete(true, attacker);
   }
 }

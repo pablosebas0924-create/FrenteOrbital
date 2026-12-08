@@ -48,18 +48,19 @@ WARSHIP = [
     "..DDDDDDD....",
 ]
 
-PLANE = [
-    "...DD......",
-    "...DLD.....",
-    "...DLLD....",
-    "D..DLLLD...",
-    "DLDDLLLLDD.",
-    "DLLLLLLLLLD",
-    "DLDDLLLLDD.",
-    "D..DLLLD...",
-    "...DLLD....",
-    "...DLD.....",
-    "...DD......",
+# Airliner: long fuselage, swept wings, small tailplane.
+CARGO_PLANE = [
+    "....DD.......",
+    "....DMD......",
+    ".....DMD.....",
+    "D.....DMD....",
+    "DD.DDDDMMDDD.",
+    "DMMMMMMMMMMMD",
+    "DD.DDDDMMDDD.",
+    "D.....DMD....",
+    ".....DMD.....",
+    "....DMD......",
+    "....DD.......",
 ]
 
 SATELLITE = [
@@ -72,13 +73,47 @@ SATELLITE = [
     "......D......",
 ]
 
-# Falling orbital-cannon round: a bright 5x5 diamond.
-ORBITAL_STRIKE = [
-    "..L..",
-    ".LML.",
-    "LMCML",
-    ".LML.",
-    "..L..",
+# F-35 Lightning II seen from above: chined nose, trapezoid wings, twin
+# tailplanes; C marks the canopy.
+FIGHTER = [
+    "....DD.......",
+    "....DLD......",
+    "D...DLLD.....",
+    "DD..DLLLDD...",
+    "DLDDDLLLLLDD.",
+    "DLLLLLLLLCCLD",
+    "DLDDDLLLLLDD.",
+    "DD..DLLLDD...",
+    "D...DLLD.....",
+    "....DLD......",
+    "....DD.......",
+]
+
+# Aircraft carrier: flat deck with lane markings, island on the starboard side.
+AIRCRAFT_CARRIER = [
+    ".DDDDDDDDDD..",
+    "DLLLLLLLLLLDD",
+    "DLMMMMMMMMLLD",
+    "DLLLLLLLLLLLD",
+    "DLMMMMMMMMLLD",
+    "DLLLLLDCDLLDD",
+    ".DDDDDDDDDD..",
+]
+
+# Launch rocket carrying a satellite to orbit (fins at the back, C = window).
+ROCKET = [
+    "DD.........",
+    ".DLLLLLLD..",
+    "DMLLLLCLLLD",
+    ".DLLLLLLD..",
+    "DD.........",
+]
+
+# Railgun slug: a bright elongated bolt.
+RAILGUN_SHOT = [
+    "..MMLLLL.",
+    "MMLLLCCCL",
+    "..MMLLLL.",
 ]
 
 
@@ -106,7 +141,14 @@ def main() -> None:
     if not ORIGINAL.exists():
         src.save(ORIGINAL)
     upstream_cols = src.width // CELL  # 12
-    extra = [PLANE, SATELLITE, ORBITAL_STRIKE]
+    extra = [
+        CARGO_PLANE,
+        SATELLITE,
+        FIGHTER,
+        AIRCRAFT_CARRIER,
+        RAILGUN_SHOT,
+        ROCKET,
+    ]
     out = Image.new("RGBA", ((upstream_cols + len(extra)) * CELL, CELL))
     out.paste(src.crop((0, 0, upstream_cols * CELL, CELL)), (0, 0))
     stamp(out, 0, TRANSPORT)

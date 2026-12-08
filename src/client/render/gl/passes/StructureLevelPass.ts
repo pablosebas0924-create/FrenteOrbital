@@ -19,8 +19,10 @@ import {
   UT_CITY,
   UT_DEFENSE_POST,
   UT_FACTORY,
+  UT_MILITARY_BASE,
   UT_MISSILE_SILO,
   UT_PORT,
+  UT_RAILGUN,
   UT_SAM_LAUNCHER,
   UT_SPACE_PORT,
 } from "../../types";
@@ -55,6 +57,8 @@ const STRUCTURE_ORDER = [
   UT_MISSILE_SILO,
   UT_AIRPORT,
   UT_SPACE_PORT,
+  UT_MILITARY_BASE,
+  UT_RAILGUN,
 ] as const;
 
 /** Max characters per level label (handles up to "99"). */

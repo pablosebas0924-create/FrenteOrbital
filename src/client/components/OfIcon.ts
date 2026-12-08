@@ -72,10 +72,13 @@ export const OF_ICONS = {
   mirv: { file: "MIRVIcon.svg" },
   // Frente Orbital
   airport: { file: "AirportIconWhite.svg" },
-  bomber: { file: "BomberIconWhite.svg" },
   "space-port": { file: "SpacePortIconWhite.svg" },
   satellite: { file: "SatelliteIconWhite.svg" },
-  "orbital-strike": { file: "OrbitalStrikeIconWhite.svg" },
+  "military-base": { file: "MilitaryBaseIconWhite.svg" },
+  fighter: { file: "FighterIconWhite.svg" },
+  "aircraft-carrier": { file: "AircraftCarrierIconWhite.svg" },
+  railgun: { file: "RailgunIconWhite.svg" },
+  "railgun-ammo": { file: "RailgunAmmoIconWhite.svg" },
 } as const satisfies Record<string, IconFile>;
 
 export type OfIconName = keyof typeof OF_ICONS;

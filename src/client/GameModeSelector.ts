@@ -762,8 +762,11 @@ export class GameModeSelector extends LitElement {
             ${(
               [
                 ["boat", "frente.new_ships", "frente.new_ships_desc"],
-                ["airport", "frente.new_airport", "frente.new_airport_desc"],
-                ["bomber", "frente.new_bomber", "frente.new_bomber_desc"],
+                [
+                  "airport",
+                  "frente.new_cargo_planes",
+                  "frente.new_cargo_planes_desc",
+                ],
                 [
                   "space-port",
                   "frente.new_space_port",
@@ -775,9 +778,21 @@ export class GameModeSelector extends LitElement {
                   "frente.new_satellite_desc",
                 ],
                 [
-                  "orbital-strike",
-                  "frente.new_orbital",
-                  "frente.new_orbital_desc",
+                  "military-base",
+                  "frente.new_military_base",
+                  "frente.new_military_base_desc",
+                ],
+                ["fighter", "frente.new_fighter", "frente.new_fighter_desc"],
+                [
+                  "aircraft-carrier",
+                  "frente.new_carrier",
+                  "frente.new_carrier_desc",
+                ],
+                ["railgun", "frente.new_railgun", "frente.new_railgun_desc"],
+                [
+                  "railgun-ammo",
+                  "frente.new_em_zone",
+                  "frente.new_em_zone_desc",
                 ],
               ] as const
             ).map(

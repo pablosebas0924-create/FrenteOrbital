@@ -31,6 +31,7 @@ import type {
   SnapshotReader,
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
+import { isEMLocked } from "./StrikeUtil";
 import { FlatBinaryHeap } from "./utils/FlatBinaryHeap"; // adjust path if needed
 
 const malusForRetreat = 25;
@@ -347,6 +348,13 @@ export class AttackExecution implements Execution {
       ) {
         continue;
       }
+      // Frente Orbital: a fresh railgun EM zone can't be taken yet.
+      if (
+        this.map.hasFallout(tileToConquer) &&
+        isEMLocked(this.mg, tileToConquer)
+      ) {
+        continue;
+      }
       this.addNeighbors(tileToConquer);
       const { attackerTroopLoss, defenderTroopLoss, tickFraction } = this.mg
         .config()
@@ -430,7 +438,8 @@ export class AttackExecution implements Execution {
       if (
         this.map.isWater(neighbor) ||
         this.map.isImpassable(neighbor) ||
-        this.map.ownerID(neighbor) !== this.targetSmallID
+        this.map.ownerID(neighbor) !== this.targetSmallID ||
+        (this.map.hasFallout(neighbor) && isEMLocked(this.mg, neighbor))
       ) {
         continue;
       }

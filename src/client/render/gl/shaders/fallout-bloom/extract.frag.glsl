@@ -33,6 +33,20 @@ uniform sampler2D uHeatTex;
 
 out vec4 fragColor;
 
+// Frente Orbital: railgun electromagnetic zones (x, y, radius in tiles).
+#define MAX_EM_ZONES 8
+uniform vec3 uEMZones[MAX_EM_ZONES];
+uniform int uEMCount;
+bool inEMZone(vec2 p) {
+  for (int i = 0; i < MAX_EM_ZONES; i++) {
+    if (i >= uEMCount) break;
+    vec2 d = p - uEMZones[i].xy;
+    if (dot(d, d) <= uEMZones[i].z * uEMZones[i].z) return true;
+  }
+  return false;
+}
+
+
 float hash3(vec3 p) {
   return fract(sin(dot(mod(p, 6.2831853), vec3(127.1, 311.7, 74.7))) * 43758.5453);
 }
@@ -87,7 +101,9 @@ void main() {
 
   float opacity = smoothstep(0.0, uOpacityFadeEnd, heat);
 
-  fragColor = vec4(uBloomColor, 1.0) * broil * intensity * opacity;
+  bool em = inEMZone(tileCenter);
+  vec3 bloomColor = em ? vec3(0.25, 0.75, 1.0) : uBloomColor;
+  fragColor = vec4(bloomColor, 1.0) * broil * intensity * opacity;
 
   // Particle dots — sharper per-tile flicker gated by a stochastic hash.
   // (Relocated here from BorderStampPass; this is fallout-domain logic.)
@@ -107,7 +123,9 @@ void main() {
     // permanent on tiles that stay unowned, so without this the dots flicker
     // forever once the bloom is gone.
     flick *= opacity;
-    vec3 pc = mix(uParticleColorDark, uParticleColorBright, h1) * flick * uParticleStrength;
+    vec3 pc = em
+      ? mix(vec3(0.1, 0.35, 0.9), vec3(0.75, 0.95, 1.0), h1) * flick * uParticleStrength
+      : mix(uParticleColorDark, uParticleColorBright, h1) * flick * uParticleStrength;
     float pa = max(pc.r, max(pc.g, pc.b));
     fragColor += vec4(pc, pa);
   }

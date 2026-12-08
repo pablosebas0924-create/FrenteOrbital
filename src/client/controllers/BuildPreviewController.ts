@@ -876,10 +876,11 @@ export class BuildPreviewController implements Controller {
         return this.game.config().nukeMagnitudes(u.type).outer;
       case UnitType.Factory:
         return this.game.config().trainStationMaxRange();
-      case UnitType.Bomber:
-        return this.game.config().bomberBlastRadius();
-      case UnitType.OrbitalStrike:
-        return this.game.config().orbitalStrikeRadius();
+      case UnitType.RailgunShot:
+        return this.game.config().railgunMagnitude().outer;
+      case UnitType.MilitaryBase:
+      case UnitType.AircraftCarrier:
+        return this.game.config().fighterPatrolRange();
       case UnitType.DefensePost:
         return this.game.config().defensePostRange();
       default:

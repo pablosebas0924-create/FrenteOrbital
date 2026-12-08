@@ -4,7 +4,7 @@ precision highp float;
 in vec2 vLocal;
 flat in float vInnerRadius;
 flat in float vOuterRadius;
-flat in float vRelation;        // 0 = self, 1 = ally, 2 = enemy
+flat in float vRelation;        // 0 = self, 1 = ally, 2 = enemy, 3 = EM zone
 
 uniform float uTime;            // seconds
 uniform vec4 uTelegraphStyle;   // (strokeWidth, dashLen, gapLen, rotationSpeed)
@@ -58,5 +58,11 @@ void main() {
   vec3 color = vRelation < 0.5 ? uColorSelf
              : vRelation < 1.5 ? uColorAlly
              : uColorEnemy;
+  if (vRelation > 2.5) {
+    // Frente Orbital: railgun electromagnetic zone — crackling cyan.
+    color = vec3(0.3, 0.85, 1.0);
+    float crackle = 0.7 + 0.3 * sin(uTime * 23.0 + angle * 9.0 + dist * 0.7);
+    alpha = max(alpha, innerFill * 0.18) * crackle;
+  }
   fragColor = vec4(color, alpha);
 }

@@ -129,9 +129,27 @@ export class SoundEffectController implements Controller {
         this.onMirvWarheadDetonation(unit);
         break;
       case UnitType.HydrogenBomb:
+      case UnitType.RailgunShot:
         this.onNukeDetonation(unit, "hydrogen-hit");
         break;
     }
+  }
+
+  /**
+   * Frente Orbital: the air-raid siren whenever anyone launches a nuke or
+   * fires the railgun. Shares the inbound warning's throttle so a launch
+   * aimed at you doesn't stack both alarms.
+   */
+  private nuclearAlarm(): void {
+    const tick = this.game.ticks();
+    if (
+      tick - this.lastNukeWarningSoundTick <
+      NUKE_WARNING_SOUND_INTERVAL_TICKS
+    ) {
+      return;
+    }
+    this.lastNukeWarningSoundTick = tick;
+    this.emit("nuclear-alarm");
   }
 
   private onMirvWarheadDetonation(unit: UnitView): void {
@@ -150,12 +168,19 @@ export class SoundEffectController implements Controller {
     switch (unit.type()) {
       case UnitType.AtomBomb:
         this.emit("atom-launch");
+        this.nuclearAlarm();
         break;
       case UnitType.HydrogenBomb:
         this.emit("hydrogen-launch");
+        this.nuclearAlarm();
         break;
       case UnitType.MIRV:
         this.emit("mirv-launch");
+        this.nuclearAlarm();
+        break;
+      case UnitType.RailgunShot:
+        this.emit("railgun-shot");
+        this.nuclearAlarm();
         break;
       case UnitType.Warship:
         if (unit.owner() === myPlayer) this.emit("build-warship");

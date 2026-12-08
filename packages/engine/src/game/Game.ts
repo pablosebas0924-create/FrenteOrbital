@@ -127,15 +127,38 @@ export interface UnitParamsMap {
 
   [UnitType.SpacePort]: Record<string, never>;
 
-  [UnitType.Bomber]: {
-    targetTile?: number;
-    // Home airport the bomber returns to.
+  [UnitType.CargoPlane]: {
+    // Destination airport.
     targetUnit?: Unit;
   };
 
-  [UnitType.Satellite]: Record<string, never>;
+  [UnitType.Satellite]: {
+    // Top of the launch climb; cleared once the satellite reaches orbit.
+    targetTile?: number;
+  };
 
-  [UnitType.OrbitalStrike]: {
+  [UnitType.MilitaryBase]: Record<string, never>;
+
+  [UnitType.Fighter]: {
+    // Home: the military base or aircraft carrier it patrols and repairs at.
+    targetUnit?: Unit;
+  };
+
+  [UnitType.AircraftCarrier]: {
+    // The sea tile it holds.
+    targetTile?: number;
+  };
+
+  [UnitType.Railgun]: {
+    // Set when mounted on an aircraft carrier.
+    targetUnit?: Unit;
+  };
+
+  [UnitType.RailgunShot]: {
+    targetTile?: number;
+  };
+
+  [UnitType.EMField]: {
     targetTile?: number;
   };
 }

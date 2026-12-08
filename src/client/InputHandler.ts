@@ -653,10 +653,13 @@ export class InputHandler {
       "buildWarship",
       "buildMIRV",
       "buildAirport",
-      "buildBomber",
+      "buildFighter",
       "buildSpacePort",
       "buildSatellite",
-      "buildOrbitalStrike",
+      "buildMilitaryBase",
+      "buildAircraftCarrier",
+      "buildRailgun",
+      "buildRailgunShot",
     ];
     buildKeybinds = buildKeybinds.map((i: string): string => {
       return this.keybinds[i];
@@ -1905,10 +1908,13 @@ export class InputHandler {
       { key: "buildWarship", type: UnitType.Warship },
       { key: "buildMIRV", type: UnitType.MIRV },
       { key: "buildAirport", type: UnitType.Airport },
-      { key: "buildBomber", type: UnitType.Bomber },
+      { key: "buildFighter", type: UnitType.Fighter },
       { key: "buildSpacePort", type: UnitType.SpacePort },
       { key: "buildSatellite", type: UnitType.Satellite },
-      { key: "buildOrbitalStrike", type: UnitType.OrbitalStrike },
+      { key: "buildMilitaryBase", type: UnitType.MilitaryBase },
+      { key: "buildAircraftCarrier", type: UnitType.AircraftCarrier },
+      { key: "buildRailgun", type: UnitType.Railgun },
+      { key: "buildRailgunShot", type: UnitType.RailgunShot },
     ];
     for (const { key, type } of buildKeybinds) {
       if (this.keybindMatchesEvent({ code, shiftKey }, this.keybinds[key]))

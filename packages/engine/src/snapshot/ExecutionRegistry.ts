@@ -1,4 +1,5 @@
 // Every entry is `<ClassName>Snapshot`, exported next to its class.
+import { AircraftCarrierExecutionSnapshot } from "../execution/AircraftCarrierExecution";
 import { AirportExecutionSnapshot } from "../execution/AirportExecution";
 import { AllianceExtensionExecutionSnapshot } from "../execution/alliance/AllianceExtensionExecution";
 import { AllianceRejectExecutionSnapshot } from "../execution/alliance/AllianceRejectExecution";
@@ -6,7 +7,7 @@ import { AllianceRequestExecutionSnapshot } from "../execution/alliance/Alliance
 import { BreakAllianceExecutionSnapshot } from "../execution/alliance/BreakAllianceExecution";
 import { AttackExecutionSnapshot } from "../execution/AttackExecution";
 import { BoatRetreatExecutionSnapshot } from "../execution/BoatRetreatExecution";
-import { BomberExecutionSnapshot } from "../execution/BomberExecution";
+import { CargoPlaneExecutionSnapshot } from "../execution/CargoPlaneExecution";
 import { CityExecutionSnapshot } from "../execution/CityExecution";
 import { ConstructionExecutionSnapshot } from "../execution/ConstructionExecution";
 import { CrowdControlExecutionSnapshot } from "../execution/CrowdControlExecution";
@@ -17,8 +18,10 @@ import { DonateTroopsExecutionSnapshot } from "../execution/DonateTroopExecution
 import { DoomsdayClockExecutionSnapshot } from "../execution/DoomsdayClockExecution";
 import { EmbargoAllExecutionSnapshot } from "../execution/EmbargoAllExecution";
 import { EmbargoExecutionSnapshot } from "../execution/EmbargoExecution";
+import { EMFieldExecutionSnapshot } from "../execution/EMFieldExecution";
 import { EmojiExecutionSnapshot } from "../execution/EmojiExecution";
 import { FactoryExecutionSnapshot } from "../execution/FactoryExecution";
+import { FighterExecutionSnapshot } from "../execution/FighterExecution";
 import { MarkDisconnectedExecutionSnapshot } from "../execution/MarkDisconnectedExecution";
 import { MirvExecutionSnapshot } from "../execution/MIRVExecution";
 import { MissileSiloExecutionSnapshot } from "../execution/MissileSiloExecution";
@@ -26,11 +29,12 @@ import { MoveWarshipExecutionSnapshot } from "../execution/MoveWarshipExecution"
 import { NationExecutionSnapshot } from "../execution/NationExecution";
 import { NoOpExecutionSnapshot } from "../execution/NoOpExecution";
 import { NukeExecutionSnapshot } from "../execution/NukeExecution";
-import { OrbitalStrikeExecutionSnapshot } from "../execution/OrbitalStrikeExecution";
 import { PauseExecutionSnapshot } from "../execution/PauseExecution";
 import { PlayerExecutionSnapshot } from "../execution/PlayerExecution";
 import { PortExecutionSnapshot } from "../execution/PortExecution";
 import { QuickChatExecutionSnapshot } from "../execution/QuickChatExecution";
+import { RailgunExecutionSnapshot } from "../execution/RailgunExecution";
+import { RailgunShotExecutionSnapshot } from "../execution/RailgunShotExecution";
 import { RecomputeRailClusterExecutionSnapshot } from "../execution/RecomputeRailClusterExecution";
 import { RetreatExecutionSnapshot } from "../execution/RetreatExecution";
 import { SAMLauncherExecutionSnapshot } from "../execution/SAMLauncherExecution";
@@ -107,7 +111,11 @@ export const EXECUTION_SNAPSHOT_TYPES = [
   // Frente Orbital
   AirportExecutionSnapshot,
   SpacePortExecutionSnapshot,
-  BomberExecutionSnapshot,
+  CargoPlaneExecutionSnapshot,
+  FighterExecutionSnapshot,
+  AircraftCarrierExecutionSnapshot,
+  RailgunExecutionSnapshot,
+  RailgunShotExecutionSnapshot,
+  EMFieldExecutionSnapshot,
   SatelliteExecutionSnapshot,
-  OrbitalStrikeExecutionSnapshot,
 ] as unknown as readonly ExecutionSnapshotType<unknown>[];

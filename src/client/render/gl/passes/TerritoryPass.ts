@@ -35,6 +35,10 @@ export class TerritoryPass {
   private uStaleNukeVariation: WebGLUniformLocation;
   private uStaleNukeAlpha: WebGLUniformLocation;
   private uStaleNukeColor: WebGLUniformLocation;
+  private uEMZones: WebGLUniformLocation | null = null;
+  private uEMCount: WebGLUniformLocation | null = null;
+  private emZones: Float32Array = new Float32Array(24);
+  private emCount = 0;
   private uHighlightOwner: WebGLUniformLocation;
   private uHighlightBrighten: WebGLUniformLocation;
   private uShowPatterns: WebGLUniformLocation;
@@ -159,6 +163,8 @@ export class TerritoryPass {
       this.program,
       "uStaleNukeAlpha",
     )!;
+    this.uEMZones = gl.getUniformLocation(this.program, "uEMZones");
+    this.uEMCount = gl.getUniformLocation(this.program, "uEMCount");
     this.uStaleNukeColor = gl.getUniformLocation(
       this.program,
       "uStaleNukeColor",
@@ -418,6 +424,12 @@ export class TerritoryPass {
   }
 
   /** Draw territory fill + stale-nuke ground. Blending must be enabled by caller. */
+  /** Frente Orbital: railgun EM zones (x, y, radius), drawn in electric blue. */
+  setEMZones(zones: Float32Array, count: number): void {
+    this.emZones = zones;
+    this.emCount = count;
+  }
+
   draw(cameraMatrix: Float32Array): void {
     this.flushTileTexture();
 
@@ -437,6 +449,8 @@ export class TerritoryPass {
       mo.staleNukeG,
       mo.staleNukeB,
     );
+    gl.uniform3fv(this.uEMZones, this.emZones);
+    gl.uniform1i(this.uEMCount, this.emCount);
     gl.uniform1ui(this.uHighlightOwner, this.highlightOwner);
     gl.uniform1f(this.uHighlightBrighten, mo.highlightFillBrighten);
     gl.uniform1i(

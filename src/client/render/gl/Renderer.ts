@@ -144,6 +144,7 @@ export class GPURenderer {
   private moveIndicatorPass: MoveIndicatorPass;
   private nukeTrajectoryPass: NukeTrajectoryPass;
   private nukeTelegraphPass: NukeTelegraphPass;
+  private emZones = new Float32Array(24);
   private heatManager: HeatManager;
   private affiliationPalette: AffiliationPalette;
   private coordinateGridPass: CoordinateGridPass;
@@ -1091,6 +1092,17 @@ export class GPURenderer {
 
   updateNukeTelegraphs(data: NukeTelegraphData[]): void {
     this.nukeTelegraphPass.update(data);
+    // Frente Orbital: EM zones (telegraph relation 3) recolor their fallout.
+    let n = 0;
+    for (const t of data) {
+      if (t.relation !== 3 || n >= 8) continue;
+      this.emZones[n * 3] = t.x + 0.5;
+      this.emZones[n * 3 + 1] = t.y + 0.5;
+      this.emZones[n * 3 + 2] = t.outerRadius;
+      n++;
+    }
+    this.territoryPass.setEMZones(this.emZones, n);
+    this.bloomPass.setEMZones(this.emZones, n);
   }
 
   updateSpawnOverlay(inSpawnPhase: boolean, centers: SpawnCenter[]): void {

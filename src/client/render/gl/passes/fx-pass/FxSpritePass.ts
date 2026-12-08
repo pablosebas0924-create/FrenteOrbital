@@ -10,7 +10,9 @@ import type { Config } from "@openfront/engine-lib/configuration/Config";
 import type { ConquestFx, DeadUnitFx, RendererConfig } from "../../../types";
 import {
   STRUCTURE_TYPES,
-  UT_BOMBER,
+  UT_AIRCRAFT_CARRIER,
+  UT_CARGO_PLANE,
+  UT_FIGHTER,
   UT_SHELL,
   UT_TRAIN,
   UT_WARSHIP,
@@ -363,13 +365,16 @@ export class FxSpritePass {
       return;
     }
 
-    if (typeName === UT_BOMBER && !unit.reachedTarget) {
-      // Shot down (or no airport left to land at).
+    if (
+      (typeName === UT_FIGHTER || typeName === UT_CARGO_PLANE) &&
+      !unit.reachedTarget
+    ) {
+      // Shot down.
       this.pushFx(x, y, FX_UNIT_EXPLOSION, now);
       return;
     }
 
-    if (typeName === UT_WARSHIP) {
+    if (typeName === UT_WARSHIP || typeName === UT_AIRCRAFT_CARRIER) {
       this.pushFx(x, y, FX_UNIT_EXPLOSION, now);
       this.pushFx(x, y, FX_SINKING_SHIP, now);
       return;

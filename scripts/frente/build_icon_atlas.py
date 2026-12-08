@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Append the Frente Orbital structure icons (Airport, Space Port) to
+"""Append the Frente Orbital structure icons (Airport, Space Port,
+Military Base, Railgun) to
 resources/atlases/icon-atlas.png (64px white icons, one column each).
 
 Needs rsvg-convert. Usage: python3 scripts/frente/build_icon_atlas.py
@@ -15,7 +16,12 @@ ATLAS = ROOT / "resources" / "atlases" / "icon-atlas.png"
 ORIGINAL = ROOT / "scripts" / "frente" / "icon-atlas.original.png"
 CELL = 64
 ICON = 42
-EXTRA = ["AirportIconWhite.svg", "SpacePortIconWhite.svg"]
+EXTRA = [
+    "AirportIconWhite.svg",
+    "SpacePortIconWhite.svg",
+    "MilitaryBaseIconWhite.svg",
+    "RailgunIconWhite.svg",
+]
 
 
 def main() -> None:

@@ -159,6 +159,14 @@
       "Space Port": {
         "scale": 1.2,
         "iconFill": 0.85
+      },
+      "Military Base": {
+        "scale": 1.3,
+        "iconFill": 0.85
+      },
+      "Railgun": {
+        "scale": 1.6,
+        "iconFill": 0.8
       }
     },
     "highlightOutlineWidth": 0.04,

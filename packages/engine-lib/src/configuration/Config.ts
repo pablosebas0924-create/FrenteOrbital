@@ -176,21 +176,67 @@ export class Config {
   // Frente Orbital tuning (ticks are 100 ms)
   // ---------------------------------------------------------------------
 
-  /** Tiles a bomber flies per tick. */
-  bomberSpeed(): number {
+  /** Tiles a cargo plane flies per tick. */
+  cargoPlaneSpeed(): number {
     return 4;
   }
-  /** Radius (tiles) of a bomber's carpet of bombs. */
-  bomberBlastRadius(): number {
-    return 9;
+  /** Ticks between cargo plane departures from a level-1 airport. */
+  cargoPlaneInterval(): number {
+    return 120;
   }
-  /** Share of the hit player's troops lost per tile bombed (fraction). */
-  bomberTroopLossPerTile(): number {
-    return 0.0008;
+  /** Tiles a fighter flies per tick. */
+  fighterSpeed(): number {
+    return 5;
   }
-  /** Ticks an airport squadron needs to refuel after landing. */
-  airportCooldown(): number {
-    return 150;
+  /** How far (tiles) fighters patrol and hunt from their home. */
+  fighterPatrolRange(): number {
+    return 70;
+  }
+  /** Gun range (tiles) of a fighter. */
+  fighterGunRange(): number {
+    return 14;
+  }
+  /** Ticks between fighter bursts. */
+  fighterShotCooldown(): number {
+    return 15;
+  }
+  /** Health per tick a fighter (or carrier) recovers while docked. */
+  dockedRepairPerTick(): number {
+    return 25;
+  }
+  maxAircraftCarriers(): number {
+    return 3;
+  }
+  /** Flak range (tiles) of a carrier against enemy ships. */
+  carrierFlakRange(): number {
+    return 30;
+  }
+  /** Missile range (tiles) of a carrier against enemy aircraft. */
+  carrierMissileRange(): number {
+    return 45;
+  }
+  /** Ticks between carrier volleys. */
+  carrierShotCooldown(): number {
+    return 20;
+  }
+  /** Tiles a railgun slug travels per tick. */
+  railgunShotSpeed(): number {
+    return 60;
+  }
+  /** Ticks the railgun needs between shots. */
+  railgunCooldown(): number {
+    return 1200;
+  }
+  /**
+   * Blast of a railgun slug: 75 % of a hydrogen bomb's area (inner 80 /
+   * outer 100 scaled by sqrt(0.75)).
+   */
+  railgunMagnitude(): { inner: number; outer: number } {
+    return { inner: 70, outer: 87 };
+  }
+  /** Ticks (15 min) an EM zone stays locked before it can be cleaned. */
+  emFieldLockTicks(): number {
+    return 15 * 60 * 10;
   }
   maxSatellitesPerPlayer(): number {
     return 3;
@@ -198,18 +244,6 @@ export class Config {
   /** Gold each satellite adds to its owner every tick. */
   satelliteGoldPerTick(): number {
     return 150;
-  }
-  /** Ticks a satellite needs to recharge its orbital cannon. */
-  orbitalStrikeCooldown(): number {
-    return 450;
-  }
-  /** Warning time (ticks) between firing and impact of the orbital cannon. */
-  orbitalStrikeDelay(): number {
-    return 30;
-  }
-  /** Radius (tiles) burnt by an orbital strike. */
-  orbitalStrikeRadius(): number {
-    return 7;
   }
 
   defensePostRange(): number {
@@ -289,7 +323,7 @@ export class Config {
         break;
       // Frente Orbital
       case UnitType.Airport:
-        // Each level is one bomber squadron (one sortie at a time).
+        // Each level sends cargo planes more often.
         info = {
           constructionDuration: this.instantBuild() ? 0 : 8 * 10,
           upgradable: true,
@@ -298,11 +332,27 @@ export class Config {
       case UnitType.SpacePort:
         info = { constructionDuration: this.instantBuild() ? 0 : 15 * 10 };
         break;
-      case UnitType.Bomber:
+      case UnitType.MilitaryBase:
+        info = {
+          constructionDuration: this.instantBuild() ? 0 : 10 * 10,
+          upgradable: true,
+        };
+        break;
+      case UnitType.Railgun:
+        info = { constructionDuration: this.instantBuild() ? 0 : 30 * 10 };
+        break;
+      case UnitType.CargoPlane:
         info = { maxHealth: 300 };
         break;
+      case UnitType.Fighter:
+        info = { maxHealth: 1500 };
+        break;
+      case UnitType.AircraftCarrier:
+        info = { maxHealth: 6000 };
+        break;
       case UnitType.Satellite:
-      case UnitType.OrbitalStrike:
+      case UnitType.RailgunShot:
+      case UnitType.EMField:
         info = {};
         break;
       case UnitType.TransportShip:

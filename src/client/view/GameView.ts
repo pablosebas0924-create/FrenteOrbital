@@ -500,6 +500,13 @@ export class GameView implements GameLike {
     for (const u of this._units.values()) {
       if (u.isActive() && TRAIL_TYPES.has(u.type())) {
         this._trailIdsScratch.push(u.id());
+      } else if (
+        // Frente Orbital: the exhaust of a satellite's launch rocket.
+        u.isActive() &&
+        u.type() === UnitType.Satellite &&
+        u.targetTile() !== undefined
+      ) {
+        this._trailIdsScratch.push(u.id());
       }
     }
     this.trailManager.update(

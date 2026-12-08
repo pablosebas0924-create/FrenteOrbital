@@ -1,7 +1,8 @@
 /**
  * UnitPass — GPU-rendered mobile unit sprites.
  *
- * Frente Orbital: ships, bombers and satellites are drawn as real silhouettes
+ * Frente Orbital: ships, planes, fighters, carriers and satellites are drawn
+ * as real silhouettes
  * pointing +x and rotated to their heading (byte 15 of the instance, 0-255 →
  * 0-2π). The heading is derived CPU-side from each unit's recent movement.
  *
@@ -42,12 +43,14 @@ import type { RendererConfig, UnitState } from "../../types";
 import {
   SMOOTHED_NUKE_TYPES,
   TrainType,
+  UT_AIRCRAFT_CARRIER,
   UT_ATOM_BOMB,
-  UT_BOMBER,
+  UT_CARGO_PLANE,
+  UT_FIGHTER,
   UT_HYDROGEN_BOMB,
   UT_MIRV,
   UT_MIRV_WARHEAD,
-  UT_ORBITAL_STRIKE,
+  UT_RAILGUN_SHOT,
   UT_SAM_MISSILE,
   UT_SATELLITE,
   UT_SHELL,
@@ -92,9 +95,12 @@ const UNIT_ORDER = [
   "TrainEngine",
   "TrainCarriage",
   "TrainCarriageLoaded",
-  UT_BOMBER,
+  UT_CARGO_PLANE,
   UT_SATELLITE,
-  UT_ORBITAL_STRIKE,
+  UT_FIGHTER,
+  UT_AIRCRAFT_CARRIER,
+  UT_RAILGUN_SHOT,
+  "SatelliteRocket",
 ] as const;
 
 const ATLAS_COLS = UNIT_ORDER.length;
@@ -115,8 +121,11 @@ const ROTATING_TYPES: ReadonlySet<string> = new Set([
   UT_TRANSPORT,
   UT_TRADE_SHIP,
   UT_WARSHIP,
-  UT_BOMBER,
+  UT_CARGO_PLANE,
   UT_SATELLITE,
+  UT_FIGHTER,
+  UT_AIRCRAFT_CARRIER,
+  UT_RAILGUN_SHOT,
 ]);
 
 /** Tiles a unit must travel before its heading is re-aimed. Larger = steadier. */
@@ -150,10 +159,13 @@ const FLAG_TRADE_SELF = 6;
 const TRAIN_ENGINE_COL = UNIT_ORDER.indexOf("TrainEngine");
 const TRAIN_CARRIAGE_COL = UNIT_ORDER.indexOf("TrainCarriage");
 const TRAIN_CARRIAGE_LOADED_COL = UNIT_ORDER.indexOf("TrainCarriageLoaded");
+const SATELLITE_ROCKET_COL = UNIT_ORDER.indexOf("SatelliteRocket");
+/** Heading byte pointing up the screen (-π/2): launch rockets climb north. */
+const ROCKET_UP_HEADING = 192;
 
 /** Nuke + warhead types — rendered with flickering hot colors */
 const FLICKER_TYPES: ReadonlySet<string> = new Set([
-  UT_ORBITAL_STRIKE,
+  UT_RAILGUN_SHOT,
   UT_ATOM_BOMB,
   UT_HYDROGEN_BOMB,
   UT_MIRV,
@@ -165,9 +177,10 @@ const FLICKER_TYPES: ReadonlySet<string> = new Set([
 /** Missile/projectile types — rendered on top of structures in the layer order.
  *  Ground/sea units (boats, trains) render below structures. */
 const MISSILE_TYPES: ReadonlySet<string> = new Set([
-  UT_BOMBER,
+  UT_CARGO_PLANE,
+  UT_FIGHTER,
   UT_SATELLITE,
-  UT_ORBITAL_STRIKE,
+  UT_RAILGUN_SHOT,
   UT_ATOM_BOMB,
   UT_HYDROGEN_BOMB,
   UT_MIRV,
@@ -548,6 +561,12 @@ export class UnitPass {
         }
       }
 
+      // Frente Orbital: a satellite still climbing to orbit (its targetTile
+      // marks the top of the climb) is drawn as its launch rocket.
+      if (unit.unitType === UT_SATELLITE && unit.targetTile !== null) {
+        atlasIdx = SATELLITE_ROCKET_COL;
+      }
+
       if (atlasIdx === undefined) continue;
 
       const isRetreatingWarship =
@@ -598,9 +617,12 @@ export class UnitPass {
 
       const x = unit.pos % this.mapW;
       const y = (unit.pos - x) / this.mapW;
-      const heading = ROTATING_TYPES.has(unit.unitType)
-        ? this.headingByte(unit, x, y)
-        : 0;
+      const heading =
+        atlasIdx === SATELLITE_ROCKET_COL
+          ? ROCKET_UP_HEADING
+          : ROTATING_TYPES.has(unit.unitType)
+            ? this.headingByte(unit, x, y)
+            : 0;
 
       if (isMissile) {
         if (

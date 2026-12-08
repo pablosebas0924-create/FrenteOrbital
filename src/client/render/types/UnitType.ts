@@ -21,9 +21,12 @@ export const UT_SAM_MISSILE = "SAMMissile" as const;
 export const UT_SHELL = "Shell" as const;
 export const UT_MIRV_WARHEAD = "MIRV Warhead" as const;
 export const UT_TRAIN = "Train" as const;
-export const UT_BOMBER = "Bomber" as const;
+export const UT_CARGO_PLANE = "Cargo Plane" as const;
 export const UT_SATELLITE = "Satellite" as const;
-export const UT_ORBITAL_STRIKE = "Orbital Strike" as const;
+export const UT_FIGHTER = "Fighter" as const;
+export const UT_AIRCRAFT_CARRIER = "Aircraft Carrier" as const;
+export const UT_RAILGUN_SHOT = "Railgun Shot" as const;
+export const UT_EM_FIELD = "EM Field" as const;
 
 // Structures
 export const UT_CITY = "City" as const;
@@ -34,6 +37,8 @@ export const UT_SAM_LAUNCHER = "SAM Launcher" as const;
 export const UT_MISSILE_SILO = "Missile Silo" as const;
 export const UT_AIRPORT = "Airport" as const;
 export const UT_SPACE_PORT = "Space Port" as const;
+export const UT_MILITARY_BASE = "Military Base" as const;
+export const UT_RAILGUN = "Railgun" as const;
 
 // ---------------------------------------------------------------------------
 // Derived sets
@@ -48,6 +53,8 @@ export const STRUCTURE_TYPES: ReadonlySet<string> = new Set([
   UT_MISSILE_SILO,
   UT_AIRPORT,
   UT_SPACE_PORT,
+  UT_MILITARY_BASE,
+  UT_RAILGUN,
 ]);
 
 export const NUKE_TYPES: ReadonlySet<string> = new Set([
@@ -82,9 +89,9 @@ export const NUKE_MAGNITUDES: Readonly<
   [UT_ATOM_BOMB]: { inner: 12, outer: 30 },
   [UT_HYDROGEN_BOMB]: { inner: 80, outer: 100 },
   [UT_MIRV_WARHEAD]: { inner: 12, outer: 18 },
-  // Frente Orbital: must match Config.orbitalStrikeRadius / bomberBlastRadius
-  [UT_ORBITAL_STRIKE]: { inner: 7, outer: 7 },
-  [UT_BOMBER]: { inner: 9, outer: 9 },
+  // Frente Orbital: must match Config.railgunMagnitude()
+  [UT_RAILGUN_SHOT]: { inner: 70, outer: 87 },
+  [UT_EM_FIELD]: { inner: 70, outer: 87 },
 };
 
 // ---------------------------------------------------------------------------
@@ -111,7 +118,12 @@ export const ALL_UNIT_TYPES = [
   UT_TRAIN,
   UT_AIRPORT,
   UT_SPACE_PORT,
-  UT_BOMBER,
+  UT_CARGO_PLANE,
   UT_SATELLITE,
-  UT_ORBITAL_STRIKE,
+  UT_FIGHTER,
+  UT_MILITARY_BASE,
+  UT_AIRCRAFT_CARRIER,
+  UT_RAILGUN,
+  UT_RAILGUN_SHOT,
+  UT_EM_FIELD,
 ] as const;

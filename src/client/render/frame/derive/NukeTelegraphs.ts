@@ -1,5 +1,5 @@
 import type { NukeTelegraphData, UnitState } from "../../types";
-import { NUKE_MAGNITUDES } from "../../types";
+import { NUKE_MAGNITUDES, UT_EM_FIELD } from "../../types";
 
 // Must match RelationMatrix.ts
 const RELATION_FRIENDLY = 1;
@@ -7,6 +7,8 @@ const RELATION_FRIENDLY = 1;
 export const TELEGRAPH_SELF = 0;
 export const TELEGRAPH_FRIENDLY = 1;
 export const TELEGRAPH_ENEMY = 2;
+/** Frente Orbital: a railgun electromagnetic zone (drawn in cyan). */
+export const TELEGRAPH_EM_ZONE = 3;
 
 /**
  * Classify a nuke owner relative to the local player:
@@ -64,12 +66,15 @@ export function extractNukeTelegraphs(
       y: (u.targetTile - (u.targetTile % mapW)) / mapW,
       innerRadius: mag.inner,
       outerRadius: mag.outer,
-      relation: classifyOwner(
-        u.ownerID,
-        localPlayerID,
-        relationMatrix,
-        relationSize,
-      ),
+      relation:
+        u.unitType === UT_EM_FIELD
+          ? TELEGRAPH_EM_ZONE
+          : classifyOwner(
+              u.ownerID,
+              localPlayerID,
+              relationMatrix,
+              relationSize,
+            ),
     });
   }
   return telegraphs;

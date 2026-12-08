@@ -115,8 +115,12 @@ float sdPolygon(vec2 p, float R, float n, float rot) {
 
 // Per-structure-type shape SDF.
 // Atlas indices: 0=City, 1=Port, 2=Factory, 3=DefensePost, 4=SAM, 5=Silo,
-// 6=Airport, 7=Space Port (Frente Orbital)
+// 6=Airport, 7=Space Port, 8=Military Base, 9=Railgun (Frente Orbital)
 float shapeSDF(vec2 p, float R) {
+  if (vAtlasIdx > 8.5)
+    return sdPolygon(p, R, 3.0, -PI * 0.5);   // Railgun → triangle (vertex down)
+  if (vAtlasIdx > 7.5)
+    return sdPolygon(p, R, 6.0, PI * 0.5);    // Military Base → hexagon (vertex up)
   if (vAtlasIdx > 6.5)
     return sdPolygon(p, R, 7.0, PI * 0.5);    // Space Port → heptagon
   if (vAtlasIdx > 5.5)

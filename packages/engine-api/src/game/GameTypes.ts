@@ -222,10 +222,15 @@ export enum UnitType {
   Factory = "Factory",
   // Frente Orbital
   Airport = "Airport",
-  Bomber = "Bomber",
+  CargoPlane = "Cargo Plane",
   SpacePort = "Space Port",
   Satellite = "Satellite",
-  OrbitalStrike = "Orbital Strike",
+  MilitaryBase = "Military Base",
+  Fighter = "Fighter",
+  AircraftCarrier = "Aircraft Carrier",
+  Railgun = "Railgun",
+  RailgunShot = "Railgun Shot",
+  EMField = "EM Field",
 }
 
 export enum TrainType {
@@ -246,9 +251,10 @@ export const BuildableAttacks = unitTypeGroup([
   UnitType.HydrogenBomb,
   UnitType.MIRV,
   UnitType.Warship,
-  UnitType.Bomber,
+  UnitType.Fighter,
+  UnitType.AircraftCarrier,
   UnitType.Satellite,
-  UnitType.OrbitalStrike,
+  UnitType.RailgunShot,
 ] as const);
 
 export const Structures = unitTypeGroup([
@@ -260,6 +266,8 @@ export const Structures = unitTypeGroup([
   UnitType.Factory,
   UnitType.Airport,
   UnitType.SpacePort,
+  UnitType.MilitaryBase,
+  UnitType.Railgun,
 ] as const);
 
 export const BuildMenus = unitTypeGroup([

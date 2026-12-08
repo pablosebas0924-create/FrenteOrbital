@@ -1535,12 +1535,12 @@ export class UserSettingModal extends BaseModal {
       ></setting-keybind>
 
       <setting-keybind
-        action="buildBomber"
-        label=${translateText("user_setting.build_bomber")}
+        action="buildFighter"
+        label=${translateText("user_setting.build_fighter")}
         description=${translateText("user_setting.build_hotkey_desc")}
-        defaultKey=${this.defaultKeybinds.buildBomber}
-        .value=${this.getKeyValue("buildBomber")}
-        .display=${this.getKeyChar("buildBomber")}
+        defaultKey=${this.defaultKeybinds.buildFighter}
+        .value=${this.getKeyValue("buildFighter")}
+        .display=${this.getKeyChar("buildFighter")}
         @change=${this.handleKeybindChange}
       ></setting-keybind>
 
@@ -1565,12 +1565,42 @@ export class UserSettingModal extends BaseModal {
       ></setting-keybind>
 
       <setting-keybind
-        action="buildOrbitalStrike"
-        label=${translateText("user_setting.build_orbital_strike")}
+        action="buildMilitaryBase"
+        label=${translateText("user_setting.build_military_base")}
         description=${translateText("user_setting.build_hotkey_desc")}
-        defaultKey=${this.defaultKeybinds.buildOrbitalStrike}
-        .value=${this.getKeyValue("buildOrbitalStrike")}
-        .display=${this.getKeyChar("buildOrbitalStrike")}
+        defaultKey=${this.defaultKeybinds.buildMilitaryBase}
+        .value=${this.getKeyValue("buildMilitaryBase")}
+        .display=${this.getKeyChar("buildMilitaryBase")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
+
+      <setting-keybind
+        action="buildAircraftCarrier"
+        label=${translateText("user_setting.build_aircraft_carrier")}
+        description=${translateText("user_setting.build_hotkey_desc")}
+        defaultKey=${this.defaultKeybinds.buildAircraftCarrier}
+        .value=${this.getKeyValue("buildAircraftCarrier")}
+        .display=${this.getKeyChar("buildAircraftCarrier")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
+
+      <setting-keybind
+        action="buildRailgun"
+        label=${translateText("user_setting.build_railgun")}
+        description=${translateText("user_setting.build_hotkey_desc")}
+        defaultKey=${this.defaultKeybinds.buildRailgun}
+        .value=${this.getKeyValue("buildRailgun")}
+        .display=${this.getKeyChar("buildRailgun")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
+
+      <setting-keybind
+        action="buildRailgunShot"
+        label=${translateText("user_setting.build_railgun_shot")}
+        description=${translateText("user_setting.build_hotkey_desc")}
+        defaultKey=${this.defaultKeybinds.buildRailgunShot}
+        .value=${this.getKeyValue("buildRailgunShot")}
+        .display=${this.getKeyChar("buildRailgunShot")}
         @change=${this.handleKeybindChange}
       ></setting-keybind>
 

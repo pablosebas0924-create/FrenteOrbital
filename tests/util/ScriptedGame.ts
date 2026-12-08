@@ -374,9 +374,15 @@ function frenteIntent(
     }
     return null;
   };
-  for (const unit of [UnitType.Airport, UnitType.SpacePort]) {
+  for (const unit of [
+    UnitType.Airport,
+    UnitType.SpacePort,
+    UnitType.MilitaryBase,
+    UnitType.Railgun,
+  ]) {
     if (p.units(unit).length === 0 && canAfford(game, p, unit)) {
-      return onOwnLand(unit);
+      const intent = onOwnLand(unit);
+      if (intent !== null) return intent;
     }
   }
   if (
@@ -386,13 +392,44 @@ function frenteIntent(
   ) {
     return onOwnLand(UnitType.Satellite);
   }
+  if (
+    ready(UnitType.MilitaryBase) &&
+    p.units(UnitType.Fighter).length < 2 &&
+    canAfford(game, p, UnitType.Fighter)
+  ) {
+    const tile = randomOwnedTile(rand, p);
+    if (tile !== null && p.canBuild(UnitType.Fighter, tile) !== false) {
+      return { type: "build_unit", unit: UnitType.Fighter, tile };
+    }
+  }
+  const port = p
+    .units(UnitType.Port)
+    .find((u) => u.isActive() && !u.isUnderConstruction());
+  if (
+    port !== undefined &&
+    p.units(UnitType.AircraftCarrier).length === 0 &&
+    canAfford(game, p, UnitType.AircraftCarrier)
+  ) {
+    const water = nearbyWater(game, port.tile(), rand);
+    if (
+      water !== null &&
+      p.canBuild(UnitType.AircraftCarrier, water) !== false
+    ) {
+      return {
+        type: "build_unit",
+        unit: UnitType.AircraftCarrier,
+        tile: water,
+      };
+    }
+  }
   if (other === null) return null;
   const target = randomOwnedTile(rand, other);
   if (target === null) return null;
-  for (const unit of [UnitType.Bomber, UnitType.OrbitalStrike]) {
-    if (canAfford(game, p, unit) && p.canBuild(unit, target) !== false) {
-      return { type: "build_unit", unit, tile: target };
-    }
+  if (
+    canAfford(game, p, UnitType.RailgunShot) &&
+    p.canBuild(UnitType.RailgunShot, target) !== false
+  ) {
+    return { type: "build_unit", unit: UnitType.RailgunShot, tile: target };
   }
   return null;
 }
@@ -524,8 +561,9 @@ function playIntent(game: Game, p: Player, rand: PseudoRandom): Intent | null {
     if (bombIntent !== null) return bombIntent;
   }
 
-  // Frente Orbital: airports, bombers, space ports, satellites and the
-  // orbital cannon, so their executions get snapshotted as well.
+  // Frente Orbital: airports (cargo planes), space ports, satellites,
+  // military bases, fighters, carriers and the railgun, so their executions
+  // get snapshotted as well.
   if (rand.chance(2)) {
     const frente = frenteIntent(game, p, rand, other);
     if (frente !== null) return frente;

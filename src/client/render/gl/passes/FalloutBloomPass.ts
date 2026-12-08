@@ -65,6 +65,10 @@ export class FalloutBloomPass {
   private uMetaInfluenceHot: WebGLUniformLocation;
   private uOpacityFadeEnd: WebGLUniformLocation;
   private uBloomColor: WebGLUniformLocation;
+  private uEMZones: WebGLUniformLocation | null = null;
+  private uEMCount: WebGLUniformLocation | null = null;
+  private emZones: Float32Array = new Float32Array(24);
+  private emCount = 0;
   private uParticleColorDark: WebGLUniformLocation;
   private uParticleColorBright: WebGLUniformLocation;
   private uParticleThresholdUnowned: WebGLUniformLocation;
@@ -169,6 +173,8 @@ export class FalloutBloomPass {
       "uOpacityFadeEnd",
     )!;
     this.uBloomColor = gl.getUniformLocation(this.extractProg, "uBloomColor")!;
+    this.uEMZones = gl.getUniformLocation(this.extractProg, "uEMZones");
+    this.uEMCount = gl.getUniformLocation(this.extractProg, "uEMCount");
     this.uParticleColorDark = gl.getUniformLocation(
       this.extractProg,
       "uParticleColorDark",
@@ -284,6 +290,12 @@ export class FalloutBloomPass {
   }
 
   /** Run the full extract → blur → composite pipeline. */
+  /** Frente Orbital: railgun EM zones (x, y, radius), drawn in electric blue. */
+  setEMZones(zones: Float32Array, count: number): void {
+    this.emZones = zones;
+    this.emCount = count;
+  }
+
   draw(cameraMatrix: Float32Array, tick: number): void {
     if (!this.heatManager.isHeatActive) return;
 
@@ -324,6 +336,8 @@ export class FalloutBloomPass {
     gl.uniform1f(this.uMetaInfluenceHot, fb.metaInfluenceHot);
     gl.uniform1f(this.uOpacityFadeEnd, fb.opacityFadeEnd);
     gl.uniform3f(this.uBloomColor, fb.bloomR, fb.bloomG, fb.bloomB);
+    gl.uniform3fv(this.uEMZones, this.emZones);
+    gl.uniform1i(this.uEMCount, this.emCount);
     gl.uniform3f(
       this.uParticleColorDark,
       fb.particleColorDarkR,

@@ -33,6 +33,20 @@ uniform float uAltFillAlpha;       // alt-view translucent fill opacity
 in vec2 vWorldPos;
 out vec4 fragColor;
 
+// Frente Orbital: railgun electromagnetic zones (x, y, radius in tiles).
+#define MAX_EM_ZONES 8
+uniform vec3 uEMZones[MAX_EM_ZONES];
+uniform int uEMCount;
+bool inEMZone(vec2 p) {
+  for (int i = 0; i < MAX_EM_ZONES; i++) {
+    if (i >= uEMCount) break;
+    vec2 d = p - uEMZones[i].xy;
+    if (dot(d, d) <= uEMZones[i].z * uEMZones[i].z) return true;
+  }
+  return false;
+}
+
+
 void main() {
   ivec2 tc = ivec2(floor(vWorldPos));
   if (tc.x < 0 || tc.y < 0 || tc.x >= int(uMapSize.x) || tc.y >= int(uMapSize.y))
@@ -51,7 +65,10 @@ void main() {
     vec2 tcMod = mod(vec2(tc), 6.2831853);
     float h = fract(sin(tcMod.x * 12.9898 + tcMod.y * 78.233) * 43758.5453);
     float noise = uStaleNukeBase + h * uStaleNukeVariation;
-    fragColor = vec4(uStaleNukeColor + vec3(noise), uStaleNukeAlpha);
+    vec3 ground = inEMZone(vec2(tc) + 0.5)
+      ? vec3(0.06, 0.16, 0.32) + vec3(0.3, 0.6, 1.0) * noise
+      : uStaleNukeColor + vec3(noise);
+    fragColor = vec4(ground, uStaleNukeAlpha);
     return;
   }
 

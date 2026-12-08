@@ -147,6 +147,8 @@ const UNIT_NAMES: Record<UnitPick, string> = {
   [UnitType.Warship]: "unit_type.warship",
   [UnitType.Airport]: "unit_type.airport",
   [UnitType.SpacePort]: "unit_type.space_port",
+  [UnitType.MilitaryBase]: "unit_type.military_base",
+  [UnitType.Railgun]: "unit_type.railgun",
 };
 
 const UNIT_PROBLEMS: Record<UnitProblem, string> = {
@@ -172,10 +174,13 @@ const DISABLEABLE_UNITS: [UnitType, string][] = [
   [UnitType.MIRV, "unit_type.mirv"],
   [UnitType.Factory, "unit_type.factory"],
   [UnitType.Airport, "unit_type.airport"],
-  [UnitType.Bomber, "unit_type.bomber"],
   [UnitType.SpacePort, "unit_type.space_port"],
   [UnitType.Satellite, "unit_type.satellite"],
-  [UnitType.OrbitalStrike, "unit_type.orbital_strike"],
+  [UnitType.MilitaryBase, "unit_type.military_base"],
+  [UnitType.Fighter, "unit_type.fighter"],
+  [UnitType.AircraftCarrier, "unit_type.aircraft_carrier"],
+  [UnitType.Railgun, "unit_type.railgun"],
+  [UnitType.RailgunShot, "unit_type.railgun_shot"],
 ];
 
 /** The game's alliance duration in minutes, when the settings don't set one. */

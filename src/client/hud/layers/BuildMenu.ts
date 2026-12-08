@@ -38,10 +38,13 @@ const portIcon = assetUrl("images/PortIcon.svg");
 const samlauncherIcon = assetUrl("images/SamLauncherIconWhite.svg");
 const shieldIcon = assetUrl("images/ShieldIconWhite.svg");
 const airportIcon = assetUrl("images/AirportIconWhite.svg");
-const bomberIcon = assetUrl("images/BomberIconWhite.svg");
 const spacePortIcon = assetUrl("images/SpacePortIconWhite.svg");
 const satelliteIcon = assetUrl("images/SatelliteIconWhite.svg");
-const orbitalStrikeIcon = assetUrl("images/OrbitalStrikeIconWhite.svg");
+const militaryBaseIcon = assetUrl("images/MilitaryBaseIconWhite.svg");
+const fighterIcon = assetUrl("images/FighterIconWhite.svg");
+const carrierIcon = assetUrl("images/AircraftCarrierIconWhite.svg");
+const railgunIcon = assetUrl("images/RailgunIconWhite.svg");
+const railgunAmmoIcon = assetUrl("images/RailgunAmmoIconWhite.svg");
 
 export interface BuildItemDisplay {
   unitType: PlayerBuildableUnitType;
@@ -134,13 +137,6 @@ const buildTable: BuildItemDisplay[][] = [
       countable: true,
     },
     {
-      unitType: UnitType.Bomber,
-      icon: bomberIcon,
-      description: "build_menu.desc.bomber",
-      key: "unit_type.bomber",
-      countable: false,
-    },
-    {
       unitType: UnitType.SpacePort,
       icon: spacePortIcon,
       description: "build_menu.desc.space_port",
@@ -155,10 +151,40 @@ const buildTable: BuildItemDisplay[][] = [
       countable: true,
     },
     {
-      unitType: UnitType.OrbitalStrike,
-      icon: orbitalStrikeIcon,
-      description: "build_menu.desc.orbital_strike",
-      key: "unit_type.orbital_strike",
+      unitType: UnitType.MilitaryBase,
+      icon: militaryBaseIcon,
+      description: "build_menu.desc.military_base",
+      key: "unit_type.military_base",
+      countable: true,
+    },
+  ],
+  [
+    {
+      unitType: UnitType.Fighter,
+      icon: fighterIcon,
+      description: "build_menu.desc.fighter",
+      key: "unit_type.fighter",
+      countable: true,
+    },
+    {
+      unitType: UnitType.AircraftCarrier,
+      icon: carrierIcon,
+      description: "build_menu.desc.aircraft_carrier",
+      key: "unit_type.aircraft_carrier",
+      countable: true,
+    },
+    {
+      unitType: UnitType.Railgun,
+      icon: railgunIcon,
+      description: "build_menu.desc.railgun",
+      key: "unit_type.railgun",
+      countable: true,
+    },
+    {
+      unitType: UnitType.RailgunShot,
+      icon: railgunAmmoIcon,
+      description: "build_menu.desc.railgun_shot",
+      key: "unit_type.railgun_shot",
       countable: false,
     },
   ],

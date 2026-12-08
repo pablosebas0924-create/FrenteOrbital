@@ -17,10 +17,10 @@ import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { maxHealthWithVeterancy } from "@openfront/engine-lib/game/Veterancy";
 import type { RendererConfig, UnitState } from "../../types";
 import {
-  UT_AIRPORT,
-  UT_BOMBER,
   UT_MISSILE_SILO,
+  UT_RAILGUN,
   UT_SAM_LAUNCHER,
+  UT_WARSHIP,
 } from "../../types";
 import type { RenderSettings } from "../RenderSettings";
 import { createProgram } from "../utils/GlUtils";
@@ -145,20 +145,19 @@ export class BarPass {
     this.veterancyCount = 0;
 
     // --- Health bars + veterancy pips (warships) ---
-    // Only warships carry health among mobile units, so this loop is effectively
-    // warship-only.
+    // Warships, plus the Frente Orbital aircraft and carriers.
     for (const unit of mobileUnits.values()) {
       if (unit.health === null || unit.health <= 0) continue;
       // Veteran warships have a higher effective max health, so a full veteran
       // ship reads as full. Shared with the engine's UnitImpl.maxHealth().
       const maxHealth =
-        unit.unitType === UT_BOMBER
-          ? (this.config.unitInfo(UnitType.Bomber).maxHealth ?? 1)
-          : maxHealthWithVeterancy(
+        unit.unitType === UT_WARSHIP
+          ? maxHealthWithVeterancy(
               this.warshipMaxHealth,
               unit.veterancy,
               this.veterancyHealthBonus,
-            );
+            )
+          : (this.config.unitInfo(unit.unitType as UnitType).maxHealth ?? 1);
       if (unit.health < maxHealth) {
         this.pushHealth(unit, unit.health / maxHealth);
       }
@@ -327,7 +326,7 @@ export class BarPass {
     if (
       unit.unitType === UT_MISSILE_SILO ||
       unit.unitType === UT_SAM_LAUNCHER ||
-      unit.unitType === UT_AIRPORT
+      unit.unitType === UT_RAILGUN
     ) {
       const readiness = this.missileReadiness(unit, gameTick);
       if (readiness < 1) return readiness;
@@ -346,8 +345,8 @@ export class BarPass {
     const cooldown =
       unit.unitType === UT_SAM_LAUNCHER
         ? this.config.SAMCooldown()
-        : unit.unitType === UT_AIRPORT
-          ? this.config.airportCooldown()
+        : unit.unitType === UT_RAILGUN
+          ? this.config.railgunCooldown()
           : this.config.SiloCooldown();
 
     let readiness = ready / maxMissiles;

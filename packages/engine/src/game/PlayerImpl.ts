@@ -1652,43 +1652,86 @@ export class PlayerImpl implements Player {
       case UnitType.Factory:
       case UnitType.Airport:
       case UnitType.SpacePort:
+      case UnitType.MilitaryBase:
         return this.landBasedStructureSpawn(targetTile, validTiles);
-      case UnitType.Bomber:
-        return this.bomberSpawn(targetTile);
+      case UnitType.CargoPlane:
+      case UnitType.EMField:
+        return targetTile;
+      case UnitType.Fighter:
+        return this.fighterSpawn(targetTile);
+      case UnitType.AircraftCarrier:
+        return this.carrierSpawn(targetTile);
+      case UnitType.Railgun:
+        return this.railgunSpawn(targetTile, validTiles);
+      case UnitType.RailgunShot:
+        return this.railgunShotSpawn(targetTile);
       case UnitType.Satellite:
         return this.satelliteSpawn();
-      case UnitType.OrbitalStrike:
-        return this.orbitalStrikeSpawn(targetTile);
       default:
         assertNever(unitType);
     }
   }
 
   // ---------------------------------------------------------------------
-  // Frente Orbital: aviones, satélites y cañón orbital
+  // Frente Orbital: cazas, portaaviones, satélites y cañón de rieles
   // ---------------------------------------------------------------------
 
-  /** A tile this player may bomb: not its own and not a friend's. */
-  private canStrikeTile(tile: TileRef): boolean {
+  /** Takes off from the military base or carrier nearest to `tile`. */
+  fighterSpawn(tile: TileRef): TileRef | false {
+    const homes = [
+      ...this.units(UnitType.MilitaryBase).filter(
+        (b) => b.isActive() && !b.isUnderConstruction(),
+      ),
+      ...this.units(UnitType.AircraftCarrier).filter((c) => c.isActive()),
+    ];
+    const home = findClosestBy(
+      homes,
+      (h) => this.mg.manhattanDist(h.tile(), tile),
+      () => true,
+    );
+    return home?.tile() ?? false;
+  }
+
+  /** Like a warship (leaves from a port), capped per player. */
+  carrierSpawn(tile: TileRef): TileRef | false {
+    if (
+      this.units(UnitType.AircraftCarrier).length >=
+      this.mg.config().maxAircraftCarriers()
+    ) {
+      return false;
+    }
+    return this.warshipSpawn(tile);
+  }
+
+  /** One per player, on own land or mounted on an own aircraft carrier. */
+  railgunSpawn(tile: TileRef, validTiles: TileRef[] | null): TileRef | false {
+    if (this.units(UnitType.Railgun).length >= 1) {
+      return false;
+    }
+    if (this.mg.isWater(tile)) {
+      const carrier = findClosestBy(
+        this.units(UnitType.AircraftCarrier),
+        (c) => this.mg.manhattanDist(c.tile(), tile),
+        (c) => c.isActive() && this.mg.manhattanDist(c.tile(), tile) <= 8,
+      );
+      return carrier?.tile() ?? false;
+    }
+    return this.landBasedStructureSpawn(tile, validTiles);
+  }
+
+  /** Fires from a loaded railgun at anything but own or teammate land. */
+  railgunShotSpawn(tile: TileRef): TileRef | false {
     const mg = this.mg;
     if (mg.isSpawnImmunityActive() || mg.isImpassable(tile)) {
       return false;
     }
     const owner = mg.owner(tile);
     if (owner === this) return false;
-    if (owner.isPlayer() && this.isFriendly(owner)) return false;
-    return true;
-  }
-
-  /** The nearest airport with a free squadron, or false. */
-  bomberSpawn(tile: TileRef): TileRef | false {
-    if (!this.canStrikeTile(tile)) return false;
-    const ready = findClosestBy(
-      this.units(UnitType.Airport),
-      (a) => this.mg.manhattanDist(a.tile(), tile),
-      (a) => a.isActive() && !a.isUnderConstruction() && !a.isInCooldown(),
+    if (owner.isPlayer() && this.isOnSameTeam(owner)) return false;
+    const gun = this.units(UnitType.Railgun).find(
+      (g) => g.isActive() && !g.isUnderConstruction() && !g.isInCooldown(),
     );
-    return ready?.tile() ?? false;
+    return gun?.tile() ?? false;
   }
 
   /** Launches from a finished space port, up to the satellite cap. */
@@ -1703,15 +1746,6 @@ export class PlayerImpl implements Player {
       (p) => p.isActive() && !p.isUnderConstruction(),
     );
     return port?.tile() ?? false;
-  }
-
-  /** Fires from a charged satellite (not in cooldown). */
-  orbitalStrikeSpawn(tile: TileRef): TileRef | false {
-    if (!this.canStrikeTile(tile)) return false;
-    const sat = this.units(UnitType.Satellite).find(
-      (s) => s.isActive() && !s.isInCooldown(),
-    );
-    return sat?.tile() ?? false;
   }
 
   nukeSpawn(tile: TileRef, nukeType: UnitType): TileRef | false {

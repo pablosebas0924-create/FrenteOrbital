@@ -18,16 +18,18 @@ import type {
   SnapshotReader,
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
+import { AircraftCarrierExecution } from "./AircraftCarrierExecution";
 import { AirportExecution } from "./AirportExecution";
-import { BomberExecution } from "./BomberExecution";
 import { CityExecution } from "./CityExecution";
 import { DefensePostExecution } from "./DefensePostExecution";
 import { FactoryExecution } from "./FactoryExecution";
+import { FighterExecution } from "./FighterExecution";
 import { MirvExecution } from "./MIRVExecution";
 import { MissileSiloExecution } from "./MissileSiloExecution";
 import { NukeExecution } from "./NukeExecution";
-import { OrbitalStrikeExecution } from "./OrbitalStrikeExecution";
 import { PortExecution } from "./PortExecution";
+import { RailgunExecution } from "./RailgunExecution";
+import { RailgunShotExecution } from "./RailgunShotExecution";
 import { SAMLauncherExecution } from "./SAMLauncherExecution";
 import { SatelliteExecution } from "./SatelliteExecution";
 import { SpacePortExecution } from "./SpacePortExecution";
@@ -55,7 +57,11 @@ export function structureExecution(structure: Unit): Execution {
     case UnitType.Airport:
       return new AirportExecution(structure);
     case UnitType.SpacePort:
+    case UnitType.MilitaryBase:
+      // Passive structures: they only need to exist.
       return new SpacePortExecution(structure);
+    case UnitType.Railgun:
+      return new RailgunExecution(structure);
     default:
       throw new Error(`${structure.type()} is not a structure`);
   }
@@ -113,10 +119,17 @@ export class ConstructionExecution implements Execution {
         this.active = false;
         return;
       }
+      // A railgun built on an aircraft carrier rides on it.
+      const carrier =
+        this.constructionType === UnitType.Railgun && this.mg.isWater(spawnTile)
+          ? this.player
+              .units(UnitType.AircraftCarrier)
+              .find((c) => c.tile() === spawnTile)
+          : undefined;
       this.structure = this.player.buildUnit(
         this.constructionType,
         spawnTile,
-        {},
+        carrier === undefined ? {} : { targetUnit: carrier },
       );
       const duration = info.constructionDuration ?? 0;
       if (duration > 0) {
@@ -181,14 +194,17 @@ export class ConstructionExecution implements Execution {
           new WarshipExecution({ owner: player, patrolTile: this.tile }),
         );
         break;
-      case UnitType.Bomber:
-        this.mg.addExecution(new BomberExecution(player, this.tile));
+      case UnitType.Fighter:
+        this.mg.addExecution(new FighterExecution(player, this.tile));
+        break;
+      case UnitType.AircraftCarrier:
+        this.mg.addExecution(new AircraftCarrierExecution(player, this.tile));
         break;
       case UnitType.Satellite:
         this.mg.addExecution(new SatelliteExecution(player, this.tile));
         break;
-      case UnitType.OrbitalStrike:
-        this.mg.addExecution(new OrbitalStrikeExecution(player, this.tile));
+      case UnitType.RailgunShot:
+        this.mg.addExecution(new RailgunShotExecution(player, this.tile));
         break;
       case UnitType.Port:
       case UnitType.MissileSilo:
@@ -198,6 +214,8 @@ export class ConstructionExecution implements Execution {
       case UnitType.Factory:
       case UnitType.Airport:
       case UnitType.SpacePort:
+      case UnitType.MilitaryBase:
+      case UnitType.Railgun:
         this.mg.addExecution(structureExecution(this.structure!));
         break;
       default:
@@ -218,6 +236,8 @@ export class ConstructionExecution implements Execution {
       case UnitType.Factory:
       case UnitType.Airport:
       case UnitType.SpacePort:
+      case UnitType.MilitaryBase:
+      case UnitType.Railgun:
         return true;
       default:
         return false;

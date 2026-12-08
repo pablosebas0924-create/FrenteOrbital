@@ -14,11 +14,16 @@ import type {
   SnapshotReader,
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
+import { spawnBlastFx } from "./StrikeUtil";
 
 /** Tiles a satellite moves along its ground track per tick. */
 const ORBIT_SPEED = 2;
 /** Ground-track waves per lap around the map. */
 const ORBIT_WAVES = 2;
+/** Ticks the rocket takes to climb from the pad to orbit. */
+const LAUNCH_TICKS = 30;
+/** Tiles the rocket climbs (up the map) before entering orbit. */
+const LAUNCH_HEIGHT = 45;
 
 /**
  * Sine-like wave built from parabolas (only exact arithmetic, so it is
@@ -32,10 +37,10 @@ function wave(p: number): number {
 /**
  * Frente Orbital — Satélite.
  *
- * Launched from a space port. Orbits the planet forever (drawn as a ground
- * track that wraps around the map), earns its owner gold every tick, and
- * powers the orbital cannon: each satellite can fire one orbital strike, then
- * needs orbitalStrikeCooldown ticks to recharge.
+ * Launched from a space port: first a rocket climbs from the pad (while the
+ * satellite's targetTile marks the top of the climb, the client draws a
+ * rocket with an exhaust trail), then it orbits the planet forever (drawn as a ground
+ * track that wraps around the map) and earns its owner gold every tick.
  */
 export class SatelliteExecution implements Execution {
   private active = true;
@@ -60,9 +65,14 @@ export class SatelliteExecution implements Execution {
         this.active = false;
         return;
       }
-      this.satellite = this.player.buildUnit(UnitType.Satellite, spawn, {});
+      const mg = this.mg;
+      const apexY = Math.max(2, mg.y(spawn) - LAUNCH_HEIGHT);
+      this.satellite = this.player.buildUnit(UnitType.Satellite, spawn, {
+        targetTile: mg.ref(mg.x(spawn), apexY),
+      });
       this.startTick = ticks;
       this.origin = spawn;
+      spawnBlastFx(mg, this.player, [spawn], 2, ticks + spawn);
       this.mg.displayMessage(
         "events_display.satellite_launched",
         MessageType.UNIT_DESTROYED,
@@ -86,18 +96,37 @@ export class SatelliteExecution implements Execution {
       return;
     }
 
+    const apex = sat.targetTile();
+    if (apex !== undefined) {
+      this.climb(ticks, apex);
+      return;
+    }
+
     this.orbit(ticks);
 
     const config = this.mg.config();
     this.player.addGold(BigInt(config.satelliteGoldPerTick()));
+  }
 
-    const front = sat.missileTimerQueue()[0];
-    if (
-      front !== undefined &&
-      ticks - front >= config.orbitalStrikeCooldown()
-    ) {
-      sat.reloadMissile();
+  private climb(ticks: number, apex: TileRef): void {
+    const mg = this.mg;
+    const sat = this.satellite!;
+    const t = ticks - this.startTick;
+    if (t >= LAUNCH_TICKS) {
+      sat.move(apex);
+      sat.setTargetTile(undefined);
+      sat.touch();
+      this.origin = apex;
+      this.startTick = ticks;
+      return;
     }
+    const padY = mg.y(this.origin);
+    const height = padY - mg.y(apex);
+    // Accelerating climb: height grows with t² (exact integer math).
+    const y =
+      padY - Math.floor((height * t * t) / (LAUNCH_TICKS * LAUNCH_TICKS));
+    const next = mg.ref(mg.x(this.origin), y);
+    if (next !== sat.tile()) sat.move(next);
   }
 
   private orbit(ticks: number): void {

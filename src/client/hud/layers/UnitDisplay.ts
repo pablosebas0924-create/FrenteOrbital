@@ -171,6 +171,10 @@ export class UnitDisplay extends LitElement implements Controller {
   private _airports = 0;
   private _spacePorts = 0;
   private _satellites = 0;
+  private _militaryBases = 0;
+  private _fighters = 0;
+  private _carriers = 0;
+  private _railguns = 0;
   private allDisabled = false;
   private enabledUnitCount = 0;
   private tutorialMode = false;
@@ -728,6 +732,10 @@ export class UnitDisplay extends LitElement implements Controller {
     this._airports = player.totalUnitLevels(UnitType.Airport);
     this._spacePorts = player.totalUnitLevels(UnitType.SpacePort);
     this._satellites = player.totalUnitLevels(UnitType.Satellite);
+    this._militaryBases = player.totalUnitLevels(UnitType.MilitaryBase);
+    this._fighters = player.totalUnitLevels(UnitType.Fighter);
+    this._carriers = player.totalUnitLevels(UnitType.AircraftCarrier);
+    this._railguns = player.totalUnitLevels(UnitType.Railgun);
     this.requestUpdate();
   }
 
@@ -861,14 +869,6 @@ export class UnitDisplay extends LitElement implements Controller {
               needs,
             )}
             ${this.renderUnitItem(
-              "bomber",
-              null,
-              UnitType.Bomber,
-              "bomber",
-              this.getHotkey("buildBomber", "KeyV"),
-              needs,
-            )}
-            ${this.renderUnitItem(
               "space-port",
               this._spacePorts,
               UnitType.SpacePort,
@@ -885,11 +885,43 @@ export class UnitDisplay extends LitElement implements Controller {
               needs,
             )}
             ${this.renderUnitItem(
-              "orbital-strike",
+              "military-base",
+              this._militaryBases,
+              UnitType.MilitaryBase,
+              "military_base",
+              this.getHotkey("buildMilitaryBase", "Shift+KeyN"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "fighter",
+              this._fighters,
+              UnitType.Fighter,
+              "fighter",
+              this.getHotkey("buildFighter", "KeyV"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "aircraft-carrier",
+              this._carriers,
+              UnitType.AircraftCarrier,
+              "aircraft_carrier",
+              this.getHotkey("buildAircraftCarrier", "Shift+KeyC"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "railgun",
+              this._railguns,
+              UnitType.Railgun,
+              "railgun",
+              this.getHotkey("buildRailgun", "Shift+KeyG"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "railgun-ammo",
               null,
-              UnitType.OrbitalStrike,
-              "orbital_strike",
-              this.getHotkey("buildOrbitalStrike", "Shift+KeyX"),
+              UnitType.RailgunShot,
+              "railgun_shot",
+              this.getHotkey("buildRailgunShot", "Shift+KeyX"),
               needs,
             )}
           </div>

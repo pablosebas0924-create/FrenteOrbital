@@ -408,15 +408,35 @@ export class EngineConfig extends Config {
           (numUnits: number) => Math.min(9_000_000, (numUnits + 1) * 3_000_000),
           UnitType.SpacePort,
         );
-      case UnitType.Bomber:
-        return this.costWrapper(() => 400_000, UnitType.Bomber);
+      case UnitType.MilitaryBase:
+        return this.costWrapper(
+          (numUnits: number) => Math.min(3_000_000, (numUnits + 1) * 1_000_000),
+          UnitType.MilitaryBase,
+        );
+      case UnitType.Fighter:
+        return this.costWrapper(
+          (numUnits: number) => Math.min(1_200_000, (numUnits + 1) * 300_000),
+          UnitType.Fighter,
+        );
+      case UnitType.AircraftCarrier:
+        return this.costWrapper(
+          (numUnits: number) => (numUnits + 1) * 2_500_000,
+          UnitType.AircraftCarrier,
+        );
+      // The most expensive thing in the game (a MIRV starts at 25M).
+      case UnitType.Railgun:
+        return this.costWrapper(() => 40_000_000, UnitType.Railgun);
+      // Electromagnetic ammunition: one slug per purchase.
+      case UnitType.RailgunShot:
+        return this.costWrapper(() => 6_000_000, UnitType.RailgunShot);
+      case UnitType.CargoPlane:
+      case UnitType.EMField:
+        return () => 0n;
       case UnitType.Satellite:
         return this.costWrapper(
           (numUnits: number) => Math.min(6_000_000, (numUnits + 1) * 2_000_000),
           UnitType.Satellite,
         );
-      case UnitType.OrbitalStrike:
-        return this.costWrapper(() => 1_000_000, UnitType.OrbitalStrike);
       case UnitType.TransportShip:
       case UnitType.Shell:
       case UnitType.SAMMissile:

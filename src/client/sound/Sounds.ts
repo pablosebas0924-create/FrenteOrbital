@@ -30,6 +30,8 @@ export type SoundEffect =
   | "build-train-station"
   | "transport-ship"
   | "nuke-warning"
+  | "nuclear-alarm"
+  | "railgun-shot"
   | "spawn"
   | "game-start"
   | "victory"
@@ -65,6 +67,9 @@ export const soundEffectUrls: ReadonlyMap<SoundEffect, string> = new Map([
   ["build-train-station", assetUrl("sounds/effects/build-train-station.mp3")],
   ["transport-ship", assetUrl("sounds/effects/transport-ship.mp3")],
   ["nuke-warning", assetUrl("sounds/effects/nuke-warning.mp3")],
+  // Frente Orbital (synthesised by scripts/frente/make_sounds.py).
+  ["nuclear-alarm", assetUrl("sounds/effects/nuclear-alarm.mp3")],
+  ["railgun-shot", assetUrl("sounds/effects/railgun-shot.mp3")],
   ["spawn", assetUrl("sounds/effects/spawn.mp3")],
   ["game-start", assetUrl("sounds/effects/game-start.mp3")],
   ["victory", assetUrl("sounds/effects/victory.mp3")],
@@ -102,6 +107,7 @@ const CUE_CATEGORY: Record<SoundEffect, Exclude<CueCategory, "ambience">> = {
   // Alerts — things the player needs to know, which is why they stay audible
   // when the window is unfocused unless that is turned off.
   "nuke-warning": "alerts",
+  "nuclear-alarm": "alerts",
   "alliance-suggested": "alerts",
   "alliance-accepted": "alerts",
   "alliance-declined": "alerts",
@@ -114,6 +120,7 @@ const CUE_CATEGORY: Record<SoundEffect, Exclude<CueCategory, "ambience">> = {
   "hydrogen-launch": "effects",
   "hydrogen-hit": "effects",
   "mirv-launch": "effects",
+  "railgun-shot": "effects",
   "ka-ching": "effects",
   conquered: "effects",
   "build-port": "effects",

@@ -4,17 +4,22 @@ Versión modificada de [OpenFront](https://github.com/openfrontio/OpenFrontIO) p
 
 ## Novedades
 
-| Qué | Cómo funciona |
-| --- | --- |
-| **Barcos de verdad** | Lanchas de desembarco, mercantes y buques de guerra se dibujan con su forma y miran hacia donde navegan (antes eran puntitos). |
-| **Aeropuerto** (`Z`) | Estructura en tierra. Cada nivel es un escuadrón: un bombardero en el aire a la vez por nivel. Tras aterrizar necesita 15 s para repostar. Mejóralo para tener más escuadrones. |
-| **Bombardero** (`V`) | Haz clic en territorio enemigo: despega del aeropuerto libre más cercano, vuela en línea recta, bombardea (mata tropas, baja un nivel a cada edificio en un radio de 9 casillas, daña buques) y vuelve a casa. **No conquista terreno.** Los SAM enemigos le disparan: cada disparo quita 180 de vida (tiene 300) y deja el SAM recargando, así que también sirve para gastar las defensas antes de lanzar una nuclear. |
-| **Base espacial** (`Shift+Z`) | Estructura cara que permite lanzar satélites. |
-| **Satélite** (`Shift+V`) | Máximo 3 por jugador. Orbita el planeta dando la vuelta al mapa, da +150 de oro por tick y carga el cañón orbital. |
-| **Cañón orbital** (`Shift+X`) | Necesita un satélite cargado. Aviso de 3 s con un círculo en el mapa y después impacto: quema el terreno enemigo en un radio de 7 (queda sin dueño), mata tropas y destruye todo lo enemigo dentro. No se puede interceptar ni deja radiación. El satélite tarda 45 s en recargar. |
-| **Menú de inicio nuevo** | Pantalla «¿Cómo quieres jugar?» con Partida con amigos, Unirse a una sala, Contra la IA y Tutorial. Sin tienda, clanes ni anuncios. |
+| Qué | Tecla | Cómo funciona |
+| --- | --- | --- |
+| **Barcos de verdad** | — | Lanchas, mercantes, buques de guerra y portaaviones se dibujan con su forma y miran hacia donde navegan. |
+| **Aeropuerto** | `Z` | Como un puerto pero por aire: cada cierto tiempo manda un **avión comercial** a otro aeropuerto (preferiblemente de otro jugador con el que puedas comerciar; si no hay, a otro tuyo lejano). Al aterrizar, los dos dueños ganan oro. Subir de nivel hace que salgan más aviones. Los cazas enemigos pueden derribarlos. |
+| **Base militar** | `Shift+N` | Estructura nueva en tierra. Es la casa de los cazas: sin base militar (o portaaviones) no puedes comprar cazas. |
+| **Caza F-35** | `V` | Sustituye al bombardero. Funciona como un buque de guerra del aire: despega de la base o portaaviones más cercano al clic, patrulla a su alrededor (70 casillas) y ataca aviones, cazas y barcos enemigos que se acerquen. Si baja del 40 % de vida vuelve a su base a repararse. Si se queda sin base ni portaaviones, se estrella. Los SAM enemigos le disparan. |
+| **Portaaviones** | `Shift+C` | Máximo 3. Haz clic en el mar: sale de tu puerto más cercano, navega hasta ese punto y **se queda fijo**. Dispara flak a los barcos enemigos que se acercan y misiles a los cazas enemigos. Si baja del 50 % de vida va al puerto más cercano a repararse y luego vuelve a su sitio. Sirve de base para cazas y para montar el cañón de rieles. |
+| **Cañón de rieles** | `Shift+G` | Solo 1 por jugador y lo más caro del juego. Se construye en tu territorio o sobre uno de tus portaaviones (clic en el mar junto al portaaviones). No dispara solo: necesita **munición electromagnética**. |
+| **Munición electromagnética** | `Shift+X` | Clic en cualquier punto del mapa: el cañón dispara en línea recta, el proyectil cruza el mapa en segundos y no se puede interceptar. Hace el **75 % del daño de una bomba de hidrógeno**. Después el cañón tiene que recargar (2 min). |
+| **Zona electromagnética** | — | El cañón no deja radiación sino una zona EM (círculo azul eléctrico): durante **15 minutos nadie puede conquistarla ni construir en ella**. Pasado ese tiempo se limpia igual que la radiación nuclear, conquistándola. |
+| **Base espacial** | `Shift+Z` | Permite lanzar satélites. |
+| **Satélite** | `Shift+V` | Máximo 3. Despega con una animación de cohete con estela de fuego y luego orbita el planeta dando la vuelta al mapa. Da +150 de oro por tick. |
+| **Sonidos** | — | Disparo del cañón de rieles y alarma nuclear (sirena) cada vez que alguien lanza una bomba nuclear o munición del cañón de rieles. |
+| **Menú de inicio nuevo** | — | Pantalla «¿Cómo quieres jugar?» con Partida con amigos, Unirse a una sala, Contra la IA y Tutorial. |
 
-Precios: aeropuerto 750k (sube con cada uno), bombardero 400k por salida, base espacial 3M, satélite 2M (sube), cañón orbital 1M por disparo. Todo se ajusta en `packages/engine-lib/src/configuration/Config.ts` (sección *Frente Orbital tuning*) y `packages/engine/src/configuration/EngineConfig.ts` (precios).
+Todas las teclas se pueden cambiar en **Ajustes → Teclas**. Precios: aeropuerto 750k (sube), base militar 1M (sube), caza 300k (sube), portaaviones 2,5M (sube), base espacial 3M, satélite 2M (sube), cañón de rieles 40M, munición electromagnética 6M por disparo. Todo se ajusta en `packages/engine-lib/src/configuration/Config.ts` (sección *Frente Orbital tuning*) y `packages/engine/src/configuration/EngineConfig.ts` (precios).
 
 ## Jugar con tus amigos (Mac)
 
@@ -40,11 +45,12 @@ npm run typecheck
 
 Archivos principales de las mecánicas nuevas:
 
-- Motor (simulación): `packages/engine/src/execution/AirportExecution.ts`, `BomberExecution.ts`, `SpacePortExecution.ts`, `SatelliteExecution.ts`, `OrbitalStrikeExecution.ts`, `StrikeUtil.ts`; reglas de dónde se puede construir en `packages/engine/src/game/PlayerImpl.ts` (busca *Frente Orbital*).
+- Motor (simulación): `packages/engine/src/execution/AirportExecution.ts`, `CargoPlaneExecution.ts`, `FighterExecution.ts`, `AircraftCarrierExecution.ts`, `RailgunExecution.ts`, `RailgunShotExecution.ts`, `EMFieldExecution.ts`, `SpacePortExecution.ts`, `SatelliteExecution.ts`, `StrikeUtil.ts`; reglas de dónde se puede construir en `packages/engine/src/game/PlayerImpl.ts` (busca *Frente Orbital*).
 - Dibujo de barcos/aviones/satélites: `src/client/render/gl/passes/UnitPass.ts` y `scripts/frente/build_unit_sprites.py` (los sprites se dibujan ahí con letras y se regeneran con `python3 scripts/frente/build_unit_sprites.py`).
 - Iconos: `resources/images/*IconWhite.svg` y `scripts/frente/build_icon_atlas.py`.
 - Menú de inicio: `src/client/GameModeSelector.ts`, `src/client/components/FrenteLogo.ts`.
 - Textos: `scripts/frente/add_translations.py` (español e inglés).
+- Sonidos: `scripts/frente/make_sounds.py` (genera la sirena y el disparo del cañón).
 
 ## Licencia
 
