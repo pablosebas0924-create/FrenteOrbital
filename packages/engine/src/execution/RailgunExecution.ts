@@ -1,3 +1,4 @@
+import { UnitType } from "@openfront/engine-api/game/GameTypes";
 import { zRef } from "@openfront/engine-lib/snapshot/SnapshotType";
 import { z } from "zod";
 import { Execution, Game, Unit } from "../game/Game";
@@ -28,6 +29,13 @@ export class RailgunExecution implements Execution {
   tick(ticks: number): void {
     const gun = this.railgun;
     if (!gun.isActive()) {
+      this.active = false;
+      return;
+    }
+    // Only one railgun per player: one captured on top of our own is scrapped.
+    const guns = gun.owner().units(UnitType.Railgun);
+    if (guns.length > 1 && guns[0] !== gun) {
+      gun.delete(true);
       this.active = false;
       return;
     }

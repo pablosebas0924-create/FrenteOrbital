@@ -188,9 +188,20 @@ export class Config {
   fighterSpeed(): number {
     return 5;
   }
-  /** How far (tiles) fighters patrol and hunt from their home. */
+  /** How far (tiles) fighters hunt from their home. */
   fighterPatrolRange(): number {
-    return 70;
+    return 90;
+  }
+  /** Radius (tiles) of the patrol orbit around the base or carrier. */
+  fighterOrbitRadius(): number {
+    return 45;
+  }
+  /** Tiles per tick while orbiting (they speed up to attack). */
+  fighterOrbitSpeed(): number {
+    return 2;
+  }
+  maxFightersPerCarrier(): number {
+    return 4;
   }
   /** Gun range (tiles) of a fighter. */
   fighterGunRange(): number {
@@ -221,11 +232,15 @@ export class Config {
   }
   /** Tiles a railgun slug travels per tick. */
   railgunShotSpeed(): number {
-    return 60;
+    return 20;
   }
-  /** Ticks the railgun needs between shots. */
+  /** Ticks (10 s) the railgun charges a slug before it fires. */
+  railgunChargeTicks(): number {
+    return 100;
+  }
+  /** Ticks (10 min) the railgun needs between shots. */
   railgunCooldown(): number {
-    return 1200;
+    return 10 * 60 * 10;
   }
   /**
    * Blast of a railgun slug: 75 % of a hydrogen bomb's area (inner 80 /
@@ -234,9 +249,16 @@ export class Config {
   railgunMagnitude(): { inner: number; outer: number } {
     return { inner: 70, outer: 87 };
   }
-  /** Ticks (15 min) an EM zone stays locked before it can be cleaned. */
+  /**
+   * Ticks (10 min) an EM zone lasts. It shrinks steadily over that time,
+   * clearing the scorched ground it leaves behind, until it is gone.
+   */
   emFieldLockTicks(): number {
-    return 15 * 60 * 10;
+    return 10 * 60 * 10;
+  }
+  /** Extra gold (%) for trade between allies or teammates. */
+  alliedTradeBonusPercent(): number {
+    return 15;
   }
   maxSatellitesPerPlayer(): number {
     return 3;
@@ -350,9 +372,12 @@ export class Config {
       case UnitType.AircraftCarrier:
         info = { maxHealth: 6000 };
         break;
+      case UnitType.EMField:
+        // Health tracks how much of the zone is left (1000 = full size).
+        info = { maxHealth: 1000 };
+        break;
       case UnitType.Satellite:
       case UnitType.RailgunShot:
-      case UnitType.EMField:
         info = {};
         break;
       case UnitType.TransportShip:

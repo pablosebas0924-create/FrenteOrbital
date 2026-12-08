@@ -8,7 +8,7 @@ import type {
   SnapshotReader,
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
-import { flyToward } from "./StrikeUtil";
+import { alliedTradeGold, flyToward } from "./StrikeUtil";
 
 /**
  * Frente Orbital — Avión comercial.
@@ -82,7 +82,12 @@ export class CargoPlaneExecution implements Execution {
     const plane = this.plane!;
     const owner = plane.owner();
     const dstOwner = this.dst.owner();
-    const gold = this.mg.config().tradeShipGold(this.distance, owner) / 2n + 1n;
+    const gold = alliedTradeGold(
+      this.mg,
+      owner,
+      dstOwner,
+      this.mg.config().tradeShipGold(this.distance, owner) / 2n + 1n,
+    );
     owner.addGold(gold, this.dst.tile());
     owner.addTradeGold(gold);
     if (dstOwner !== owner) {

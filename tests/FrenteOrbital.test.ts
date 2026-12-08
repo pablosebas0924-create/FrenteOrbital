@@ -3,8 +3,10 @@ import {
   PlayerType,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import { AlliesOnlyTradeExecution } from "@openfront/engine/execution/AlliesOnlyTradeExecution";
 import { AttackExecution } from "@openfront/engine/execution/AttackExecution";
 import { SatelliteExecution } from "@openfront/engine/execution/SatelliteExecution";
+import { alliedTradeGold } from "@openfront/engine/execution/StrikeUtil";
 import { WarshipExecution } from "@openfront/engine/execution/WarshipExecution";
 import { Game, Player } from "@openfront/engine/game/Game";
 import { setup } from "./util/Setup";
@@ -135,7 +137,13 @@ describe("Frente Orbital — air and space", () => {
     const troopsBefore = defender.troops();
     constructionExecution(game, attacker, 175, 175, UnitType.RailgunShot);
     expect(gun.isInCooldown()).toBe(true);
-    executeTicks(game, 10);
+    // It charges on the gun for 10 s before firing.
+    const shot = game.units(UnitType.RailgunShot)[0];
+    expect(shot.tile()).toBe(gun.tile());
+    executeTicks(game, game.config().railgunChargeTicks() - 10);
+    expect(shot.tile()).toBe(gun.tile());
+    expect(game.owner(target)).toBe(defender);
+    executeTicks(game, 30);
     expect(game.units(UnitType.RailgunShot)).toHaveLength(0);
     expect(game.owner(target).isPlayer()).toBe(false);
     expect(game.hasFallout(target)).toBe(true);
@@ -155,11 +163,11 @@ describe("Frente Orbital — air and space", () => {
     expect(gun.isInCooldown()).toBe(false);
   });
 
-  test("the EM zone can't be conquered for 15 minutes, then it can", () => {
+  test("the EM zone locks the land, shrinks for 10 minutes and is gone", () => {
     constructionExecution(game, attacker, 10, 10, UnitType.Railgun);
     // Hit the corner of the defender's land so part of it survives.
     constructionExecution(game, attacker, 120, 120, UnitType.RailgunShot);
-    executeTicks(game, 10);
+    executeTicks(game, game.config().railgunChargeTicks() + 20);
     expect(game.hasFallout(game.ref(120, 120))).toBe(true);
 
     // Scorched tiles touching what the defender still holds.
@@ -176,14 +184,44 @@ describe("Frente Orbital — air and space", () => {
     executeTicks(game, 200);
     expect(edge.every((t) => !game.hasOwner(t))).toBe(true);
 
-    executeTicks(game, game.config().emFieldLockTicks());
+    // Halfway through it has shrunk and the outer ring is clean again.
+    const field = game.units(UnitType.EMField)[0];
+    const max = game.config().unitInfo(UnitType.EMField).maxHealth!;
+    executeTicks(game, game.config().emFieldLockTicks() / 2);
+    expect(field.health()).toBeLessThan(max * 0.6);
+    expect(edge.every((t) => !game.hasFallout(t))).toBe(true);
+    expect(game.hasFallout(game.ref(120, 120))).toBe(true);
+
+    executeTicks(game, game.config().emFieldLockTicks() / 2 + 20);
     expect(game.units(UnitType.EMField)).toHaveLength(0);
+    expect(game.hasFallout(game.ref(120, 120))).toBe(false);
     defender.addTroops(500_000);
     game.addExecution(new AttackExecution(400_000, defender, null));
     executeTicks(game, 200);
-    const cleaned = edge.filter((t) => game.owner(t) === defender);
-    expect(cleaned.length).toBeGreaterThan(0);
-    expect(cleaned.every((t) => !game.hasFallout(t))).toBe(true);
+    expect(edge.some((t) => game.owner(t) === defender)).toBe(true);
+  });
+});
+
+describe("Frente Orbital — trade with allies only", () => {
+  beforeEach(landGame);
+
+  test("allies-only trade blocks everyone but allies, who earn a bonus", () => {
+    expect(attacker.canTrade(defender)).toBe(true);
+    game.addExecution(new AlliesOnlyTradeExecution(attacker, true));
+    executeTicks(game, 2);
+    expect(attacker.alliesOnlyTrade()).toBe(true);
+    expect(attacker.canTrade(defender)).toBe(false);
+    expect(defender.canTrade(attacker)).toBe(false);
+
+    const req = attacker.createAllianceRequest(defender);
+    req?.accept();
+    expect(attacker.isAlliedWith(defender)).toBe(true);
+    expect(attacker.canTrade(defender)).toBe(true);
+    expect(alliedTradeGold(game, attacker, defender, 1000n)).toBe(1150n);
+
+    game.addExecution(new AlliesOnlyTradeExecution(attacker, false));
+    executeTicks(game, 2);
+    expect(attacker.alliesOnlyTrade()).toBe(false);
   });
 });
 
@@ -236,6 +274,12 @@ describe("Frente Orbital — aircraft carriers", () => {
     // Fighters can take off from the carrier.
     constructionExecution(game, p1, 13, 2, UnitType.Fighter);
     expect(p1.units(UnitType.Fighter)[0].targetUnit()).toBe(carrier);
+
+    // At most 4 fighters per carrier.
+    for (let i = 0; i < 5; i++) {
+      constructionExecution(game, p1, 13, 2, UnitType.Fighter);
+    }
+    expect(p1.units(UnitType.Fighter)).toHaveLength(4);
 
     // A railgun mounted on it.
     constructionExecution(game, p1, 13, 2, UnitType.Railgun);

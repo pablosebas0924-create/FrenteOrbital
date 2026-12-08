@@ -170,7 +170,7 @@
       "missile_silo": "Utilizado para lanzar bombas",
       "port": "Envía barcos comerciales para generar oro",
       "railgun": "Solo 1. En tu territorio o sobre tu portaaviones. Necesita munición electromagnética",
-      "railgun_shot": "Dispara el cañón a cualquier punto: 75% de una bomba H y zona EM de 15 min",
+      "railgun_shot": "Carga 10 s y dispara a cualquier punto: 75% de una bomba H y zona EM que se desvanece en 10 min. Recarga de 10 min",
       "sam_launcher": "Defiende contra bombas",
       "satellite": "Da oro desde la órbita (máx. 3)",
       "space_port": "Lanza satélites a la órbita",
@@ -789,6 +789,10 @@
     "open_on_twitch": "Abrir {channel} en Twitch"
   },
   "frente": {
+    "allies_trade_off": "Volver a comerciar con todos",
+    "allies_trade_off_desc": "Vuelve a comerciar con todos los jugadores sin embargo",
+    "allies_trade_on": "Comerciar solo con aliados",
+    "allies_trade_on_desc": "Tus puertos y aeropuertos solo comerciarán con aliados (menos oro, pero el comercio entre aliados da un 15% más)",
     "based_on": "Frente Orbital es una versión modificada de OpenFront (AGPL-3.0). No es un juego oficial de OpenFront.",
     "how_to_play": "¿Cómo quieres jugar?",
     "how_to_play_sub": "Elige un modo. Para jugar con amigos, uno crea la sala y comparte el código.",
@@ -809,7 +813,7 @@
     "new_carrier": "Portaaviones",
     "new_carrier_desc": "Hasta 3. Se quedan en un punto del mar: flak contra barcos y misiles contra cazas",
     "new_em_zone": "Zona electromagnética",
-    "new_em_zone_desc": "El cañón no deja radiación: la zona queda bloqueada 15 min y luego se puede limpiar",
+    "new_em_zone_desc": "El cañón no deja radiación: una zona EM que nadie puede tomar y que se va encogiendo durante 10 min hasta desaparecer",
     "new_fighter": "Cazas F-35",
     "new_fighter_desc": "Patrullan junto a su base o portaaviones, cazan aviones y barcos y vuelven a repararse",
     "new_military_base": "Base militar",
@@ -825,6 +829,8 @@
     "new_title": "Novedades de Frente Orbital",
     "public_hint": "Aquí salen las partidas públicas cuando alguien del servidor abre una. Para jugar en privado usa Partida con amigos.",
     "public_title": "Partidas públicas en este servidor",
+    "sound_off": "Quitar sonido",
+    "sound_on": "Activar sonido",
     "source_code": "Código fuente"
   },
   "friends": {

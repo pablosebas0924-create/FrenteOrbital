@@ -192,6 +192,11 @@ export class SendEmbargoAllIntentEvent implements GameEvent {
   constructor(public readonly action: "start" | "stop") {}
 }
 
+/** Frente Orbital: trade only with allies (and teammates). */
+export class SendAlliesOnlyTradeIntentEvent implements GameEvent {
+  constructor(public readonly enabled: boolean) {}
+}
+
 export class SendDeleteUnitIntentEvent implements GameEvent {
   constructor(public readonly unitId: number) {}
 }
@@ -358,6 +363,9 @@ export class Transport {
     this.subscribe(SendEmbargoIntentEvent, (e) => this.onSendEmbargoIntent(e));
     this.subscribe(SendEmbargoAllIntentEvent, (e) =>
       this.onSendEmbargoAllIntent(e),
+    );
+    this.subscribe(SendAlliesOnlyTradeIntentEvent, (e) =>
+      this.sendIntent({ type: "allies_only_trade", enabled: e.enabled }),
     );
     this.subscribe(BuildUnitIntentEvent, (e) => this.onBuildUnitIntent(e));
 

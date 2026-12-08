@@ -13,6 +13,7 @@ import { gamePortal } from "../../GamePortal";
 import { showInGameAlert, showInGameConfirm } from "../../InGameModal";
 import { TogglePauseIntentEvent } from "../../InputHandler";
 import { PauseGameIntentEvent, SendWinnerEvent } from "../../Transport";
+import { UserSettings } from "../../UserSettings";
 import { shareGame } from "../../utilities/ShareGame";
 import { exitGame, showToast, translateText } from "../../Utils";
 import { GameView } from "../../view";
@@ -30,6 +31,8 @@ const settingsIcon = assetUrl("images/SettingIconWhite.svg");
 const shareIcon = assetUrl("images/ShareIconWhite.svg");
 const fullscreenIcon = assetUrl("images/FullscreenIconWhite.svg");
 const exitFullscreenIcon = assetUrl("images/ExitFullscreenIconWhite.svg");
+const soundOnIcon = assetUrl("images/SoundOnIconWhite.svg");
+const soundOffIcon = assetUrl("images/SoundOffIconWhite.svg");
 
 const LAST_MINUTE_SECONDS = 60;
 const FLASH_TIMER_SECONDS = 30;
@@ -55,6 +58,10 @@ export class GameRightSidebar extends LitElement implements Controller {
 
   @state()
   private isFullscreen: boolean = false;
+
+  /** Frente Orbital: speaker button state. */
+  @state()
+  private soundMuted: boolean = new UserSettings().soundMuted();
 
   @state()
   private timer: number = 0;
@@ -327,6 +334,12 @@ export class GameRightSidebar extends LitElement implements Controller {
     }
   }
 
+  private onSoundButtonClick() {
+    const settings = new UserSettings();
+    settings.setSoundMuted(!settings.soundMuted());
+    this.soundMuted = settings.soundMuted();
+  }
+
   private onFullscreenButtonClick() {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch((err) => {
@@ -444,6 +457,27 @@ export class GameRightSidebar extends LitElement implements Controller {
                 </button>`
               : ""
           }
+          <button
+            type="button"
+            class="cursor-pointer bg-transparent border-0 p-0 flex items-center justify-center"
+            @mousedown=${(e: MouseEvent) => e.preventDefault()}
+            @click=${this.onSoundButtonClick}
+            title=${translateText(
+              this.soundMuted ? "frente.sound_on" : "frente.sound_off",
+            )}
+            aria-label=${translateText(
+              this.soundMuted ? "frente.sound_on" : "frente.sound_off",
+            )}
+            aria-pressed=${this.soundMuted ? "true" : "false"}
+          >
+            <img
+              src=${this.soundMuted ? soundOffIcon : soundOnIcon}
+              alt=""
+              aria-hidden="true"
+              width="20"
+              height="20"
+            />
+          </button>
           ${
             document.fullscreenEnabled && !this.hideFullscreenButton
               ? html`<div

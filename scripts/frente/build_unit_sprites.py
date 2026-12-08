@@ -30,12 +30,14 @@ TRANSPORT = [
     ".DDDDDD..",
 ]
 
+# Container ship (smaller than an aircraft carrier): rows of containers,
+# bridge (C) at the stern.
 TRADE_SHIP = [
-    "LLLLLLLLL..",
-    "LDMDMDMDDL.",
-    "LDMDMDMDDDL",
-    "LDMDMDMDDL.",
-    "LLLLLLLLL..",
+    "DDDDDDDD..",
+    "DCMLMLMLD.",
+    "DCLMLMLMLD",
+    "DCMLMLMLD.",
+    "DDDDDDDD..",
 ]
 
 WARSHIP = [
@@ -89,15 +91,16 @@ FIGHTER = [
     "....DD.......",
 ]
 
-# Aircraft carrier: flat deck with lane markings, island on the starboard side.
+# Aircraft carrier seen from above: angled landing deck (D diagonal),
+# parked jets (M) and the island (C) on the starboard side.
 AIRCRAFT_CARRIER = [
-    ".DDDDDDDDDD..",
-    "DLLLLLLLLLLDD",
-    "DLMMMMMMMMLLD",
-    "DLLLLLLLLLLLD",
-    "DLMMMMMMMMLLD",
-    "DLLLLLDCDLLDD",
-    ".DDDDDDDDDD..",
+    "DDDDDDDDDD...",
+    "DLMLLMLLMLDD.",
+    "DLLDLLLLLLLLD",
+    "DLLLDLLMLLLLD",
+    "DLMLLDLLLMLLD",
+    "DLLLLLDCCDLD.",
+    "DDDDDDDDDDD..",
 ]
 
 # Launch rocket carrying a satellite to orbit (fins at the back, C = window).

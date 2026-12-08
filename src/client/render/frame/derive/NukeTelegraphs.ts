@@ -9,6 +9,8 @@ export const TELEGRAPH_FRIENDLY = 1;
 export const TELEGRAPH_ENEMY = 2;
 /** Frente Orbital: a railgun electromagnetic zone (drawn in cyan). */
 export const TELEGRAPH_EM_ZONE = 3;
+/** Must match Config.unitInfo(EMField).maxHealth. */
+const EM_FIELD_MAX_HEALTH = 1000;
 
 /**
  * Classify a nuke owner relative to the local player:
@@ -59,8 +61,13 @@ export function extractNukeTelegraphs(
     const plan = motionPlans?.get(u.id);
     if (plan && plan.startTick > currentTick) continue;
 
-    const mag = NUKE_MAGNITUDES[u.unitType];
+    let mag = NUKE_MAGNITUDES[u.unitType];
     if (!mag) continue;
+    // Frente Orbital: an EM zone shrinks; its health is the fraction left.
+    if (u.unitType === UT_EM_FIELD && u.health !== null) {
+      const f = Math.max(0, Math.min(1, u.health / EM_FIELD_MAX_HEALTH));
+      mag = { inner: mag.inner * f, outer: mag.outer * f };
+    }
     telegraphs.push({
       x: u.targetTile % mapW,
       y: (u.targetTile - (u.targetTile % mapW)) / mapW,

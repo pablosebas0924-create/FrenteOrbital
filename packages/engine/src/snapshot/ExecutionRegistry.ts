@@ -5,6 +5,7 @@ import { AllianceExtensionExecutionSnapshot } from "../execution/alliance/Allian
 import { AllianceRejectExecutionSnapshot } from "../execution/alliance/AllianceRejectExecution";
 import { AllianceRequestExecutionSnapshot } from "../execution/alliance/AllianceRequestExecution";
 import { BreakAllianceExecutionSnapshot } from "../execution/alliance/BreakAllianceExecution";
+import { AlliesOnlyTradeExecutionSnapshot } from "../execution/AlliesOnlyTradeExecution";
 import { AttackExecutionSnapshot } from "../execution/AttackExecution";
 import { BoatRetreatExecutionSnapshot } from "../execution/BoatRetreatExecution";
 import { CargoPlaneExecutionSnapshot } from "../execution/CargoPlaneExecution";
@@ -112,6 +113,7 @@ export const EXECUTION_SNAPSHOT_TYPES = [
   AirportExecutionSnapshot,
   SpacePortExecutionSnapshot,
   CargoPlaneExecutionSnapshot,
+  AlliesOnlyTradeExecutionSnapshot,
   FighterExecutionSnapshot,
   AircraftCarrierExecutionSnapshot,
   RailgunExecutionSnapshot,

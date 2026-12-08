@@ -193,6 +193,7 @@ export class PlayerImpl implements Player {
 
   private lastDeleteUnitTick: Tick = -1;
   private lastEmbargoAllTick: Tick = -1;
+  private _alliesOnlyTrade = false;
 
   public _incomingAttacks: Attack[] = [];
   public _outgoingAttacks: Attack[] = [];
@@ -1252,7 +1253,24 @@ export class PlayerImpl implements Player {
   canTrade(other: Player): boolean {
     const embargo =
       other.hasEmbargoAgainst(this) || this.hasEmbargoAgainst(other);
-    return !embargo && other.id() !== this.id();
+    if (embargo || other.id() === this.id()) return false;
+    // Frente Orbital: either side may choose to trade with allies only.
+    if (
+      (this._alliesOnlyTrade || other.alliesOnlyTrade()) &&
+      !this.isAlliedWith(other) &&
+      !this.isOnSameTeam(other)
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  alliesOnlyTrade(): boolean {
+    return this._alliesOnlyTrade;
+  }
+
+  setAlliesOnlyTrade(enabled: boolean): void {
+    this._alliesOnlyTrade = enabled;
   }
 
   getEmbargoes(): Embargo[] {
@@ -1676,13 +1694,22 @@ export class PlayerImpl implements Player {
   // Frente Orbital: cazas, portaaviones, satélites y cañón de rieles
   // ---------------------------------------------------------------------
 
-  /** Takes off from the military base or carrier nearest to `tile`. */
+  /**
+   * Takes off from the military base or carrier nearest to `tile`. A carrier
+   * holds at most maxFightersPerCarrier fighters.
+   */
   fighterSpawn(tile: TileRef): TileRef | false {
+    const perCarrier = this.mg.config().maxFightersPerCarrier();
+    const fighters = this.units(UnitType.Fighter);
     const homes = [
       ...this.units(UnitType.MilitaryBase).filter(
         (b) => b.isActive() && !b.isUnderConstruction(),
       ),
-      ...this.units(UnitType.AircraftCarrier).filter((c) => c.isActive()),
+      ...this.units(UnitType.AircraftCarrier).filter(
+        (c) =>
+          c.isActive() &&
+          fighters.filter((f) => f.targetUnit() === c).length < perCarrier,
+      ),
     ];
     const home = findClosestBy(
       homes,
@@ -2117,6 +2144,7 @@ export class PlayerImpl implements Player {
       relations: [...this.relations].map(([p, r]) => [w.player(p), r]),
       lastDeleteUnitTick: this.lastDeleteUnitTick,
       lastEmbargoAllTick: this.lastEmbargoAllTick,
+      alliesOnlyTrade: this._alliesOnlyTrade,
       incomingAttacks: this._incomingAttacks.map((a) => w.attack(a)),
       outgoingAttacks: this._outgoingAttacks.map((a) => w.attack(a)),
       outgoingLandAttacks: this._outgoingLandAttacks.map((a) => w.attack(a)),
@@ -2195,6 +2223,7 @@ export class PlayerImpl implements Player {
     );
     this.lastDeleteUnitTick = s.lastDeleteUnitTick;
     this.lastEmbargoAllTick = s.lastEmbargoAllTick;
+    this._alliesOnlyTrade = s.alliesOnlyTrade ?? false;
     this._incomingAttacks = s.incomingAttacks.map((i) => r.attack(i));
     this._outgoingAttacks = s.outgoingAttacks.map((i) => r.attack(i));
     this._outgoingLandAttacks = s.outgoingLandAttacks.map((i) => r.attack(i));
@@ -2269,6 +2298,7 @@ export const PlayerSnapshot = snapshotType({
     relations: z.array(z.tuple([zPlayerRef(), zNum()])),
     lastDeleteUnitTick: zInt(),
     lastEmbargoAllTick: zInt(),
+    alliesOnlyTrade: z.boolean().optional(),
     incomingAttacks: z.array(zRef()),
     outgoingAttacks: z.array(zRef()),
     outgoingLandAttacks: z.array(zRef()),

@@ -87,8 +87,38 @@ function getStructureRatios(
       ratioPerCity: 0.2,
       perceivedCostIncreasePerOwned: 1,
     },
+    // Frente Orbital
+    [UnitType.Airport]: {
+      ratioPerCity: 0.25,
+      perceivedCostIncreasePerOwned: 1,
+    },
+    [UnitType.MilitaryBase]: {
+      ratioPerCity: 0.15,
+      perceivedCostIncreasePerOwned: 1,
+    },
+    [UnitType.SpacePort]: {
+      ratioPerCity: 0.1,
+      perceivedCostIncreasePerOwned: 1,
+    },
+    [UnitType.Railgun]: {
+      ratioPerCity: 0.1,
+      perceivedCostIncreasePerOwned: 0,
+    },
   };
 }
+
+/**
+ * Frente Orbital: cities a nation wants before each new structure type, and
+ * how many it builds at most. The railgun is skipped on Easy.
+ */
+const FRENTE_STRUCTURE_RULES: Partial<
+  Record<UnitType, { minCities: number; max: number }>
+> = {
+  [UnitType.Airport]: { minCities: 5, max: 4 },
+  [UnitType.MilitaryBase]: { minCities: 6, max: 3 },
+  [UnitType.SpacePort]: { minCities: 7, max: 1 },
+  [UnitType.Railgun]: { minCities: 9, max: 1 },
+};
 
 /** Perceived cost increase percentage per city owned */
 const CITY_PERCEIVED_COST_INCREASE_PER_OWNED = 1;
@@ -750,6 +780,11 @@ export class NationStructureBehavior implements NukeFund {
       UnitType.Factory,
       UnitType.SAMLauncher,
       UnitType.MissileSilo,
+      // Frente Orbital
+      UnitType.Airport,
+      UnitType.MilitaryBase,
+      UnitType.SpacePort,
+      UnitType.Railgun,
     ];
 
     for (const structureType of buildOrder) {
@@ -785,6 +820,15 @@ export class NationStructureBehavior implements NukeFund {
         return nukesEnabled;
       case UnitType.SAMLauncher:
         return nukesEnabled && !config.isUnitDisabled(UnitType.MissileSilo);
+      case UnitType.MilitaryBase:
+        return !config.isUnitDisabled(UnitType.Fighter);
+      case UnitType.SpacePort:
+        return !config.isUnitDisabled(UnitType.Satellite);
+      case UnitType.Railgun:
+        return (
+          !config.isUnitDisabled(UnitType.RailgunShot) &&
+          config.gameConfig().difficulty !== Difficulty.Easy
+        );
       default:
         return true;
     }
@@ -849,7 +893,14 @@ export class NationStructureBehavior implements NukeFund {
 
     const owned = this.player.unitsOwned(type);
     let targetCount: number;
-    if (type === UnitType.MissileSilo) {
+    const frente = FRENTE_STRUCTURE_RULES[type];
+    if (frente !== undefined) {
+      if (cityCount < frente.minCities) return 0;
+      targetCount = Math.min(
+        frente.max,
+        Math.max(1, Math.floor(cityCount * ratio)),
+      );
+    } else if (type === UnitType.MissileSilo) {
       // First missile silo uses a higher ratio so nations can start nuking earlier
       if (owned === 0) {
         ratio = FIRST_MISSILE_SILO_RATIO;
@@ -1060,6 +1111,11 @@ export class NationStructureBehavior implements NukeFund {
       this.game.config().startingGold(this.player.info()) -
       PACED_STARTING_GOLD_LIMIT;
     return BigInt(Math.floor(Number(excess) * left));
+  }
+
+  /** Frente Orbital: gold the new-unit behavior may spend. */
+  frenteSpendableGold(): Gold {
+    return this.spendableGold();
   }
 
   /** Gold beyond the nuke reserves and the starting gold not released yet. */

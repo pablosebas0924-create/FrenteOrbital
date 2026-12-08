@@ -298,7 +298,8 @@ export class GameImpl implements Game {
     if (value && this.hasOwner(tile)) {
       throw Error(`cannot set fallout, tile ${tile} has owner`);
     }
-    if (this._map.hasFallout(tile)) {
+    // Frente Orbital: also allows clearing (the railgun's EM zone fades).
+    if (this._map.hasFallout(tile) === value) {
       return;
     }
     this._territoryVersion++;

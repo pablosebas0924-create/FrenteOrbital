@@ -570,6 +570,8 @@ export function initAudioMixer(userSettings: UserSettings): AudioMixer {
   // makes it run exactly once per page and always ahead of the constructor
   // that caches the values it clears.
   userSettings.resetAudioOnce();
+  // Frente Orbital: sound on unless the player turned it down before.
+  userSettings.ensureSoundOnByDefault();
   instance = new AudioMixer(userSettings);
   setCuePlayer((name) => instance?.play(name));
   setAudioControls(instance);

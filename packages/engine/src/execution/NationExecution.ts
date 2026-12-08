@@ -36,6 +36,7 @@ import type {
 import { NationAllianceBehavior } from "./nation/NationAllianceBehavior";
 import { NationAttackBehavior } from "./nation/NationAttackBehavior";
 import { NationEmojiBehavior } from "./nation/NationEmojiBehavior";
+import { NationFrenteBehavior } from "./nation/NationFrenteBehavior";
 import { NationMIRVBehavior } from "./nation/NationMIRVBehavior";
 import { NationNukeBehavior } from "./nation/NationNukeBehavior";
 import { NationStructureBehavior } from "./nation/NationStructureBehavior";
@@ -268,6 +269,13 @@ export class NationExecution implements Execution {
     this.attackBehavior.maybeAttack();
     this.warshipBehavior.counterWarshipInfestation();
     this.nukeBehavior.maybeSendNuke();
+    // Frente Orbital: satellites, fighters, carriers and the railgun.
+    new NationFrenteBehavior(
+      this.random,
+      this.mg,
+      this.player,
+      this.structureBehavior,
+    ).act();
   }
 
   private initializeBehaviors(): void {

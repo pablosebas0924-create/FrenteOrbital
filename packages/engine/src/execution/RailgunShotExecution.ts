@@ -7,6 +7,7 @@ import {
 import { listNukeBreakAlliance } from "@openfront/engine-lib/execution/NukeAlliance";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import {
+  zInt,
   zPlayerRef,
   zRef,
   zTile,
@@ -37,8 +38,9 @@ const UNTOUCHABLE: ReadonlySet<UnitType> = new Set([
 /**
  * Frente Orbital — Munición electromagnética (disparo del cañón de rieles).
  *
- * Buying the ammunition fires the railgun: the slug crosses the map in a
- * straight line in a few seconds (nothing can intercept it) and hits with
+ * Buying the ammunition fires the railgun: the slug first charges on the
+ * gun for railgunChargeTicks (10 s; the target is already marked), then
+ * crosses the map in a straight line (nothing can intercept it) and hits with
  * 75 % of a hydrogen bomb's power. Instead of radiation it leaves an
  * electromagnetic zone (see EMFieldExecution).
  */
@@ -46,6 +48,8 @@ export class RailgunShotExecution implements Execution {
   private active = true;
   private mg: Game;
   private shot: Unit | null = null;
+  private gun: Unit | null = null;
+  private chargeLeft = 0;
 
   constructor(
     private player: Player,
@@ -66,6 +70,18 @@ export class RailgunShotExecution implements Execution {
     }
     if (!this.shot.isActive()) {
       this.active = false;
+      return;
+    }
+    if (this.chargeLeft > 0) {
+      const gun = this.gun;
+      if (gun === null || !gun.isActive() || gun.owner() !== this.player) {
+        // The gun was lost while charging: the shot fizzles.
+        this.shot.delete(false);
+        this.active = false;
+        return;
+      }
+      if (gun.tile() !== this.shot.tile()) this.shot.move(gun.tile());
+      this.chargeLeft--;
       return;
     }
     if (
@@ -91,6 +107,8 @@ export class RailgunShotExecution implements Execution {
       .units(UnitType.Railgun)
       .find((g) => g.tile() === spawn && !g.isInCooldown());
     gun?.launch();
+    this.gun = gun ?? null;
+    this.chargeLeft = mg.config().railgunChargeTicks();
     this.shot = this.player.buildUnit(UnitType.RailgunShot, spawn, {
       targetTile: this.dst,
     });
@@ -232,6 +250,8 @@ export class RailgunShotExecution implements Execution {
       player: w.player(this.player),
       dst: this.dst,
       shot: w.unitOrNull(this.shot),
+      gun: w.unitOrNull(this.gun),
+      chargeLeft: this.chargeLeft,
     });
   }
 
@@ -241,6 +261,8 @@ export class RailgunShotExecution implements Execution {
     this.player = r.player(s.player);
     this.dst = s.dst;
     this.shot = r.unitOrNull(s.shot);
+    this.gun = r.unitOrNull(s.gun);
+    this.chargeLeft = s.chargeLeft;
   }
 }
 
@@ -250,6 +272,8 @@ const RailgunShotStateSchema = z.object({
   player: zPlayerRef(),
   dst: zTile(),
   shot: zRef().nullable(),
+  gun: zRef().nullable(),
+  chargeLeft: zInt(),
 });
 type RailgunShotState = z.infer<typeof RailgunShotStateSchema>;
 

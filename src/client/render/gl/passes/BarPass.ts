@@ -17,6 +17,7 @@ import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { maxHealthWithVeterancy } from "@openfront/engine-lib/game/Veterancy";
 import type { RendererConfig, UnitState } from "../../types";
 import {
+  UT_EM_FIELD,
   UT_MISSILE_SILO,
   UT_RAILGUN,
   UT_SAM_LAUNCHER,
@@ -148,6 +149,8 @@ export class BarPass {
     // Warships, plus the Frente Orbital aircraft and carriers.
     for (const unit of mobileUnits.values()) {
       if (unit.health === null || unit.health <= 0) continue;
+      // Frente Orbital: an EM zone's "health" is its size, not damage.
+      if (unit.unitType === UT_EM_FIELD) continue;
       // Veteran warships have a higher effective max health, so a full veteran
       // ship reads as full. Shared with the engine's UnitImpl.maxHealth().
       const maxHealth =

@@ -32,6 +32,9 @@ export type SoundEffect =
   | "nuke-warning"
   | "nuclear-alarm"
   | "railgun-shot"
+  | "railgun-charge"
+  | "railgun-impact"
+  | "mirv-hit"
   | "spawn"
   | "game-start"
   | "victory"
@@ -70,6 +73,9 @@ export const soundEffectUrls: ReadonlyMap<SoundEffect, string> = new Map([
   // Frente Orbital (synthesised by scripts/frente/make_sounds.py).
   ["nuclear-alarm", assetUrl("sounds/effects/nuclear-alarm.mp3")],
   ["railgun-shot", assetUrl("sounds/effects/railgun-shot.mp3")],
+  ["railgun-charge", assetUrl("sounds/effects/railgun-charge.mp3")],
+  ["railgun-impact", assetUrl("sounds/effects/railgun-impact.mp3")],
+  ["mirv-hit", assetUrl("sounds/effects/mirv-hit.mp3")],
   ["spawn", assetUrl("sounds/effects/spawn.mp3")],
   ["game-start", assetUrl("sounds/effects/game-start.mp3")],
   ["victory", assetUrl("sounds/effects/victory.mp3")],
@@ -121,6 +127,9 @@ const CUE_CATEGORY: Record<SoundEffect, Exclude<CueCategory, "ambience">> = {
   "hydrogen-hit": "effects",
   "mirv-launch": "effects",
   "railgun-shot": "effects",
+  "railgun-charge": "effects",
+  "railgun-impact": "effects",
+  "mirv-hit": "effects",
   "ka-ching": "effects",
   conquered: "effects",
   "build-port": "effects",

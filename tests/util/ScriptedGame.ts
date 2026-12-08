@@ -216,6 +216,7 @@ function queuedIntent(game: Game, p: Player, tick: number): Intent | null {
     { type: "donate_troops", recipient: other.id(), troops: 1 },
     { type: "embargo", targetID: other.id(), action: "start" },
     { type: "embargo_all", action: "stop" },
+    { type: "allies_only_trade", enabled: false },
     {
       type: "build_unit",
       unit: UnitType.City,
@@ -374,6 +375,9 @@ function frenteIntent(
     }
     return null;
   };
+  if (rand.chance(8)) {
+    return { type: "allies_only_trade", enabled: rand.chance(2) };
+  }
   for (const unit of [
     UnitType.Airport,
     UnitType.SpacePort,

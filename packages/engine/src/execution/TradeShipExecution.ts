@@ -23,6 +23,7 @@ import type {
   SnapshotReader,
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
+import { alliedTradeGold } from "./StrikeUtil";
 
 export class TradeShipExecution implements Execution {
   private active = true;
@@ -183,7 +184,7 @@ export class TradeShipExecution implements Execution {
   private complete() {
     this.active = false;
     this.tradeShip!.delete(false);
-    const gold = this.mg
+    let gold = this.mg
       .config()
       .tradeShipGold(this.tilesTraveled, this.tradeShip!.owner());
 
@@ -210,6 +211,13 @@ export class TradeShipExecution implements Execution {
         .stats()
         .boatCapturedTrade(this.tradeShip!.owner(), this.origOwner, gold);
     } else {
+      // Frente Orbital: trade between allies pays a little more.
+      gold = alliedTradeGold(
+        this.mg,
+        this.srcPort.owner(),
+        this._dstPort.owner(),
+        gold,
+      );
       this.srcPort.owner().addGold(gold, this.srcPort.tile());
       this._dstPort.owner().addGold(gold, this._dstPort.tile());
       this.srcPort.owner().addTradeGold(gold);

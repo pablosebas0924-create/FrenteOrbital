@@ -529,6 +529,9 @@ export interface Player extends PlayerLike {
   canDeleteUnit(): boolean;
   recordDeleteUnit(): void;
   canEmbargoAll(): boolean;
+  /** Frente Orbital: trade only with allies and teammates. */
+  alliesOnlyTrade(): boolean;
+  setAlliesOnlyTrade(enabled: boolean): void;
   recordEmbargoAll(): void;
 
   // Embargo

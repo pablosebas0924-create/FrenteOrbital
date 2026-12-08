@@ -51,6 +51,8 @@ export class SoundEffectController implements Controller {
   // one when first seen (e.g. joining mid-game) stay silent.
   private hadTrainStation = new Map<number, boolean>();
   private lastTrainStationSweepTick = -Infinity;
+  /** Frente Orbital: railgun slugs still charging, by id → tile on the gun. */
+  private chargingShots = new Map<number, number>();
 
   constructor(
     private readonly game: GameView,
@@ -129,8 +131,10 @@ export class SoundEffectController implements Controller {
         this.onMirvWarheadDetonation(unit);
         break;
       case UnitType.HydrogenBomb:
-      case UnitType.RailgunShot:
         this.onNukeDetonation(unit, "hydrogen-hit");
+        break;
+      case UnitType.RailgunShot:
+        this.onRailgunShot(unit);
         break;
     }
   }
@@ -152,6 +156,21 @@ export class SoundEffectController implements Controller {
     this.emit("nuclear-alarm");
   }
 
+  /** Charge hum while on the gun, crack when it leaves, blast when it lands. */
+  private onRailgunShot(unit: UnitView): void {
+    const id = unit.id();
+    if (!unit.isActive()) {
+      this.chargingShots.delete(id);
+      this.onNukeDetonation(unit, "railgun-impact");
+      return;
+    }
+    const gunTile = this.chargingShots.get(id);
+    if (gunTile !== undefined && unit.tile() !== gunTile) {
+      this.chargingShots.delete(id);
+      this.emit("railgun-shot");
+    }
+  }
+
   private onMirvWarheadDetonation(unit: UnitView): void {
     if (unit.isActive()) return;
     if (!unit.reachedTarget()) return;
@@ -160,7 +179,7 @@ export class SoundEffectController implements Controller {
       return;
     }
     this.lastMirvHitSoundTick = tick;
-    this.emit("atom-hit");
+    this.emit("mirv-hit");
   }
 
   private onCreated(unit: UnitView): void {
@@ -179,7 +198,10 @@ export class SoundEffectController implements Controller {
         this.nuclearAlarm();
         break;
       case UnitType.RailgunShot:
-        this.emit("railgun-shot");
+        // It charges on the gun for 10 s first; the shot cue plays when it
+        // leaves (onRailgunShot).
+        this.chargingShots.set(unit.id(), unit.tile());
+        this.emit("railgun-charge");
         this.nuclearAlarm();
         break;
       case UnitType.Warship:

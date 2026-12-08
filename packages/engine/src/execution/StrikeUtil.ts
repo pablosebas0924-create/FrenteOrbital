@@ -76,11 +76,18 @@ export function spawnBlastFx(
  * railgun: nobody can conquer (and so build on) it until the zone fades.
  */
 export function isEMLocked(mg: Game, tile: TileRef): boolean {
-  return mg.hasUnitNearby(
-    tile,
-    mg.config().railgunMagnitude().outer,
-    UnitType.EMField,
-  );
+  const outer = mg.config().railgunMagnitude().outer;
+  return mg.anyUnitNearby(tile, outer, [UnitType.EMField], (field) => {
+    const r = emFieldRadius(mg, field);
+    return mg.euclideanDistSquared(tile, field.tile()) <= r * r;
+  });
+}
+
+/** Current radius of a (shrinking) EM zone, from its remaining health. */
+export function emFieldRadius(mg: Game, field: Unit): number {
+  const outer = mg.config().railgunMagnitude().outer;
+  const max = mg.config().unitInfo(UnitType.EMField).maxHealth ?? 1000;
+  return (outer * field.health()) / max;
 }
 
 /** Moves `unit` up to `speed` tiles toward `goal`; true once there. */
@@ -112,4 +119,18 @@ export function damageUnit(unit: Unit, amount: number, attacker: Player): void {
   } else {
     unit.delete(true, attacker);
   }
+}
+
+/**
+ * Frente Orbital: trade gold between two different allied (or teammate)
+ * players gets alliedTradeBonusPercent extra.
+ */
+export function alliedTradeGold(
+  mg: Game,
+  a: Player,
+  b: Player,
+  gold: bigint,
+): bigint {
+  if (a === b || !(a.isAlliedWith(b) || a.isOnSameTeam(b))) return gold;
+  return (gold * BigInt(100 + mg.config().alliedTradeBonusPercent())) / 100n;
 }

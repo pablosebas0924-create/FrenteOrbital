@@ -1192,6 +1192,43 @@ export class UserSettings {
     }
   }
 
+  /**
+   * Frente Orbital: web players start with sound on (upstream starts them
+   * muted until they open the audio settings). Only stores a volume when the
+   * player has never chosen one; the speaker button mutes it.
+   */
+  ensureSoundOnByDefault(): void {
+    const chosenBefore = AUDIO_VOLUME_KEYS.some(
+      (key) => this.getCached(key) !== null,
+    );
+    if (!chosenBefore) this.setAudioVolume("master", AUDIO_DEFAULTS.master);
+  }
+
+  /** Frente Orbital: the in-game speaker button. Muted = master at 0. */
+  soundMuted(): boolean {
+    return this.audioVolume("master") === 0;
+  }
+
+  setSoundMuted(muted: boolean): void {
+    if (muted === this.soundMuted()) return;
+    if (muted) {
+      this.setFloat(
+        "settings.audio.masterBeforeMute",
+        this.audioVolume("master"),
+      );
+      this.setAudioVolume("master", 0);
+    } else {
+      const before = this.getFloat(
+        "settings.audio.masterBeforeMute",
+        AUDIO_DEFAULTS.master,
+      );
+      this.setAudioVolume(
+        "master",
+        before > 0 ? before : AUDIO_DEFAULTS.master,
+      );
+    }
+  }
+
   muteOnBlur(): boolean {
     // Off by default (Josh, 11 Sept 2026): the game keeps playing when the
     // window loses focus unless the player asks otherwise. alertsWhenUnfocused

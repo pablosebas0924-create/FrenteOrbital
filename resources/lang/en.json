@@ -233,7 +233,7 @@
       "missile_silo": "Used to launch nukes",
       "port": "Sends trade ships to generate gold",
       "railgun": "Only 1. On your land or on your aircraft carrier. Needs electromagnetic ammo",
-      "railgun_shot": "Fires the railgun anywhere: 75% of a hydrogen bomb and a 15 min EM zone",
+      "railgun_shot": "Charges 10 s, then fires anywhere: 75% of a hydrogen bomb and an EM zone that fades over 10 min. 10 min reload",
       "sam_launcher": "Defends against incoming nukes",
       "satellite": "Earns gold from orbit (max 3)",
       "space_port": "Launches satellites into orbit",
@@ -1433,6 +1433,10 @@
     "ranked": "Ranked play"
   },
   "frente": {
+    "allies_trade_off": "Trade with everyone again",
+    "allies_trade_off_desc": "Go back to trading with every player you have no embargo against",
+    "allies_trade_on": "Trade with allies only",
+    "allies_trade_on_desc": "Your ports and airports will only trade with allies (less gold, but allied trade pays +15%)",
     "based_on": "Frente Orbital is a modified version of OpenFront (AGPL-3.0). Not an official OpenFront game.",
     "how_to_play": "How do you want to play?",
     "how_to_play_sub": "Pick a mode. To play with friends, one creates the room and shares the code.",
@@ -1453,7 +1457,7 @@
     "new_carrier": "Aircraft Carriers",
     "new_carrier_desc": "Up to 3. Hold a sea point, flak against ships and missiles against fighters",
     "new_em_zone": "Electromagnetic zone",
-    "new_em_zone_desc": "The railgun leaves no radiation: the zone is locked for 15 min, then it can be cleaned",
+    "new_em_zone_desc": "The railgun leaves no radiation: an EM zone nobody can take, which shrinks over 10 min until it is gone",
     "new_fighter": "F-35 Fighters",
     "new_fighter_desc": "Patrol around their base or carrier, hunt planes and ships, and come back to repair",
     "new_military_base": "Military Base",
@@ -1469,6 +1473,8 @@
     "new_title": "New in Frente Orbital",
     "public_hint": "Public games appear here when someone on this server opens one. For private games use Play with friends.",
     "public_title": "Public games on this server",
+    "sound_off": "Turn sound off",
+    "sound_on": "Turn sound on",
     "source_code": "Source code"
   },
   "friends": {

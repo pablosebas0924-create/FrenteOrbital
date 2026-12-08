@@ -42,6 +42,7 @@ export type Intent =
   | MoveWarshipIntent
   | MarkDisconnectedIntent
   | EmbargoAllIntent
+  | AlliesOnlyTradeIntent
   | UpgradeStructureIntent
   | DeleteUnitIntent
   | KickPlayerIntent
@@ -56,6 +57,7 @@ export type CancelAttackIntent = z.infer<typeof CancelAttackIntentSchema>;
 export type SpawnIntent = z.infer<typeof SpawnIntentSchema>;
 export type BoatAttackIntent = z.infer<typeof BoatAttackIntentSchema>;
 export type EmbargoAllIntent = z.infer<typeof EmbargoAllIntentSchema>;
+export type AlliesOnlyTradeIntent = z.infer<typeof AlliesOnlyTradeIntentSchema>;
 export type CancelBoatIntent = z.infer<typeof CancelBoatIntentSchema>;
 export type AllianceRequestIntent = z.infer<typeof AllianceRequestIntentSchema>;
 export type AllianceRejectIntent = z.infer<typeof AllianceRejectIntentSchema>;
@@ -500,6 +502,12 @@ export const EmbargoAllIntentSchema = z.object({
   action: z.union([z.literal("start"), z.literal("stop")]),
 });
 
+// Frente Orbital: trade only with allies (and teammates).
+export const AlliesOnlyTradeIntentSchema = z.object({
+  type: z.literal("allies_only_trade"),
+  enabled: z.boolean(),
+});
+
 export const DonateGoldIntentSchema = z.object({
   type: z.literal("donate_gold"),
   recipient: MappedID,
@@ -698,6 +706,7 @@ export const IntentSchema = z.compile(
     ToggleGameStartTimerIntentSchema,
     SetLobbyScenarioIntentSchema,
     CrowdControlIntentSchema,
+    AlliesOnlyTradeIntentSchema,
   ]),
 );
 

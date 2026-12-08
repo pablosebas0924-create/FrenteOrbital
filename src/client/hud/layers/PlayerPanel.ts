@@ -51,6 +51,7 @@ import {
   PlayerReportedEvent,
   SendAllianceRequestIntentEvent,
   SendBreakAllianceIntentEvent,
+  SendAlliesOnlyTradeIntentEvent,
   SendEmbargoAllIntentEvent,
   SendEmbargoIntentEvent,
   SendEmojiIntentEvent,
@@ -415,6 +416,18 @@ export class PlayerPanel extends LitElement implements Controller {
   private onStopTradingEnemiesClick(e: Event) {
     e.stopPropagation();
     this.eventBus.emit(new SendEmbargoAllIntentEvent("start"));
+  }
+
+  /** Frente Orbital: "trade with allies only" toggle (this game only). */
+  private static alliesOnlyTrade = false;
+
+  private onAlliesOnlyTradeClick(e: Event) {
+    e.stopPropagation();
+    PlayerPanel.alliesOnlyTrade = !PlayerPanel.alliesOnlyTrade;
+    this.eventBus.emit(
+      new SendAlliesOnlyTradeIntentEvent(PlayerPanel.alliesOnlyTrade),
+    );
+    this.requestUpdate();
   }
 
   private onStartTradingEnemiesClick(e: Event) {
@@ -1208,36 +1221,56 @@ export class PlayerPanel extends LitElement implements Controller {
         ${
           other === my
             ? html`<div class="grid auto-cols-fr grid-flow-col gap-1">
-                ${actionButton({
-                  onClick: (e: MouseEvent) => this.onStopTradingEnemiesClick(e),
-                  icon: !this.actions?.canEmbargoAll ? "hourglass" : "embargo",
-                  title: !this.actions?.canEmbargoAll
-                    ? translateText("player_panel.cooldown", {
-                        action: translateText(
-                          "player_panel.stop_trade_enemies",
-                        ),
-                      })
-                    : translateText("player_panel.stop_trade_enemies"),
-                  label: translateText("player_panel.stop_trade_enemies"),
-                  type: "yellow",
-                  disabled: !this.actions?.canEmbargoAll,
-                })}
-                ${actionButton({
-                  onClick: (e: MouseEvent) =>
-                    this.onStartTradingEnemiesClick(e),
-                  icon: !this.actions?.canEmbargoAll ? "hourglass" : "trade",
-                  title: !this.actions?.canEmbargoAll
-                    ? translateText("player_panel.cooldown", {
-                        action: translateText(
-                          "player_panel.start_trade_enemies",
-                        ),
-                      })
-                    : translateText("player_panel.start_trade_enemies"),
-                  label: translateText("player_panel.start_trade_enemies"),
-                  type: "green",
-                  disabled: !this.actions?.canEmbargoAll,
-                })}
-              </div>`
+                  ${actionButton({
+                    onClick: (e: MouseEvent) =>
+                      this.onStopTradingEnemiesClick(e),
+                    icon: !this.actions?.canEmbargoAll
+                      ? "hourglass"
+                      : "embargo",
+                    title: !this.actions?.canEmbargoAll
+                      ? translateText("player_panel.cooldown", {
+                          action: translateText(
+                            "player_panel.stop_trade_enemies",
+                          ),
+                        })
+                      : translateText("player_panel.stop_trade_enemies"),
+                    label: translateText("player_panel.stop_trade_enemies"),
+                    type: "yellow",
+                    disabled: !this.actions?.canEmbargoAll,
+                  })}
+                  ${actionButton({
+                    onClick: (e: MouseEvent) =>
+                      this.onStartTradingEnemiesClick(e),
+                    icon: !this.actions?.canEmbargoAll ? "hourglass" : "trade",
+                    title: !this.actions?.canEmbargoAll
+                      ? translateText("player_panel.cooldown", {
+                          action: translateText(
+                            "player_panel.start_trade_enemies",
+                          ),
+                        })
+                      : translateText("player_panel.start_trade_enemies"),
+                    label: translateText("player_panel.start_trade_enemies"),
+                    type: "green",
+                    disabled: !this.actions?.canEmbargoAll,
+                  })}
+                </div>
+                <div class="grid auto-cols-fr grid-flow-col gap-1 mt-1">
+                  ${actionButton({
+                    onClick: (e: MouseEvent) => this.onAlliesOnlyTradeClick(e),
+                    icon: PlayerPanel.alliesOnlyTrade ? "trade" : "alliance",
+                    title: translateText(
+                      PlayerPanel.alliesOnlyTrade
+                        ? "frente.allies_trade_off_desc"
+                        : "frente.allies_trade_on_desc",
+                    ),
+                    label: translateText(
+                      PlayerPanel.alliesOnlyTrade
+                        ? "frente.allies_trade_off"
+                        : "frente.allies_trade_on",
+                    ),
+                    type: PlayerPanel.alliesOnlyTrade ? "green" : "indigo",
+                  })}
+                </div>`
             : ""
         }
         ${this.renderModeration(my, other, this.isAdminRole)}

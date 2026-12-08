@@ -65,7 +65,9 @@ const server = http.createServer((req, res) => {
   );
   proxyReq.on("error", (err) => {
     if (!res.headersSent) res.writeHead(502, { "Content-Type": "text/plain" });
-    res.end(`Frente Orbital: el servidor del juego no responde (${err.message})`);
+    res.end(
+      `Frente Orbital: el servidor del juego no responde (${err.message})`,
+    );
   });
   req.pipe(proxyReq);
 });

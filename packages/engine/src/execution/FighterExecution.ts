@@ -31,8 +31,45 @@ const TARGETS: readonly UnitType[] = [
 const REPAIR_BELOW = 0.4;
 /** Damage one enemy SAM shot deals to a fighter. */
 const SAM_SHOT_DAMAGE = 450;
-/** Patrol points are picked this close to home. */
-const PATROL_RADIUS = 16;
+/**
+ * Waypoints of the patrol orbit around home: unit vectors every 15°, written
+ * out as constants so every client computes the same tiles.
+ */
+const ORBIT: readonly (readonly [number, number])[] = [
+  [1.0, 0.0],
+  [0.9659, 0.2588],
+  [0.866, 0.5],
+  [0.7071, 0.7071],
+  [0.5, 0.866],
+  [0.2588, 0.9659],
+  [0.0, 1.0],
+  [-0.2588, 0.9659],
+  [-0.5, 0.866],
+  [-0.7071, 0.7071],
+  [-0.866, 0.5],
+  [-0.9659, 0.2588],
+  [-1.0, 0.0],
+  [-0.9659, -0.2588],
+  [-0.866, -0.5],
+  [-0.7071, -0.7071],
+  [-0.5, -0.866],
+  [-0.2588, -0.9659],
+  [-0.0, -1.0],
+  [0.2588, -0.9659],
+  [0.5, -0.866],
+  [0.7071, -0.7071],
+  [0.866, -0.5],
+  [0.9659, -0.2588],
+];
+
+/** Fighters whose home is `carrier`. */
+export function fightersOn(player: Player, carrier: Unit): number {
+  let n = 0;
+  for (const f of player.units(UnitType.Fighter)) {
+    if (f.targetUnit() === carrier) n++;
+  }
+  return n;
+}
 
 /**
  * Frente Orbital — Caza (F-35).
@@ -52,6 +89,7 @@ export class FighterExecution implements Execution {
   private patrolPoint: TileRef | null = null;
   private repairing = false;
   private lastShot = -1000;
+  private orbitIndex = 0;
 
   constructor(
     private player: Player,
@@ -151,6 +189,12 @@ export class FighterExecution implements Execution {
     let best: Unit | null = null;
     let bestDist = Infinity;
     for (const h of this.homes()) {
+      if (
+        h.type() === UnitType.AircraftCarrier &&
+        fightersOn(this.player, h) >= this.mg.config().maxFightersPerCarrier()
+      ) {
+        continue;
+      }
       const d = this.mg.euclideanDistSquared(h.tile(), fighter.tile());
       if (d < bestDist) {
         best = h;
@@ -238,22 +282,26 @@ export class FighterExecution implements Execution {
     flyToward(mg, this.fighter!, this.patrolPoint, 3);
   }
 
+  /** Wide, slow orbit around home. */
   private patrol(home: Unit): void {
     const mg = this.mg;
+    const config = mg.config();
     const fighter = this.fighter!;
-    if (
-      this.patrolPoint === null ||
-      mg.manhattanDist(this.patrolPoint, fighter.tile()) <= 2 ||
-      mg.euclideanDistSquared(this.patrolPoint, home.tile()) >
-        PATROL_RADIUS * PATROL_RADIUS * 4
-    ) {
-      this.patrolPoint = this.randomPointNear(home.tile(), PATROL_RADIUS);
+    const r = config.fighterOrbitRadius();
+    const [c, s] = ORBIT[this.orbitIndex % ORBIT.length];
+    const x = Math.max(
+      0,
+      Math.min(mg.width() - 1, Math.round(mg.x(home.tile()) + r * c)),
+    );
+    const y = Math.max(
+      0,
+      Math.min(mg.height() - 1, Math.round(mg.y(home.tile()) + r * s)),
+    );
+    if (flyToward(mg, fighter, mg.ref(x, y), config.fighterOrbitSpeed())) {
+      this.orbitIndex = (this.orbitIndex + 1) % ORBIT.length;
     }
-    flyToward(mg, fighter, this.patrolPoint, 3);
-    // Slow repairs while patrolling near home.
-    if (mg.euclideanDistSquared(fighter.tile(), home.tile()) <= 400) {
-      fighter.modifyHealth(2);
-    }
+    // Slow repairs while on patrol.
+    fighter.modifyHealth(2);
   }
 
   private randomPointNear(center: TileRef, radius: number): TileRef {
@@ -321,6 +369,7 @@ export class FighterExecution implements Execution {
       patrolPoint: this.patrolPoint,
       repairing: this.repairing,
       lastShot: this.lastShot,
+      orbitIndex: this.orbitIndex,
     });
   }
 
@@ -335,6 +384,7 @@ export class FighterExecution implements Execution {
     this.patrolPoint = s.patrolPoint;
     this.repairing = s.repairing;
     this.lastShot = s.lastShot;
+    this.orbitIndex = s.orbitIndex;
   }
 }
 
@@ -349,6 +399,7 @@ const FighterStateSchema = z.object({
   patrolPoint: zTile().nullable(),
   repairing: z.boolean(),
   lastShot: zInt(),
+  orbitIndex: zInt(),
 });
 type FighterState = z.infer<typeof FighterStateSchema>;
 

@@ -165,6 +165,14 @@ export class NationStructurePlacement {
         return this.portValue();
       case UnitType.SAMLauncher:
         return this.samLauncherValue(coverLand);
+      // Frente Orbital: airports and bases sit among the cities; the space
+      // port and the railgun deep inside, like a silo.
+      case UnitType.Airport:
+      case UnitType.MilitaryBase:
+        return this.factoryValue();
+      case UnitType.SpacePort:
+      case UnitType.Railgun:
+        return this.missileSiloValue();
       default:
         throw new Error(`Value function not implemented for ${type}`);
     }
