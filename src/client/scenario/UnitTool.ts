@@ -9,6 +9,7 @@
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
 import type { Edit } from "./DocumentEditor";
 import {
+  hasLevels,
   isShore,
   MAX_WARSHIPS,
   type ScenarioDocument,
@@ -62,8 +63,8 @@ export function unitClick(
       type,
       tile,
       nation: doc.nations[owner - 1].id,
-      // A defense post has no levels.
-      level: type === UnitType.DefensePost ? 1 : level,
+      // A defense post and a railgun have no levels.
+      level: hasLevels(type) ? level : 1,
     },
   };
 }

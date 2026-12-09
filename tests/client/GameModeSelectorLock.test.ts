@@ -22,6 +22,16 @@ vi.mock("../../src/client/LazyModals", () => ({
   }),
 }));
 
+// Frente Orbital: every mode first asks for the player's nation; skip that
+// dialog and go straight on, as if the player confirmed it.
+vi.mock(
+  "../../src/client/frente/FrenteNationStore",
+  async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    withFrenteNation: (go: () => void) => go(),
+  }),
+);
+
 vi.mock("../../src/client/LobbySocket", () => ({
   PublicLobbySocket: class {
     start = vi.fn().mockResolvedValue(undefined);

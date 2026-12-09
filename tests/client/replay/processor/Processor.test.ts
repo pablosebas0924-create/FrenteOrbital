@@ -143,14 +143,11 @@ describe("replay processor", () => {
     // persistentID from the record.
     expect(h.gameStartInfo).toEqual(JSON.parse(JSON.stringify(wireStart)));
 
-    // Players' cosmetics stay in the start info for the viewer to resolve;
-    // a nation's flag is part of the game.
+    // Players' cosmetics stay in the start info for the viewer to resolve.
+    // Frente Orbital: nations get an invented name and a flag the client
+    // draws (FrenteNationNames), so none carries a flag file either.
     for (const p of h.players) {
-      if (p.playerType === PlayerTypeEnum.Nation) {
-        expect(p.flag).toMatch(/^\/flags\/\w+\.svg$/);
-      } else {
-        expect(p.flag).toBeUndefined();
-      }
+      expect(p.flag).toBeUndefined();
     }
     expect(
       h.players.filter((p) => p.playerType === PlayerTypeEnum.Nation).length,

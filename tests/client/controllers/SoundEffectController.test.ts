@@ -25,6 +25,7 @@ describe("SoundEffectController", () => {
       reachedTarget: () => true,
       createdAt: () => 0,
       owner: () => ({}),
+      tile: () => 0,
     };
   }
 
@@ -40,10 +41,16 @@ describe("SoundEffectController", () => {
   beforeEach(() => {
     eventBus = new EventBus();
     played = [];
-    eventBus.on(PlaySoundEffectEvent, (e) => played.push(e.effect));
+    // Frente Orbital: explosions pick one of a few variants (mirv-hit-2…);
+    // record the base name.
+    eventBus.on(PlaySoundEffectEvent, (e) =>
+      played.push(e.effect.replace(/-\d+$/, "")),
+    );
     tick = 0;
     game = {
       ticks: () => tick,
+      x: () => 0,
+      y: () => 0,
       unit: (id: number) => units.get(id),
       myPlayer: () => null,
       updatesSinceLastTick: () => undefined,
@@ -56,17 +63,17 @@ describe("SoundEffectController", () => {
     tickWithUnits(
       ...Array.from({ length: 10 }, (_, i) => makeDetonatedWarhead(i)),
     );
-    expect(played).toEqual(["atom-hit"]);
+    expect(played).toEqual(["mirv-hit"]);
 
     // More warheads land on the next few ticks — still inside the interval.
     tickWithUnits(makeDetonatedWarhead(20));
     tickWithUnits(makeDetonatedWarhead(21));
-    expect(played).toEqual(["atom-hit"]);
+    expect(played).toEqual(["mirv-hit"]);
 
     // Once the interval has passed, the next detonation booms again.
     tick += 5;
     tickWithUnits(makeDetonatedWarhead(30));
-    expect(played).toEqual(["atom-hit", "atom-hit"]);
+    expect(played).toEqual(["mirv-hit", "mirv-hit"]);
   });
 
   it("does not play a boom for intercepted warheads", () => {

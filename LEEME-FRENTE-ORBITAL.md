@@ -66,6 +66,56 @@ Archivos principales de las mecánicas nuevas:
 - Textos: `scripts/frente/add_translations.py` (español e inglés).
 - Sonidos: `scripts/frente/make_sounds.py` (genera la sirena y el disparo del cañón).
 
+## Colaborar
+
+Repositorio: <https://github.com/pablosebas0924-create/FrenteOrbital>. Somos varios tocando la misma rama `main`, así que:
+
+**La primera vez**
+
+```bash
+git clone https://github.com/pablosebas0924-create/FrenteOrbital.git
+cd FrenteOrbital
+git config pull.rebase true        # al hacer pull, tus commits se colocan encima (sin commits de "Merge")
+git config rebase.autoStash true   # deja hacer pull aunque tengas cambios sin guardar
+npm run inst                       # instala dependencias (no uses npm install)
+```
+
+En Windows no hace falta tocar los finales de línea: `.gitattributes` ya fuerza LF para todos.
+
+**Cada vez que te pongas a trabajar**
+
+```bash
+git pull                           # trae lo último antes de empezar
+npm run inst                       # solo si ha cambiado package-lock.json
+```
+
+**Para subir tus cambios**
+
+- Cambio pequeño y seguro: commit en `main`, `git pull` y `git push`.
+- Cambio grande (mecánica nueva, algo que toca el motor): mejor en una rama y con Pull Request, para que el resto lo vea antes:
+  ```bash
+  git switch -c mi-cambio
+  # ...commits...
+  git push -u origin mi-cambio
+  gh pr create                     # o desde la web de GitHub
+  ```
+
+Antes de subir, comprueba que no rompes nada:
+
+```bash
+npm run test:changed               # tests afectados por tus cambios
+npm run typecheck
+npm run lint
+```
+
+Al hacer commit se ejecuta solo `lint-staged`, que formatea los archivos que cambias. El CI de GitHub (`🧪 CI`) pasa todos los tests en cada push y cada PR; si sale en rojo, arréglalo antes de seguir subiendo cosas.
+
+**Reglas que no hay que saltarse**
+
+- El motor (`packages/engine*`) tiene que dar el mismo resultado en todos los ordenadores: nada de `Math.random`, `Date.now` ni `Math.sin/pow/...` ahí; usa el PRNG con semilla y `DetMath`. Si no, las partidas se desincronizan.
+- Los textos que ve el jugador van con `translateText()` y su entrada en `resources/lang/en.json` (y `es.json`).
+- Si quitas algo de la interfaz del OpenFront original, quita o adapta también sus tests en `tests/client/`.
+
 ## Licencia
 
 El código de OpenFront es AGPL-3.0, así que esta versión también. Como el juego se usa por red, cualquiera que juegue en tu servidor tiene derecho a ver el código: súbelo a un repositorio público (por ejemplo un fork en GitHub) y pon su dirección en `src/client/components/FrenteConfig.ts` (`FRENTE_SOURCE_URL`), que es el enlace «Código fuente» del pie de página. La licencia también obliga a mantener el aviso «© OpenFront and Contributors» (está en el pie) y a no presentar el juego como OpenFront oficial, por eso se llama Frente Orbital.

@@ -49,6 +49,10 @@ const HUD_TAGS = [
   "in-game-promo",
   "tutorial-panel",
   "onboarding-overlay",
+  // Frente Orbital
+  "frente-battle-feed",
+  "frente-tech-tree",
+  "frente-replay",
 ] as const;
 
 describe("createRenderer", () => {

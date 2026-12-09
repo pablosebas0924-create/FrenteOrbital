@@ -46,6 +46,14 @@ export function isScenarioSize(width: number, height: number): boolean {
 export const MAX_NATIONS = 400;
 
 /** Authored terrain bytes (see SetTerrainCommandSchema). */
+/**
+ * Structures Config doesn't make upgradable: they always stand at level 1.
+ * Frente Orbital adds the railgun to OpenFront's defense post.
+ */
+export function hasLevels(type: UnitType): boolean {
+  return type !== UnitType.DefensePost && type !== UnitType.Railgun;
+}
+
 export const WATER = 0;
 export const IMPASSABLE = 0x9f;
 export const MAX_ELEVATION = 30;
@@ -499,8 +507,7 @@ function checkStructure(doc: ScenarioDocument, s: ScenarioStructure): void {
   if (doc.config.disabledUnits?.includes(s.type)) {
     throw new Error(`${s.type} is disabled in this scenario`);
   }
-  // The one structure Config doesn't make upgradable.
-  if (s.level > 1 && s.type === UnitType.DefensePost) {
+  if (s.level > 1 && !hasLevels(s.type)) {
     throw new Error(`${s.type} has no levels`);
   }
 }

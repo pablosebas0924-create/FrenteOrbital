@@ -669,7 +669,12 @@ describe("WinModal FFA rating panel", () => {
   it("shows the panel when the Win update arrives through tick()", async () => {
     signedIn({ calibrationGames: 3 });
     const el = document.createElement("win-modal") as WinModal;
-    const winner = { isPlayer: () => true, clientID: () => "c1" };
+    const winner = {
+      isPlayer: () => true,
+      clientID: () => "c1",
+      // Frente Orbital: the end screen names the winner.
+      displayName: () => "Winner",
+    };
     el.game = {
       gameID: () => "g1",
       config: () => ({

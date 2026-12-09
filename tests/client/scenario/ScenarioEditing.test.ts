@@ -30,6 +30,7 @@ import {
   startEditorEngine,
 } from "../../../src/client/scenario/EditorEngine";
 import {
+  hasLevels,
   IMPASSABLE,
   land,
   newScenarioDocument,
@@ -756,11 +757,16 @@ test("a terrain write over the batch limit goes in several batches", () => {
   expect(doc.terrain.every((b) => b === WATER)).toBe(true);
 });
 
-test("a defense post is the one structure without levels, as the document checks", async () => {
+test("the structures without levels are the ones the document checks", async () => {
   const { runner } = await engine(newScenarioDocument("Levels", W, H));
+  // OpenFront's defense post, plus Frente Orbital's railgun.
   expect(
     Structures.types.filter((t) => !runner.game.unitInfo(t).upgradable),
-  ).toEqual([UnitType.DefensePost]);
+  ).toEqual(Structures.types.filter((t) => !hasLevels(t)));
+  expect(Structures.types.filter((t) => !hasLevels(t))).toEqual([
+    UnitType.DefensePost,
+    UnitType.Railgun,
+  ]);
 });
 
 test("a port that loses its shore in one batch of a write goes, and undo keeps the ports the write kept", async () => {
