@@ -2699,7 +2699,7 @@ class Client {
 
     // Frente Orbital: someone in the room already uses this name or flag.
     // Back to the nation creator, then try the same room again.
-    const cause = event?.detail.cause;
+    const cause = event?.detail?.cause;
     if (cause === "nation-name-taken" || cause === "nation-flag-taken") {
       const retry = this.lastFrenteJoin;
       void ensureFrenteNation({

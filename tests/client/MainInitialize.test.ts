@@ -45,6 +45,17 @@ vi.mock("../../src/client/Auth", async (importOriginal) => {
 
 // Same story for Api: <username-input> calls getUserMe from
 // connectedCallback, which runs while Main's import is still executing.
+// Frente Orbital: joining asks for the player's nation first; the player
+// here already has one.
+vi.mock(
+  "../../src/client/frente/FrenteNationStore",
+  async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    ensureFrenteNation: async () => true,
+    withFrenteNation: (go: () => void) => go(),
+  }),
+);
+
 vi.mock("../../src/client/Api", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
@@ -508,14 +519,20 @@ describe("Client.initialize() booted from Main.ts module scope", () => {
       // The share-URL rewrite is deliberately NOT pinned: it is the URL
       // people copy out of the address bar, and a recipient must be routed
       // to the game's own version when they open it, not to this page's.
-      await vi.waitFor(() => expect(replaceSpy).toHaveBeenCalled());
-      const calls = replaceSpy.mock.calls;
-      const rewritten = calls[calls.length - 1][2] as string;
       // Shape-matched rather than just "not pinned", so this cannot pass by
-      // catching some other replaceState.
-      expect(rewritten).toMatch(
-        /^(\/streamer-mode|\/(w\d+\/)?game\/dAbCd12345)$/,
+      // catching some other replaceState (leaving the previous test's lobby
+      // first resets the URL to "/").
+      const shareUrl = /^(\/streamer-mode|\/(w\d+\/)?game\/dAbCd12345)$/;
+      await vi.waitFor(() =>
+        expect(
+          replaceSpy.mock.calls.some((c) => shareUrl.test(c[2] as string)),
+        ).toBe(true),
       );
+      expect(
+        replaceSpy.mock.calls.some((c) =>
+          (c[2] as string)?.startsWith("/v/5ccc50a7/"),
+        ),
+      ).toBe(false);
 
       // And the in-game entry once the join lands.
       await vi.waitFor(() => expect(mocks.joinLobby).toHaveBeenCalled());
