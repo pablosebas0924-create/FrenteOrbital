@@ -1,4 +1,5 @@
 import {
+  PlayerBuildableUnitType,
   PlayerInfo,
   PlayerType,
   UnitType,
@@ -612,6 +613,14 @@ describe("Frente Orbital — tech tree and aliens", () => {
 
     executeTicks(game, 600);
     expect(attacker.techLevels().nuclear).toBe(1);
+    // The build bar learns what is still locked from the buildables.
+    const locked = (t: UnitType) =>
+      attacker.buildableUnits(null, [t as PlayerBuildableUnitType])[0]
+        ?.techLocked;
+    expect(locked(UnitType.AtomBomb)).toBe(false);
+    expect(locked(UnitType.HydrogenBomb)).toBe(true);
+    // MIRVs aren't researched: a submarine unlocks them.
+    expect(locked(UnitType.MIRV)).toBe(false);
     constructionExecution(game, attacker, 10, 10, UnitType.MissileSilo);
     expect(attacker.units(UnitType.MissileSilo)).toHaveLength(1);
     expect(attacker.hasTechFor(UnitType.HydrogenBomb)).toBe(false);

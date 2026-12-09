@@ -2,13 +2,6 @@ import { UnitType } from "@openfront/engine-api/game/GameTypes";
 import { nightLevel } from "./render/FrenteFx";
 import type { GameView, PlayerView } from "./view";
 
-/** What spots a submerged submarine (same as SubmarineExecution). */
-const SPOTTERS = [
-  UnitType.Warship,
-  UnitType.AircraftCarrier,
-  UnitType.SAMLauncher,
-] as const;
-
 /** Mobile units that the dark hides when they are far from you. */
 const NIGHT_HIDDEN: ReadonlySet<UnitType> = new Set([
   UnitType.TransportShip,
@@ -26,8 +19,7 @@ const NIGHT_VISION = 22;
 /**
  * Frente Orbital — fog of war, client side only (it changes what is drawn,
  * never the simulation):
- *  - enemy submarines are hidden while submerged, unless one of your (or an
- *    ally's) warships, carriers or SAM radars is close;
+ *  - submarines are only ever drawn for their owner;
  *  - at night, enemy ships and planes far from your territory and units are
  *    hidden.
  * Returns the ids of the units not to draw.
@@ -38,10 +30,6 @@ export function hiddenUnitIds(game: GameView): Set<number> {
   if (me === null) return hidden; // spectators see everything
   const friend = (p: PlayerView) => p === me || me.isFriendly(p);
 
-  const spotRange = game.config().submarineSpotRange();
-  const spotters = game
-    .units(...SPOTTERS)
-    .filter((u) => u.isActive() && friend(u.owner()));
   const near = (tile: number, list: { tile(): number }[], range: number) => {
     const x = game.x(tile);
     const y = game.y(tile);
@@ -53,9 +41,9 @@ export function hiddenUnitIds(game: GameView): Set<number> {
     });
   };
 
+  // Submarines: only their owner ever sees them on the map.
   for (const sub of game.units(UnitType.Submarine)) {
-    if (!sub.isActive() || friend(sub.owner()) || sub.reachedTarget()) continue;
-    if (!near(sub.tile(), spotters, spotRange)) hidden.add(sub.id());
+    if (sub.owner() !== me) hidden.add(sub.id());
   }
 
   const night = currentNight(game);

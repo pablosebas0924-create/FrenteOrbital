@@ -607,9 +607,6 @@ export class UnitPass {
         flags = FLAG_RETREATING;
       } else if (isAngryWarship) {
         flags = FLAG_ANGRY;
-      } else if (unit.unitType === UT_SUBMARINE && !unit.reachedTarget) {
-        // Your own submarine, submerged: drawn faded.
-        flags = FLAG_FLICKER_UNTARGETABLE;
       } else if (isFlicker) {
         // Untargetable nukes render dimmed so players can tell SAMs can't hit them
         flags = unit.targetable ? FLAG_FLICKER : FLAG_FLICKER_UNTARGETABLE;

@@ -139,9 +139,13 @@ export function highlightTypesForUnit(
     case UnitType.HydrogenBomb:
       return [UnitType.MissileSilo, UnitType.SAMLauncher];
     case UnitType.Warship:
+    // Frente Orbital: carriers and submarines leave from a port too.
+    case UnitType.AircraftCarrier:
+    case UnitType.Submarine:
       return [UnitType.Port];
     case UnitType.MIRV:
-      return [UnitType.MissileSilo];
+      // Frente Orbital: MIRVs leave from a submarine (not a structure).
+      return [];
     default:
       return [unitType];
   }

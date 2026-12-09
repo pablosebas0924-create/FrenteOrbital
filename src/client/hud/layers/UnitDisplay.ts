@@ -41,6 +41,7 @@ interface BuildNeeds {
   gold: Gold;
   hasSilo: boolean;
   hasPort: boolean;
+  hasSub: boolean;
 }
 
 // Look. Sizes, colours, radii and spacing of each part live here, so a
@@ -669,6 +670,7 @@ export class UnitDisplay extends LitElement implements Controller {
     return {
       gold: player?.gold() ?? 0n,
       hasSilo: (player?.units(UnitType.MissileSilo).length ?? 0) > 0,
+      hasSub: (player?.units(UnitType.Submarine).length ?? 0) > 0,
       hasPort: (player?.units(UnitType.Port).length ?? 0) > 0,
     };
   }
@@ -676,17 +678,28 @@ export class UnitDisplay extends LitElement implements Controller {
   // A missing silo or port wins over missing gold: more gold would not help.
   private buildState(item: UnitType, needs = this.buildNeeds()): BuildState {
     if (this.game?.config().isUnitDisabled(item)) return "locked";
+    // Frente Orbital: not researched yet in the tech tree.
+    if (this.techLocked(item)) return "locked";
     switch (item) {
       case UnitType.AtomBomb:
       case UnitType.HydrogenBomb:
-      case UnitType.MIRV:
         if (!needs.hasSilo) return "locked";
+        break;
+      // Frente Orbital: MIRVs launch from submarines only.
+      case UnitType.MIRV:
+        if (!needs.hasSub) return "locked";
         break;
       case UnitType.Warship:
         if (!needs.hasPort) return "locked";
         break;
     }
     return this.cost(item) <= needs.gold ? "ready" : "poor";
+  }
+
+  private techLocked(item: UnitType): boolean {
+    return (
+      this.playerBuildables?.find((b) => b.type === item)?.techLocked === true
+    );
   }
 
   private canBuild(item: UnitType): boolean {
@@ -699,9 +712,15 @@ export class UnitDisplay extends LitElement implements Controller {
     state: Exclude<BuildState, "ready">,
   ): string {
     if (state === "poor") return translateText("build_menu.not_enough_money");
+    if (this.techLocked(item))
+      return translateText("frente.tech.needs_research");
     return translateText("build_menu.requires", {
       unit: translateText(
-        item === UnitType.Warship ? "unit_type.port" : "unit_type.missile_silo",
+        item === UnitType.Warship
+          ? "unit_type.port"
+          : item === UnitType.MIRV
+            ? "unit_type.submarine"
+            : "unit_type.missile_silo",
       ),
     });
   }
@@ -809,7 +828,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._airports,
               UnitType.Airport,
               "airport",
-              this.getHotkey("buildAirport", "KeyZ"),
+              this.getHotkey("buildAirport", "IntlBackslash"),
               needs,
             )}
             ${this.renderUnitItem(
@@ -833,7 +852,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._pulseShields,
               UnitType.PulseShield,
               "pulse_shield",
-              this.getHotkey("buildPulseShield", "Shift+KeyZ"),
+              this.getHotkey("buildPulseShield", "KeyZ"),
               needs,
             )}
             ${this.renderUnitItem(
@@ -849,7 +868,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._militaryBases,
               UnitType.MilitaryBase,
               "military_base",
-              this.getHotkey("buildMilitaryBase", "Shift+KeyN"),
+              this.getHotkey("buildMilitaryBase", "Semicolon"),
               needs,
             )}
             ${this.renderUnitItem(
@@ -865,7 +884,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._submarines,
               UnitType.Submarine,
               "submarine",
-              this.getHotkey("buildSubmarine", "Shift+KeyU"),
+              this.getHotkey("buildSubmarine", "BracketRight"),
               needs,
             )}
             ${this.renderUnitItem(
@@ -873,7 +892,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._carriers,
               UnitType.AircraftCarrier,
               "aircraft_carrier",
-              this.getHotkey("buildAircraftCarrier", "Shift+KeyC"),
+              this.getHotkey("buildAircraftCarrier", "Backslash"),
               needs,
             )}
             ${this.renderUnitItem(
@@ -913,7 +932,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._railguns,
               UnitType.Railgun,
               "railgun",
-              this.getHotkey("buildRailgun", "Shift+KeyG"),
+              this.getHotkey("buildRailgun", "Backquote"),
               needs,
             )}
             ${this.renderUnitItem(
@@ -921,7 +940,7 @@ export class UnitDisplay extends LitElement implements Controller {
               null,
               UnitType.RailgunShot,
               "railgun_shot",
-              this.getHotkey("buildRailgunShot", "Shift+KeyX"),
+              this.getHotkey("buildRailgunShot", "Slash"),
               needs,
             )}
           </div>

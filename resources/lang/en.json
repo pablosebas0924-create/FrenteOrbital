@@ -1612,9 +1612,9 @@
       "naval_1": "Warships",
       "naval_2": "Submarines",
       "naval_3": "Aircraft carriers",
+      "needs_research": "Research it first in the tech tree",
       "nuclear_1": "Atom bomb",
       "nuclear_2": "Hydrogen bomb",
-      "nuclear_3": "MIRV",
       "research": "Research",
       "title": "Tech tree"
     },

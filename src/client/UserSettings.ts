@@ -39,15 +39,16 @@ export function getDefaultKeybinds(isMac: boolean): Record<string, string> {
     buildAtomBomb: "Digit8",
     buildHydrogenBomb: "Digit9",
     buildMIRV: "Digit0",
-    // Frente Orbital
-    buildAirport: "KeyZ",
+    // Frente Orbital: one key each, on keys nothing else uses (every letter
+    // already has a job). Labels for a Spanish keyboard in brackets.
+    buildAirport: "IntlBackslash", // <
     buildFighter: "KeyV",
-    buildMilitaryBase: "Shift+KeyN",
-    buildPulseShield: "Shift+KeyZ",
-    buildAircraftCarrier: "Shift+KeyC",
-    buildSubmarine: "Shift+KeyU",
-    buildRailgun: "Shift+KeyG",
-    buildRailgunShot: "Shift+KeyX",
+    buildMilitaryBase: "Semicolon", // Ñ
+    buildPulseShield: "KeyZ",
+    buildAircraftCarrier: "Backslash", // Ç
+    buildSubmarine: "BracketRight", // +
+    buildRailgun: "Backquote", // º
+    buildRailgunShot: "Slash", // -
     attackRatioDown: "KeyT",
     attackRatioUp: "KeyY",
     boatAttack: "KeyB",

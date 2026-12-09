@@ -445,6 +445,18 @@ export function resolveKeybindLabel(
   return formatKeyForDisplay(valueCode);
 }
 
+/** Key codes → [label on a Spanish keyboard, label on a US keyboard]. */
+const PUNCTUATION_LABELS: Record<string, [string, string]> = {
+  IntlBackslash: ["<", "\\"],
+  Semicolon: ["Ñ", ";"],
+  Backslash: ["Ç", "\\"],
+  BracketRight: ["+", "]"],
+  BracketLeft: ["`", "["],
+  Backquote: ["º", "`"],
+  Slash: ["-", "/"],
+  Quote: ["´", "'"],
+};
+
 export function formatKeyForDisplay(value: string): string {
   // Handle empty string
   if (!value) return "";
@@ -465,6 +477,16 @@ export function formatKeyForDisplay(value: string): string {
   // Handle KeyX pattern (e.g., "KeyA" -> "A")
   if (/^Key[A-Z]$/.test(value)) {
     return value.replace("Key", "");
+  }
+
+  // Frente Orbital: punctuation keys, labelled as printed on a Spanish or a
+  // US keyboard (when the browser can't read the layout).
+  const punct = PUNCTUATION_LABELS[value];
+  if (punct !== undefined) {
+    const spanish =
+      typeof navigator !== "undefined" &&
+      (navigator.language ?? "").toLowerCase().startsWith("es");
+    return spanish ? punct[0] : punct[1];
   }
 
   // Fallback: capitalize first letter

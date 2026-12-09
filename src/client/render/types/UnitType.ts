@@ -126,4 +126,6 @@ export const ALL_UNIT_TYPES = [
   UT_RAILGUN_SHOT,
   UT_EM_FIELD,
   UT_PULSE_SHIELD,
+  UT_SUBMARINE,
+  UT_ALIEN_SHIP,
 ] as const;

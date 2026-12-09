@@ -968,9 +968,9 @@
       "naval_1": "Buques de guerra",
       "naval_2": "Submarinos",
       "naval_3": "Portaaviones",
+      "needs_research": "Primero hay que investigarlo en el árbol tecnológico",
       "nuclear_1": "Bomba atómica",
       "nuclear_2": "Bomba de hidrógeno",
-      "nuclear_3": "MIRV",
       "research": "Investigar",
       "title": "Árbol tecnológico"
     },

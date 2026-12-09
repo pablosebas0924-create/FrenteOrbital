@@ -388,6 +388,8 @@ export interface BuildableUnit {
   upgradeCosts?: Gold[];
   overlappingRailroads: TileRef[];
   ghostRailPaths: TileRef[][];
+  /** Frente Orbital: still waiting for research in the tech tree. */
+  techLocked?: boolean;
 }
 
 // Total price of buying `amount` of a buildable in one intent. Upgrades use

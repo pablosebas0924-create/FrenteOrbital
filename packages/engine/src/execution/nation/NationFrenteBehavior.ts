@@ -125,7 +125,6 @@ export class NationFrenteBehavior {
       ["nuclear", 2],
       ["energy", 1],
       ["naval", 3],
-      ["nuclear", 3],
       ["energy", 2],
       ["air", 3],
     ];

@@ -1733,7 +1733,8 @@ describe("why a unit cannot be built", () => {
       display.requestUpdate();
       await display.updateComplete;
       expect(player.gold).toHaveBeenCalledTimes(1);
-      expect(player.units).toHaveBeenCalledTimes(2);
+      // Silos, ports and (Frente Orbital) submarines, for the MIRV.
+      expect(player.units).toHaveBeenCalledTimes(3);
     } finally {
       display.remove();
     }

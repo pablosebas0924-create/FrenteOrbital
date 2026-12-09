@@ -1714,6 +1714,7 @@ export class PlayerImpl implements Player {
         ghostRailPaths: buildNew
           ? rail.computeGhostRailPaths(u, canBuild as TileRef)
           : [],
+        techLocked: !this.hasTechFor(u),
       };
     }
 

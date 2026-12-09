@@ -387,9 +387,9 @@ STRINGS_V4 = {
             "fighter_mk2": "Fighters +50% damage, tougher",
             "nuclear_1": "Atom bomb",
             "nuclear_2": "Hydrogen bomb",
-            "nuclear_3": "MIRV",
             "energy_1": "Pulse shield",
             "energy_2": "Railgun",
+            "needs_research": "Research it first in the tech tree",
         },
         "frente.replay": {
             "title": "Game replay",
@@ -487,9 +487,9 @@ STRINGS_V4 = {
             "fighter_mk2": "Cazas +50% de daño, más resistentes",
             "nuclear_1": "Bomba atómica",
             "nuclear_2": "Bomba de hidrógeno",
-            "nuclear_3": "MIRV",
             "energy_1": "Escudo de pulso",
             "energy_2": "Railgun",
+            "needs_research": "Primero hay que investigarlo en el árbol tecnológico",
         },
         "frente.replay": {
             "title": "Repetición de la partida",
@@ -541,6 +541,7 @@ OBSOLETE = {
         "events_enabled",
     ],
     "unit_type": ["bomber", "orbital_strike", "space_port", "satellite"],
+    "frente.tech": ["nuclear_3"],
     "build_menu.desc": ["bomber", "orbital_strike", "space_port", "satellite"],
     "events_display": [
         "bombers_inbound",

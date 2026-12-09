@@ -4,7 +4,8 @@ import { UnitType } from "@openfront/engine-api/game/GameTypes";
  * Frente Orbital — the technology tree. Gold buys research in four branches;
  * each level takes a while and unlocks what it lists. With the tree on
  * (GameConfig.techTree), the strongest weapons aren't there from the start.
- * Shared by the engine (rules) and the client (the tree screen).
+ * Shared by the engine (rules) and the client (the tree screen). MIRVs are
+ * not researched: owning a submarine (naval level 2) unlocks them.
  */
 export type TechBranch = "naval" | "air" | "nuclear" | "energy";
 
@@ -76,12 +77,6 @@ export const TECH_TREE: Record<TechBranch, readonly TechLevel[]> = {
       cost: 3_000_000n,
       ticks: 1200,
       unlocks: [UnitType.HydrogenBomb],
-    },
-    {
-      key: "nuclear_3",
-      cost: 8_000_000n,
-      ticks: 1800,
-      unlocks: [UnitType.MIRV],
     },
   ],
   energy: [
