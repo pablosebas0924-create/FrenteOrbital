@@ -111,11 +111,18 @@ export class RandomEventsExecution implements Execution {
   /** A sea quake's tsunami waiting to reach the coast. */
   private pendingTsunami: { x: number; y: number; tick: number } | null = null;
 
+  /**
+   * `seed` comes from the game id (GameRunner), so every game gets its own
+   * events: seeded from the map alone, every game on a map would see the
+   * same phenomena at the same times and places.
+   */
+  constructor(private seed = 0) {}
+
   init(mg: Game, ticks: number): void {
     this.mg = mg;
     this.weather = makeWeather(mg);
     mg.setFrenteWeather(this.weather);
-    this.random = new PseudoRandom(mg.width() * 7919 + mg.height());
+    this.random = new PseudoRandom(this.seed);
     if (!mg.config().randomEvents().enabled) this.active = false;
   }
 
@@ -695,6 +702,7 @@ export class RandomEventsExecution implements Execution {
     const weather = initialized ? this.weather : null;
     return RandomEventsExecutionSnapshot.write({
       active: this.active,
+      seed: this.seed,
       initialized,
       random: initialized ? this.random.getState() : [0, 0, 0, 0],
       nextEventTick: this.nextEventTick,
@@ -711,6 +719,7 @@ export class RandomEventsExecution implements Execution {
 
   restoreSnapshot(s: RandomEventsState, r: SnapshotReader): void {
     this.active = s.active;
+    this.seed = s.seed ?? 0;
     this.nextEventTick = s.nextEventTick;
     this.nextId = s.nextId;
     this.hadWeather = s.hadWeather;
@@ -750,6 +759,8 @@ const Circle = {
 
 const RandomEventsStateSchema = z.object({
   active: z.boolean(),
+  // Only read before init (once initialized, `random` carries the state).
+  seed: zInt().optional(),
   initialized: z.boolean(),
   random: zRandom(),
   nextEventTick: zInt(),

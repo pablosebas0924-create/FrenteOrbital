@@ -48,6 +48,10 @@ Cada unidad se elige con una sola letra (sin Mayúsculas): `L` aeropuerto, `V` c
 
 Si cambias código, recompila con `./jugar.command --rebuild`.
 
+## Servidor siempre encendido (Oracle Cloud, gratis)
+
+Para no depender de tu Mac: una VM gratuita de Oracle sirve el juego con una dirección fija y HTTPS, y se actualiza sola cada vez que se sube algo a `main` con el CI en verde. Pasos en [`deploy/oracle/README.md`](deploy/oracle/README.md).
+
 ## Para programar
 
 ```bash

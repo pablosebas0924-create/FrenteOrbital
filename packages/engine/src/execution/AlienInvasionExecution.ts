@@ -54,13 +54,20 @@ export class AlienInvasionExecution implements Execution {
   private alien: Player | null = null;
   private lastShip = 0;
 
-  /** `landNow`: the invasion comes right away (tests). */
-  constructor(private landNow = false) {}
+  /**
+   * `landNow`: the invasion comes right away (tests). `seed` comes from the
+   * game id (GameRunner): seeded from the map alone, every game on a map
+   * would get (or miss) the invasion at the same minute and place.
+   */
+  constructor(
+    private landNow = false,
+    private seed = 0,
+  ) {}
 
   init(mg: Game, ticks: number): void {
     this.mg = mg;
     if (this.random !== undefined) return;
-    this.random = new PseudoRandom(mg.width() * 31337 + mg.height() * 7);
+    this.random = new PseudoRandom(this.seed);
     if (this.landNow) {
       this.landingTick = ticks;
       return;
@@ -212,6 +219,8 @@ export class AlienInvasionExecution implements Execution {
     const initialized = this.mg !== undefined;
     return AlienInvasionExecutionSnapshot.write({
       active: this.active,
+      landNow: this.landNow,
+      seed: this.seed,
       initialized,
       random: initialized ? w.random(this.random) : [0, 0, 0, 0],
       landingTick: this.landingTick,
@@ -223,6 +232,8 @@ export class AlienInvasionExecution implements Execution {
 
   restoreSnapshot(s: AlienInvasionState, r: SnapshotReader): void {
     this.active = s.active;
+    this.landNow = s.landNow ?? false;
+    this.seed = s.seed ?? 0;
     if (s.initialized) {
       this.mg = r.game;
       this.random = r.random(s.random);
@@ -352,6 +363,9 @@ export class AlienShipExecution implements Execution {
 
 const AlienInvasionStateSchema = z.object({
   active: z.boolean(),
+  // Only read before init (once initialized, `random` carries the state).
+  landNow: z.boolean().optional(),
+  seed: zInt().optional(),
   initialized: z.boolean(),
   random: zRandom(),
   landingTick: zInt(),

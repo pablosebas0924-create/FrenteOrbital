@@ -492,6 +492,31 @@ describe("Frente Orbital — natural phenomena", () => {
     return exec;
   }
 
+  test("each game draws its own phenomena (seeded by game, not by map)", async () => {
+    // What five phenomena announce (kind and place), drawn with `seed`.
+    async function draw(seed: number): Promise<string[]> {
+      await landGame();
+      const seen: string[] = [];
+      const add = game.addUpdate.bind(game);
+      game.addUpdate = (u: GameUpdate) => {
+        if (u.type === GameUpdateType.FrenteEvent) {
+          const e = u as FrenteEventUpdate;
+          seen.push(`${e.kind}@${e.tile ?? "-"}`);
+        }
+        add(u);
+      };
+      const exec = new RandomEventsExecution(seed);
+      game.addExecution(exec);
+      executeTicks(game, 1);
+      for (let i = 0; i < 5; i++) exec.startPhenomenon(game.ticks(), "common");
+      return seen;
+    }
+    const a = await draw(1234);
+    expect(a.length).toBeGreaterThan(0);
+    expect(await draw(1234)).toEqual(a);
+    expect(await draw(98765)).not.toEqual(a);
+  });
+
   test("an earthquake breaks structures, most near the epicentre", () => {
     const exec = events();
     for (let i = 0; i < 6; i++) {
@@ -662,5 +687,21 @@ describe("Frente Orbital — tech tree and aliens", () => {
     const gold = attacker.gold();
     ships[0].modifyHealth(-100_000, attacker);
     expect(attacker.gold() - gold).toBe(game.config().alienBounty());
+  });
+
+  test("where the aliens land depends on the game, not the map", async () => {
+    async function landing(seed: number) {
+      await landGame();
+      game.addExecution(new AlienInvasionExecution(true, seed));
+      executeTicks(game, 3);
+      return game
+        .players()
+        .find((p) => p.isAlien())!
+        .spawnTile();
+    }
+    const a = await landing(1234);
+    expect(a).toBeDefined();
+    expect(await landing(1234)).toBe(a);
+    expect(await landing(98765)).not.toBe(a);
   });
 });

@@ -1,0 +1,7 @@
+# Frente Orbital — Caddy delante del juego. Con un dominio en SITE_ADDRESS
+# pide y renueva solo el certificado HTTPS (Let's Encrypt); los WebSockets
+# pasan sin configuración extra.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	reverse_proxy game:8080
+}

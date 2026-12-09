@@ -303,14 +303,21 @@ export class GameRunner {
       this.game.config().randomEvents().enabled &&
       this.game.config().gameConfig().tutorial !== true
     ) {
-      this.game.addExecution(new RandomEventsExecution());
+      this.game.addExecution(
+        new RandomEventsExecution(simpleHash(this.execManager.gameID()) + 3),
+      );
     }
     // Frente Orbital: maybe an alien invasion halfway through.
     if (
       this.game.config().alienInvasion().enabled &&
       this.game.config().gameConfig().tutorial !== true
     ) {
-      this.game.addExecution(new AlienInvasionExecution());
+      this.game.addExecution(
+        new AlienInvasionExecution(
+          false,
+          simpleHash(this.execManager.gameID()) + 4,
+        ),
+      );
     }
     // Frente Orbital: finishes research (idle when the tech tree is off).
     this.game.addExecution(new TechTreeExecution());

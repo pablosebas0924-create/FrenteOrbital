@@ -69,6 +69,11 @@ const server = http.createServer((req, res) => {
       `Frente Orbital: el servidor del juego no responde (${err.message})`,
     );
   });
+  // The browser gave up (closed tab, aborted fetch): drop the upstream
+  // request too instead of leaving it open.
+  res.on("close", () => {
+    if (!res.writableFinished) proxyReq.destroy();
+  });
   req.pipe(proxyReq);
 });
 

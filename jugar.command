@@ -38,12 +38,13 @@ if [ ! -f static/index.html ] || [ "$1" = "--rebuild" ]; then
 fi
 
 echo "🚀 Arrancando el servidor..."
+# Sin ADMIN_BOT_API_KEY: la API de administración queda apagada. Con una
+# clave fija escrita aquí (el repositorio es público) cualquiera que viese el
+# enlace de cloudflared podría usarla.
 GAME_ENV=dev \
 DOMAIN=localhost \
 GIT_COMMIT=frente-orbital \
 TURNSTILE_SITE_KEY=1x00000000000000000000AA \
-API_KEY=frente-orbital-local \
-ADMIN_BOT_API_KEY=frente-orbital-local \
   npx tsx src/server/Server.ts > servidor.log 2>&1 &
 SERVER_PID=$!
 node scripts/frente/proxy.mjs "$PORT" > proxy.log 2>&1 &

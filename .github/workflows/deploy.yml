@@ -1,0 +1,74 @@
+name: 🚀 Deploy
+
+# Despliega en la VM de Oracle cada push a main cuyo CI sale en verde
+# (deploy/oracle/deploy.sh, por SSH), y también a mano desde la pestaña
+# Actions ("Run workflow"). Necesita estos secretos del repositorio
+# (Settings → Secrets and variables → Actions):
+#   ORACLE_HOST         IP pública (o dominio) de la VM
+#   ORACLE_USER         usuario SSH, normalmente "ubuntu"
+#   ORACLE_SSH_KEY      clave privada SSH (la de despliegue, entera)
+#   ORACLE_KNOWN_HOSTS  salida de: ssh-keyscan -t ed25519 <IP de la VM>
+# Sin ORACLE_HOST el workflow no hace nada (los forks no despliegan).
+
+on:
+  workflow_run:
+    workflows: ["🧪 CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# Un despliegue cada vez, en orden; uno en marcha no se cancela a medias.
+concurrency:
+  group: deploy-oracle
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: 🚀 VM de Oracle
+    # Solo el CI de un push a main de este repositorio (no el de un pull
+    # request, aunque su rama se llame main).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HOST: ${{ secrets.ORACLE_HOST }}
+      USER_NAME: ${{ secrets.ORACLE_USER }}
+      SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+      KNOWN_HOSTS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
+      # El commit que pasó el CI (a mano: el último de main).
+      TARGET: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Comprobar la configuración
+        id: config
+        run: |
+          if [ -z "$HOST" ]; then
+            echo "::notice::Falta el secreto ORACLE_HOST: no se despliega."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          for name in USER_NAME SSH_KEY KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Falta un secreto (ORACLE_USER, ORACLE_SSH_KEY u ORACLE_KNOWN_HOSTS)."
+              exit 1
+            fi
+          done
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Desplegar por SSH
+        if: steps.config.outputs.skip != 'true'
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 \
+            "$USER_NAME@$HOST" \
+            "bash ~/FrenteOrbital/deploy/oracle/deploy.sh '$TARGET'"
