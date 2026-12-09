@@ -1,19 +1,10 @@
-> **Before opening a PR:** discuss new features on [Discord](https://discord.gg/K9zernJB5z) first, and file bugs or small improvements as [issues](https://github.com/openfrontio/OpenFrontIO/issues/new/choose). You must be assigned to an `approved` issue — unsolicited PRs will be auto-closed.
+## Qué cambia
 
-**Add approved & assigned issue number here:**
+Describe el cambio y por qué.
 
-Resolves #(issue number)
+## Comprobado
 
-## Description:
-
-Describe the PR.
-
-## Please complete the following:
-
-- [ ] I have added screenshots for all UI updates
-- [ ] I process any text displayed to the user through translateText() and I've added it to the en.json file
-- [ ] I have added relevant tests to the test directory
-
-## Please put your Discord username so you can be contacted if a bug or regression is found:
-
-DISCORD_USERNAME
+- [ ] `npm run test:changed`, `npm run typecheck` y `npm run lint` pasan
+- [ ] Si cambia la interfaz: capturas de pantalla
+- [ ] Los textos nuevos van con `translateText()` y están en `resources/lang/en.json` y `es.json`
+- [ ] Si toca el motor (`packages/engine*`): tests nuevos y nada de `Math.random`/`Date.now`
