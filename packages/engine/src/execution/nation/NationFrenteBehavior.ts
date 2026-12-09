@@ -10,6 +10,7 @@ import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import { Game, Player, Unit } from "../../game/Game";
 import { ConstructionExecution } from "../ConstructionExecution";
 import { fightersOn } from "../FighterExecution";
+import { shieldOver } from "../StrikeUtil";
 import type { NationStructureBehavior } from "./NationStructureBehavior";
 import { runawayLeaderToNuke } from "./NationUtils";
 
@@ -22,8 +23,8 @@ const STRUCTURE_VALUE: Partial<Record<UnitType, number>> = {
   [UnitType.SAMLauncher]: 4,
   [UnitType.DefensePost]: 1,
   [UnitType.Airport]: 3,
-  [UnitType.SpacePort]: 5,
   [UnitType.MilitaryBase]: 4,
+  [UnitType.PulseShield]: 3,
   [UnitType.Railgun]: 10,
 };
 
@@ -61,11 +62,10 @@ const LAND_SAMPLE_STEP = 5;
 const RAILGUN_CANDIDATES = 40;
 
 /**
- * Frente Orbital — how nations use the new units: launch satellites, keep
- * fighters at their bases (more when enemy aircraft or ships come close),
+ * Frente Orbital — how nations use the new units: keep fighters at their bases (more when enemy aircraft or ships come close),
  * deploy aircraft carriers off their coast and fire the railgun at the
  * target that hurts their enemies most without hitting themselves or their
- * friends. Buildings (airports, bases, space port, railgun) are placed by
+ * friends. Buildings (airports, bases, railgun, pulse shields) are placed by
  * NationStructureBehavior. Stateless: every decision is made from the game
  * state, with the nation's shared PRNG.
  */
@@ -81,7 +81,6 @@ export class NationFrenteBehavior {
   act(): boolean {
     return (
       this.maybeFireRailgun() ||
-      this.maybeLaunchSatellite() ||
       this.maybeSendFighter() ||
       this.maybeDeployCarrier()
     );
@@ -209,26 +208,13 @@ export class NationFrenteBehavior {
         if (o.isPlayer() && !this.isEnemy(o)) return -1;
       }
     }
-    return score;
-  }
-
-  // ---------------------------------------------------------------------
-  // Satellites
-  // ---------------------------------------------------------------------
-
-  private maybeLaunchSatellite(): boolean {
-    const port = this.player
-      .units(UnitType.SpacePort)
-      .find((p) => p.isActive() && !p.isUnderConstruction());
-    if (
-      port === undefined ||
-      this.player.units(UnitType.Satellite).length >=
-        this.game.config().maxSatellitesPerPlayer() ||
-      !this.canAfford(UnitType.Satellite)
-    ) {
-      return false;
+    // An enemy pulse shield over the target turns the slug away 70 % of the
+    // time: only worth it if the prize is big.
+    if (shieldOver(game, tile, this.player) !== null) {
+      const { fail } = game.config().pulseShieldOdds();
+      score *= fail / 100;
     }
-    return this.build(UnitType.Satellite, port.tile());
+    return score;
   }
 
   // ---------------------------------------------------------------------
@@ -283,9 +269,9 @@ export class NationFrenteBehavior {
     let wanted = bases * FIGHTERS_PER_BASE[this.difficulty()] + carriers * 2;
     if (threat !== null) wanted += bases + carriers;
     if (this.player.units(UnitType.Fighter).length >= wanted) return false;
-    // Take off from the home nearest the threat (or any home).
+    // Take off from the home nearest the threat (or any home with room).
     const home = threat?.home ?? this.random.randElement(homes);
-    return this.build(UnitType.Fighter, threat?.tile ?? home.tile());
+    return this.build(UnitType.Fighter, home.tile());
   }
 
   // ---------------------------------------------------------------------

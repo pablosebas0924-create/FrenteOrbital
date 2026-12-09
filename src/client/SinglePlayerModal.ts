@@ -79,6 +79,12 @@ import {
   toOptionalNumber,
 } from "./utilities/GameConfigHelpers";
 
+import {
+  DEFAULT_RANDOM_EVENTS,
+  RandomEventsUi,
+  randomEventsConfig,
+  renderRandomEventsCards,
+} from "./frente/RandomEventsSettings";
 import { terrainMapFileLoader } from "./TerrainMapFileLoader";
 
 /**
@@ -264,6 +270,7 @@ export class SinglePlayerModal extends BaseModal {
   @state() private doomsdayClockSpeed: DoomsdayClockSpeed =
     DEFAULT_OPTIONS.doomsdayClockSpeed;
   @state() private overtime: boolean = DEFAULT_OPTIONS.overtime;
+  @state() private frenteEvents: RandomEventsUi = DEFAULT_RANDOM_EVENTS;
   @state() private overtimeStartMinutes: number | undefined =
     DEFAULT_OPTIONS.overtimeStartMinutes;
   // Drives the Start Game button's busy state. Without it the click produces
@@ -583,6 +590,10 @@ export class SinglePlayerModal extends BaseModal {
         .onInput=${this.handleOvertimeMinutesInput}
         .onKeyDown=${this.handleOvertimeMinutesKeyDown}
       ></toggle-input-card>`,
+      ...renderRandomEventsCards(
+        this.frenteEvents,
+        (next) => (this.frenteEvents = next),
+      ),
     ];
 
     return html`
@@ -1535,6 +1546,7 @@ export class SinglePlayerModal extends BaseModal {
                   },
                 }
               : {}),
+            randomEvents: randomEventsConfig(this.frenteEvents),
           },
           lobbyCreatedAt: Date.now(), // ms; server should be authoritative in MP
         },

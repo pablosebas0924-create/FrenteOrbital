@@ -194,6 +194,12 @@ export class TransportShipExecution implements Execution {
       this.active = false;
       return;
     }
+    // Frente Orbital: a storm halves the speed.
+    const pace = this.mg.frenteWeather()?.inStorm(this.boat.tile()) ? 2 : 1;
+    if (pace !== this.ticksPerMove) {
+      this.ticksPerMove = pace;
+      this.motionPlanDst = null;
+    }
     if (ticks - this.lastMove < this.ticksPerMove) {
       return;
     }

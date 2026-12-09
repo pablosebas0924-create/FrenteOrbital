@@ -38,8 +38,7 @@ const portIcon = assetUrl("images/PortIcon.svg");
 const samlauncherIcon = assetUrl("images/SamLauncherIconWhite.svg");
 const shieldIcon = assetUrl("images/ShieldIconWhite.svg");
 const airportIcon = assetUrl("images/AirportIconWhite.svg");
-const spacePortIcon = assetUrl("images/SpacePortIconWhite.svg");
-const satelliteIcon = assetUrl("images/SatelliteIconWhite.svg");
+const pulseShieldIcon = assetUrl("images/PulseShieldIconWhite.svg");
 const militaryBaseIcon = assetUrl("images/MilitaryBaseIconWhite.svg");
 const fighterIcon = assetUrl("images/FighterIconWhite.svg");
 const carrierIcon = assetUrl("images/AircraftCarrierIconWhite.svg");
@@ -54,64 +53,14 @@ export interface BuildItemDisplay {
   countable?: boolean;
 }
 
+/**
+ * Frente Orbital: ordered by accessibility — each row goes from what a
+ * young nation can afford to what only a big one can, and the rows go
+ * economy → defence → armed forces → strategic weapons.
+ */
 const buildTable: BuildItemDisplay[][] = [
+  // Economy: what every nation can afford first.
   [
-    {
-      unitType: UnitType.AtomBomb,
-      icon: atomBombIcon,
-      description: "build_menu.desc.atom_bomb",
-      key: "unit_type.atom_bomb",
-      countable: false,
-    },
-    {
-      unitType: UnitType.MIRV,
-      icon: mirvIcon,
-      description: "build_menu.desc.mirv",
-      key: "unit_type.mirv",
-      countable: false,
-    },
-    {
-      unitType: UnitType.HydrogenBomb,
-      icon: hydrogenBombIcon,
-      description: "build_menu.desc.hydrogen_bomb",
-      key: "unit_type.hydrogen_bomb",
-      countable: false,
-    },
-    {
-      unitType: UnitType.Warship,
-      icon: warshipIcon,
-      description: "build_menu.desc.warship",
-      key: "unit_type.warship",
-      countable: true,
-    },
-    {
-      unitType: UnitType.Port,
-      icon: portIcon,
-      description: "build_menu.desc.port",
-      key: "unit_type.port",
-      countable: true,
-    },
-    {
-      unitType: UnitType.MissileSilo,
-      icon: missileSiloIcon,
-      description: "build_menu.desc.missile_silo",
-      key: "unit_type.missile_silo",
-      countable: true,
-    },
-    {
-      unitType: UnitType.SAMLauncher,
-      icon: samlauncherIcon,
-      description: "build_menu.desc.sam_launcher",
-      key: "unit_type.sam_launcher",
-      countable: true,
-    },
-    {
-      unitType: UnitType.DefensePost,
-      icon: shieldIcon,
-      description: "build_menu.desc.defense_post",
-      key: "unit_type.defense_post",
-      countable: true,
-    },
     {
       unitType: UnitType.City,
       icon: cityIcon,
@@ -126,9 +75,13 @@ const buildTable: BuildItemDisplay[][] = [
       key: "unit_type.factory",
       countable: true,
     },
-  ],
-  // Frente Orbital
-  [
+    {
+      unitType: UnitType.Port,
+      icon: portIcon,
+      description: "build_menu.desc.port",
+      key: "unit_type.port",
+      countable: true,
+    },
     {
       unitType: UnitType.Airport,
       icon: airportIcon,
@@ -136,18 +89,38 @@ const buildTable: BuildItemDisplay[][] = [
       key: "unit_type.airport",
       countable: true,
     },
+  ],
+  // Defence.
+  [
     {
-      unitType: UnitType.SpacePort,
-      icon: spacePortIcon,
-      description: "build_menu.desc.space_port",
-      key: "unit_type.space_port",
+      unitType: UnitType.DefensePost,
+      icon: shieldIcon,
+      description: "build_menu.desc.defense_post",
+      key: "unit_type.defense_post",
       countable: true,
     },
     {
-      unitType: UnitType.Satellite,
-      icon: satelliteIcon,
-      description: "build_menu.desc.satellite",
-      key: "unit_type.satellite",
+      unitType: UnitType.SAMLauncher,
+      icon: samlauncherIcon,
+      description: "build_menu.desc.sam_launcher",
+      key: "unit_type.sam_launcher",
+      countable: true,
+    },
+    {
+      unitType: UnitType.PulseShield,
+      icon: pulseShieldIcon,
+      description: "build_menu.desc.pulse_shield",
+      key: "unit_type.pulse_shield",
+      countable: true,
+    },
+  ],
+  // Armed forces, from the cheapest ship to the aircraft carrier.
+  [
+    {
+      unitType: UnitType.Warship,
+      icon: warshipIcon,
+      description: "build_menu.desc.warship",
+      key: "unit_type.warship",
       countable: true,
     },
     {
@@ -157,8 +130,6 @@ const buildTable: BuildItemDisplay[][] = [
       key: "unit_type.military_base",
       countable: true,
     },
-  ],
-  [
     {
       unitType: UnitType.Fighter,
       icon: fighterIcon,
@@ -173,6 +144,40 @@ const buildTable: BuildItemDisplay[][] = [
       key: "unit_type.aircraft_carrier",
       countable: true,
     },
+  ],
+  // Strategic weapons, by price.
+  [
+    {
+      unitType: UnitType.MissileSilo,
+      icon: missileSiloIcon,
+      description: "build_menu.desc.missile_silo",
+      key: "unit_type.missile_silo",
+      countable: true,
+    },
+    {
+      unitType: UnitType.AtomBomb,
+      icon: atomBombIcon,
+      description: "build_menu.desc.atom_bomb",
+      key: "unit_type.atom_bomb",
+      countable: false,
+    },
+    {
+      unitType: UnitType.HydrogenBomb,
+      icon: hydrogenBombIcon,
+      description: "build_menu.desc.hydrogen_bomb",
+      key: "unit_type.hydrogen_bomb",
+      countable: false,
+    },
+    {
+      unitType: UnitType.MIRV,
+      icon: mirvIcon,
+      description: "build_menu.desc.mirv",
+      key: "unit_type.mirv",
+      countable: false,
+    },
+  ],
+  // The railgun and its ammunition.
+  [
     {
       unitType: UnitType.Railgun,
       icon: railgunIcon,

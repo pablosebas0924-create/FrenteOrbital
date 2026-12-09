@@ -50,6 +50,7 @@ import type { EngineConfig } from "../configuration/EngineConfig";
 import { AbstractGraph } from "../pathfinding/algorithms/AbstractGraph";
 import { PathFinder } from "../pathfinding/types";
 import type { ExecRecord, SnapshotWriter } from "../snapshot/SnapshotContext";
+import type { FrenteWeather } from "./FrenteWeather";
 import { RailNetwork } from "./RailNetwork";
 import { Stats } from "./Stats";
 
@@ -125,19 +126,14 @@ export interface UnitParamsMap {
   // Frente Orbital
   [UnitType.Airport]: Record<string, never>;
 
-  [UnitType.SpacePort]: Record<string, never>;
-
   [UnitType.CargoPlane]: {
     // Destination airport.
     targetUnit?: Unit;
   };
 
-  [UnitType.Satellite]: {
-    // Top of the launch climb; cleared once the satellite reaches orbit.
-    targetTile?: number;
-  };
-
   [UnitType.MilitaryBase]: Record<string, never>;
+
+  [UnitType.PulseShield]: Record<string, never>;
 
   [UnitType.Fighter]: {
     // Home: the military base or aircraft carrier it patrols and repairs at.
@@ -362,6 +358,20 @@ export interface DisconnectSnapshot {
   wasAlive: boolean;
 }
 
+/** Frente Orbital: what each nation did, shown on the end-of-game screen. */
+export interface FrenteStats {
+  /** Enemy units and structures this nation destroyed. */
+  destroyed: number;
+  /** Own units and structures destroyed by anyone. */
+  lost: number;
+  /** Most tiles ever owned at once. */
+  maxTiles: number;
+  /** Atom bombs, hydrogen bombs and MIRVs launched. */
+  bombs: number;
+  /** Railgun slugs fired. */
+  railgunShots: number;
+}
+
 export interface Player extends PlayerLike {
   // Basic Info
   smallID(): number;
@@ -532,6 +542,9 @@ export interface Player extends PlayerLike {
   /** Frente Orbital: trade only with allies and teammates. */
   alliesOnlyTrade(): boolean;
   setAlliesOnlyTrade(enabled: boolean): void;
+  /** Frente Orbital end-of-game counters. */
+  frenteStats(): FrenteStats;
+  addFrenteStat(key: keyof FrenteStats, amount?: number): void;
   recordEmbargoAll(): void;
 
   // Embargo
@@ -742,6 +755,9 @@ export interface Game extends GameLike {
   stats(): Stats;
 
   addUpdate(update: GameUpdate): void;
+  /** Frente Orbital: storms and crises, or null when events are off. */
+  frenteWeather(): FrenteWeather | null;
+  setFrenteWeather(weather: FrenteWeather): void;
   railNetwork(): RailNetwork;
   /**
    * Bumped whenever a City, Port or Factory is added or removed (the

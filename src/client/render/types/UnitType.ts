@@ -22,7 +22,6 @@ export const UT_SHELL = "Shell" as const;
 export const UT_MIRV_WARHEAD = "MIRV Warhead" as const;
 export const UT_TRAIN = "Train" as const;
 export const UT_CARGO_PLANE = "Cargo Plane" as const;
-export const UT_SATELLITE = "Satellite" as const;
 export const UT_FIGHTER = "Fighter" as const;
 export const UT_AIRCRAFT_CARRIER = "Aircraft Carrier" as const;
 export const UT_RAILGUN_SHOT = "Railgun Shot" as const;
@@ -36,9 +35,9 @@ export const UT_DEFENSE_POST = "Defense Post" as const;
 export const UT_SAM_LAUNCHER = "SAM Launcher" as const;
 export const UT_MISSILE_SILO = "Missile Silo" as const;
 export const UT_AIRPORT = "Airport" as const;
-export const UT_SPACE_PORT = "Space Port" as const;
 export const UT_MILITARY_BASE = "Military Base" as const;
 export const UT_RAILGUN = "Railgun" as const;
+export const UT_PULSE_SHIELD = "Pulse Shield" as const;
 
 // ---------------------------------------------------------------------------
 // Derived sets
@@ -52,9 +51,9 @@ export const STRUCTURE_TYPES: ReadonlySet<string> = new Set([
   UT_SAM_LAUNCHER,
   UT_MISSILE_SILO,
   UT_AIRPORT,
-  UT_SPACE_PORT,
   UT_MILITARY_BASE,
   UT_RAILGUN,
+  UT_PULSE_SHIELD,
 ]);
 
 export const NUKE_TYPES: ReadonlySet<string> = new Set([
@@ -117,13 +116,12 @@ export const ALL_UNIT_TYPES = [
   UT_MISSILE_SILO,
   UT_TRAIN,
   UT_AIRPORT,
-  UT_SPACE_PORT,
   UT_CARGO_PLANE,
-  UT_SATELLITE,
   UT_FIGHTER,
   UT_MILITARY_BASE,
   UT_AIRCRAFT_CARRIER,
   UT_RAILGUN,
   UT_RAILGUN_SHOT,
   UT_EM_FIELD,
+  UT_PULSE_SHIELD,
 ] as const;

@@ -397,21 +397,25 @@ export class EngineConfig extends Config {
           UnitType.Factory,
           UnitType.Port,
         );
-      // Frente Orbital
+      // Frente Orbital. Prices follow what each thing does:
+      // - airport: earns gold like a port, a little dearer (planes are faster);
       case UnitType.Airport:
         return this.costWrapper(
-          (numUnits: number) => Math.min(2_000_000, (numUnits + 1) * 750_000),
+          (numUnits: number) => Math.min(1_500_000, (numUnits + 1) * 500_000),
           UnitType.Airport,
         );
-      case UnitType.SpacePort:
-        return this.costWrapper(
-          (numUnits: number) => Math.min(9_000_000, (numUnits + 1) * 3_000_000),
-          UnitType.SpacePort,
-        );
+      // - military base: only a home for fighters, priced like a SAM;
       case UnitType.MilitaryBase:
         return this.costWrapper(
-          (numUnits: number) => Math.min(3_000_000, (numUnits + 1) * 1_000_000),
+          (numUnits: number) => Math.min(2_400_000, (numUnits + 1) * 800_000),
           UnitType.MilitaryBase,
+        );
+      // - pulse shield: only stops railgun slugs (70 % of the time), so it
+      //   costs a fraction of the gun it counters.
+      case UnitType.PulseShield:
+        return this.costWrapper(
+          (numUnits: number) => Math.min(6_000_000, (numUnits + 1) * 2_000_000),
+          UnitType.PulseShield,
         );
       case UnitType.Fighter:
         return this.costWrapper(
@@ -423,20 +427,16 @@ export class EngineConfig extends Config {
           (numUnits: number) => (numUnits + 1) * 2_500_000,
           UnitType.AircraftCarrier,
         );
-      // The most expensive thing in the game (a MIRV starts at 25M).
+      // - railgun: fires a 75 % hydrogen bomb nobody can intercept, but only
+      //   every 20 min and pulse shields can turn it away (a MIRV is 25M);
       case UnitType.Railgun:
-        return this.costWrapper(() => 40_000_000, UnitType.Railgun);
-      // Electromagnetic ammunition: one slug per purchase.
+        return this.costWrapper(() => 20_000_000, UnitType.Railgun);
+      // - EM ammunition: one slug per purchase, a little under an H-bomb.
       case UnitType.RailgunShot:
-        return this.costWrapper(() => 6_000_000, UnitType.RailgunShot);
+        return this.costWrapper(() => 4_000_000, UnitType.RailgunShot);
       case UnitType.CargoPlane:
       case UnitType.EMField:
         return () => 0n;
-      case UnitType.Satellite:
-        return this.costWrapper(
-          (numUnits: number) => Math.min(6_000_000, (numUnits + 1) * 2_000_000),
-          UnitType.Satellite,
-        );
       case UnitType.TransportShip:
       case UnitType.Shell:
       case UnitType.SAMMissile:

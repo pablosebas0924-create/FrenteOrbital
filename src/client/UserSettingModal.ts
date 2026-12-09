@@ -1545,32 +1545,22 @@ export class UserSettingModal extends BaseModal {
       ></setting-keybind>
 
       <setting-keybind
-        action="buildSpacePort"
-        label=${translateText("user_setting.build_space_port")}
-        description=${translateText("user_setting.build_hotkey_desc")}
-        defaultKey=${this.defaultKeybinds.buildSpacePort}
-        .value=${this.getKeyValue("buildSpacePort")}
-        .display=${this.getKeyChar("buildSpacePort")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
-
-      <setting-keybind
-        action="buildSatellite"
-        label=${translateText("user_setting.build_satellite")}
-        description=${translateText("user_setting.build_hotkey_desc")}
-        defaultKey=${this.defaultKeybinds.buildSatellite}
-        .value=${this.getKeyValue("buildSatellite")}
-        .display=${this.getKeyChar("buildSatellite")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
-
-      <setting-keybind
         action="buildMilitaryBase"
         label=${translateText("user_setting.build_military_base")}
         description=${translateText("user_setting.build_hotkey_desc")}
         defaultKey=${this.defaultKeybinds.buildMilitaryBase}
         .value=${this.getKeyValue("buildMilitaryBase")}
         .display=${this.getKeyChar("buildMilitaryBase")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
+
+      <setting-keybind
+        action="buildPulseShield"
+        label=${translateText("user_setting.build_pulse_shield")}
+        description=${translateText("user_setting.build_hotkey_desc")}
+        defaultKey=${this.defaultKeybinds.buildPulseShield}
+        .value=${this.getKeyValue("buildPulseShield")}
+        .display=${this.getKeyChar("buildPulseShield")}
         @change=${this.handleKeybindChange}
       ></setting-keybind>
 

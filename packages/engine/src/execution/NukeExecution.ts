@@ -35,6 +35,7 @@ import type {
   SnapshotReader,
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
+import { frenteEvent } from "./StrikeUtil";
 
 const SPRITE_RADIUS = 16;
 
@@ -276,6 +277,21 @@ export class NukeExecution implements Execution {
       if (!this.freeLaunch) {
         this.mg.stats().bombLaunch(this.player, this.target(), this.nukeType);
       }
+      if (
+        this.nukeType === UnitType.AtomBomb ||
+        this.nukeType === UnitType.HydrogenBomb
+      ) {
+        this.player.addFrenteStat("bombs");
+        const target = this.target();
+        frenteEvent(
+          this.mg,
+          "nuke_launch",
+          this.player,
+          target.isPlayer() ? target : null,
+          this.dst,
+          this.nukeType,
+        );
+      }
 
       // after sending a nuke set the missilesilo on cooldown
       if (silo) {
@@ -487,7 +503,6 @@ export class NukeExecution implements Execution {
         type === UnitType.MIRVWarhead ||
         type === UnitType.MIRV ||
         type === UnitType.SAMMissile ||
-        type === UnitType.Satellite ||
         type === UnitType.RailgunShot ||
         type === UnitType.EMField
       ) {

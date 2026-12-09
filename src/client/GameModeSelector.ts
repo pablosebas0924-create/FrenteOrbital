@@ -26,6 +26,7 @@ import {
   type DesktopSessionState,
   type DesktopUpdateState,
 } from "./DesktopShell";
+import { withFrenteNation } from "./frente/FrenteNationStore";
 import { gamePortal } from "./GamePortal";
 import type { HostLobbyModal } from "./HostLobbyModal";
 import { showInGameAlert } from "./InGameModal";
@@ -768,16 +769,6 @@ export class GameModeSelector extends LitElement {
                   "frente.new_cargo_planes_desc",
                 ],
                 [
-                  "space-port",
-                  "frente.new_space_port",
-                  "frente.new_space_port_desc",
-                ],
-                [
-                  "satellite",
-                  "frente.new_satellite",
-                  "frente.new_satellite_desc",
-                ],
-                [
                   "military-base",
                   "frente.new_military_base",
                   "frente.new_military_base_desc",
@@ -794,6 +785,15 @@ export class GameModeSelector extends LitElement {
                   "frente.new_em_zone",
                   "frente.new_em_zone_desc",
                 ],
+                [
+                  "pulse-shield",
+                  "frente.new_pulse_shield",
+                  "frente.new_pulse_shield_desc",
+                ],
+                ["nation", "frente.new_nation", "frente.new_nation_desc"],
+                ["chat", "frente.new_feed", "frente.new_feed_desc"],
+                ["hourglass", "frente.new_events", "frente.new_events_desc"],
+                ["max", "frente.new_levels", "frente.new_levels_desc"],
               ] as const
             ).map(
               ([icon, key, descKey]) =>
@@ -977,14 +977,18 @@ export class GameModeSelector extends LitElement {
     window.showPage?.("page-detailed-view");
   };
 
+  // Frente Orbital: every game starts by creating (or confirming) the
+  // nation (withFrenteNation).
   private openSinglePlayerModal = () => {
     if (this.inLobby) return;
-    if (!this.validateUsername()) return;
-    whenModalLoaded("single-player-modal", () => {
-      if (this.inLobby) return;
-      (
-        document.querySelector("single-player-modal") as SinglePlayerModal
-      )?.open();
+    withFrenteNation(() => {
+      if (!this.validateUsername()) return;
+      whenModalLoaded("single-player-modal", () => {
+        if (this.inLobby) return;
+        (
+          document.querySelector("single-player-modal") as SinglePlayerModal
+        )?.open();
+      });
     });
   };
 
@@ -998,20 +1002,24 @@ export class GameModeSelector extends LitElement {
   private openHostLobby = () => {
     if (this.inLobby) return;
     if (this.blockedFromApiAction()) return;
-    if (!this.validateUsername()) return;
-    whenModalLoaded("host-lobby-modal", () => {
-      if (this.inLobby) return;
-      (document.querySelector("host-lobby-modal") as HostLobbyModal)?.open();
+    withFrenteNation(() => {
+      if (!this.validateUsername()) return;
+      whenModalLoaded("host-lobby-modal", () => {
+        if (this.inLobby) return;
+        (document.querySelector("host-lobby-modal") as HostLobbyModal)?.open();
+      });
     });
   };
 
   private openJoinLobby = () => {
     if (this.inLobby) return;
     if (this.blockedFromApiAction()) return;
-    if (!this.validateUsername()) return;
-    whenModalLoaded("join-lobby-modal", () => {
-      if (this.inLobby) return;
-      (document.querySelector("join-lobby-modal") as JoinLobbyModal)?.open();
+    withFrenteNation(() => {
+      if (!this.validateUsername()) return;
+      whenModalLoaded("join-lobby-modal", () => {
+        if (this.inLobby) return;
+        (document.querySelector("join-lobby-modal") as JoinLobbyModal)?.open();
+      });
     });
   };
 

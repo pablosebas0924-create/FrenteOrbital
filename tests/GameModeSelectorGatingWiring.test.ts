@@ -39,6 +39,15 @@ vi.mock("../src/client/LazyModals", async (importOriginal) => ({
 // Registers <game-mode-selector> as a side effect.
 import "../src/client/GameModeSelector";
 
+// Frente Orbital: the nation creator opens before every game; these tests
+// drive the menu as a player who has already confirmed theirs.
+vi.mock("../src/client/frente/FrenteNationStore", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../src/client/frente/FrenteNationStore")
+  >()),
+  withFrenteNation: (go: () => void) => go(),
+}));
+
 function publicLobby(gameID: string): PublicGameInfo {
   return {
     gameID,

@@ -3,17 +3,28 @@ import {
   PlayerType,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import {
+  FrenteEventUpdate,
+  GameUpdate,
+  GameUpdateType,
+} from "@openfront/engine-api/game/GameUpdates";
 import { AlliesOnlyTradeExecution } from "@openfront/engine/execution/AlliesOnlyTradeExecution";
 import { AttackExecution } from "@openfront/engine/execution/AttackExecution";
-import { SatelliteExecution } from "@openfront/engine/execution/SatelliteExecution";
-import { alliedTradeGold } from "@openfront/engine/execution/StrikeUtil";
+import { PlayerExecution } from "@openfront/engine/execution/PlayerExecution";
+import { RandomEventsExecution } from "@openfront/engine/execution/RandomEventsExecution";
+import {
+  alliedTradeGold,
+  emFieldRadius,
+  flyToward,
+} from "@openfront/engine/execution/StrikeUtil";
+import { UpgradeStructureExecution } from "@openfront/engine/execution/UpgradeStructureExecution";
 import { WarshipExecution } from "@openfront/engine/execution/WarshipExecution";
 import { Game, Player } from "@openfront/engine/game/Game";
 import { setup } from "./util/Setup";
 import { constructionExecution, executeTicks } from "./util/utils";
 
 // Frente Orbital: aviones comerciales, base militar, cazas, portaaviones,
-// satélites y cañón de rieles.
+// cañón de rieles, escudo de pulso, niveles y eventos aleatorios.
 
 let game: Game;
 let attacker: Player;
@@ -91,34 +102,6 @@ describe("Frente Orbital — air and space", () => {
     expect(fighter.isActive()).toBe(false);
   });
 
-  test("satellites need a space port, orbit, pay gold and are capped", () => {
-    game.addExecution(new SatelliteExecution(attacker, game.ref(5, 5)));
-    executeTicks(game, 2);
-    expect(attacker.units(UnitType.Satellite)).toHaveLength(0);
-
-    constructionExecution(game, attacker, 8, 8, UnitType.SpacePort);
-    const max = game.config().maxSatellitesPerPlayer();
-    for (let i = 0; i < max + 1; i++) {
-      game.addExecution(new SatelliteExecution(attacker, game.ref(5, 5)));
-      executeTicks(game, 2);
-    }
-    expect(attacker.units(UnitType.Satellite)).toHaveLength(max);
-
-    // First the rocket climbs from the pad...
-    const sat = attacker.units(UnitType.Satellite)[0];
-    expect(sat.targetTile()).toBeDefined();
-    const pad = sat.tile();
-    executeTicks(game, 40);
-    // ...then it is in orbit, moving along its ground track and paying gold.
-    expect(sat.targetTile()).toBeUndefined();
-    expect(sat.tile()).not.toBe(pad);
-    const start = sat.tile();
-    const goldBefore = attacker.gold();
-    executeTicks(game, 20);
-    expect(sat.tile()).not.toBe(start);
-    expect(attacker.gold()).toBeGreaterThan(goldBefore);
-  });
-
   test("the railgun: one per player, fires with EM ammo, then reloads", () => {
     constructionExecution(game, attacker, 10, 10, UnitType.RailgunShot);
     expect(game.units(UnitType.RailgunShot)).toHaveLength(0);
@@ -163,7 +146,7 @@ describe("Frente Orbital — air and space", () => {
     expect(gun.isInCooldown()).toBe(false);
   });
 
-  test("the EM zone locks the land, shrinks for 10 minutes and is gone", () => {
+  test("the EM zone locks the land, shrinks for 5 minutes and is gone", () => {
     constructionExecution(game, attacker, 10, 10, UnitType.Railgun);
     // Hit the corner of the defender's land so part of it survives.
     constructionExecution(game, attacker, 120, 120, UnitType.RailgunShot);
@@ -181,8 +164,15 @@ describe("Frente Orbital — air and space", () => {
 
     defender.addTroops(500_000);
     game.addExecution(new AttackExecution(200_000, defender, null));
-    executeTicks(game, 200);
-    expect(edge.every((t) => !game.hasOwner(t))).toBe(true);
+    executeTicks(game, 30);
+    // Everything still inside the (slowly shrinking) zone stays locked.
+    const f0 = game.units(UnitType.EMField)[0];
+    const r0 = emFieldRadius(game, f0);
+    const inside = edge.filter(
+      (t) => game.euclideanDistSquared(t, f0.tile()) < r0 * r0,
+    );
+    expect(inside.length).toBeGreaterThan(edge.length / 2);
+    expect(inside.every((t) => !game.hasOwner(t))).toBe(true);
 
     // Halfway through it has shrunk and the outer ring is clean again.
     const field = game.units(UnitType.EMField)[0];
@@ -305,5 +295,128 @@ describe("Frente Orbital — aircraft carriers", () => {
     executeTicks(game, 60);
     expect(carrier.tile()).toBe(game.ref(13, 2));
     expect(gun.tile()).toBe(carrier.tile());
+  });
+
+  test("a carrier-mounted railgun survives on the water and fires", () => {
+    game.addExecution(new PlayerExecution(p1));
+    game.addExecution(new PlayerExecution(p2));
+    constructionExecution(game, p1, coastX, 3, UnitType.Port);
+    constructionExecution(game, p1, 13, 2, UnitType.AircraftCarrier);
+    executeTicks(game, 30);
+    const carrier = p1.units(UnitType.AircraftCarrier)[0];
+    constructionExecution(game, p1, 13, 2, UnitType.Railgun);
+    executeTicks(game, 20);
+    const gun = p1.units(UnitType.Railgun)[0];
+    expect(gun?.isActive()).toBe(true);
+    expect(gun.tile()).toBe(carrier.tile());
+
+    constructionExecution(game, p1, 3, 12, UnitType.RailgunShot);
+    // The blast covers this tiny map, so watch for the EM zone as it lands.
+    let emZone = false;
+    for (let i = 0; i < game.config().railgunChargeTicks() + 40; i++) {
+      executeTicks(game, 1);
+      emZone ||= game.units(UnitType.EMField).length > 0;
+    }
+    expect(gun.isInCooldown()).toBe(true);
+    expect(emZone).toBe(true);
+  });
+});
+
+describe("Frente Orbital — pulse shield, levels and random events", () => {
+  beforeEach(landGame);
+
+  test("a pulse shield mounts on a SAM and deflects, stops or fails slugs", () => {
+    constructionExecution(game, defender, 170, 170, UnitType.SAMLauncher);
+    constructionExecution(game, defender, 171, 171, UnitType.PulseShield);
+    const sam = defender.units(UnitType.SAMLauncher)[0];
+    const shield = defender.units(UnitType.PulseShield)[0];
+    expect(shield.tile()).toBe(sam.tile());
+
+    const kinds: string[] = [];
+    const add = game.addUpdate.bind(game);
+    game.addUpdate = (u: GameUpdate) => {
+      if (u.type === GameUpdateType.FrenteEvent) {
+        kinds.push((u as FrenteEventUpdate).kind);
+      }
+      add(u);
+    };
+    constructionExecution(game, attacker, 10, 10, UnitType.Railgun);
+    const gun = attacker.units(UnitType.Railgun)[0];
+    for (let i = 0; i < 20; i++) {
+      defender.conquer(game.ref(172, 172));
+      if (defender.units(UnitType.PulseShield).length === 0) {
+        constructionExecution(game, defender, 172, 172, UnitType.PulseShield);
+      }
+      if (gun.isInCooldown()) gun.reloadMissile();
+      constructionExecution(game, attacker, 172, 172, UnitType.RailgunShot);
+      executeTicks(game, game.config().railgunChargeTicks() + 30);
+    }
+    expect(kinds).toContain("shield_deflect");
+    expect(kinds).toContain("shield_stop");
+    expect(kinds).toContain("shield_fail");
+    expect(kinds).toContain("railgun_fire");
+  });
+
+  test("structures stop at level 15", () => {
+    constructionExecution(game, attacker, 20, 20, UnitType.City);
+    const city = attacker.units(UnitType.City)[0];
+    game.addExecution(new UpgradeStructureExecution(attacker, city.id(), 30));
+    executeTicks(game, 2);
+    expect(city.level()).toBe(game.config().maxStructureLevel());
+    expect(attacker.canUpgradeUnit(city)).toBe(false);
+  });
+
+  test("random events bring storms that slow planes and crises that cut income", () => {
+    game.addExecution(new RandomEventsExecution());
+    game.addExecution(new PlayerExecution(attacker));
+    game.addExecution(new PlayerExecution(defender));
+    executeTicks(game, 2);
+    const weather = game.frenteWeather()!;
+    expect(weather).not.toBeNull();
+
+    // A storm halves a plane's speed.
+    const plane = {
+      t: game.ref(50, 50),
+      tile() {
+        return this.t;
+      },
+      move(t: number) {
+        this.t = t;
+      },
+    };
+    weather.storms.push({
+      id: 99,
+      x: 50,
+      y: 50,
+      radius: 20,
+      dx: 0,
+      dy: 0,
+      endTick: game.ticks() + 1000,
+    });
+    flyToward(game, plane, game.ref(150, 50), 10);
+    expect(game.x(plane.tile())).toBe(55);
+    weather.storms = [];
+
+    // A crisis halves the worker income.
+    const gain = (p: typeof attacker) => {
+      const before = p.gold();
+      executeTicks(game, 10);
+      return Number(p.gold() - before);
+    };
+    const normal = gain(attacker);
+    weather.crises.push({
+      player: attacker.smallID(),
+      endTick: game.ticks() + 1000,
+    });
+    const inCrisis = gain(attacker);
+    expect(inCrisis).toBeLessThan(normal * 0.6);
+    weather.crises = [];
+
+    // Left alone, events keep happening.
+    executeTicks(
+      game,
+      Math.ceil(game.config().randomEvents().everyTicks * 1.4),
+    );
+    expect(weather.storms.length + weather.crises.length).toBeGreaterThan(0);
   });
 });

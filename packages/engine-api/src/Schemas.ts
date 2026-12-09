@@ -231,6 +231,17 @@ export const DoomsdayClockConfigSchema = z.object({
 // OVERTIME_DEFAULTS in Config.ts), so the leading side eventually crosses the
 // shrinking bar and a stalled game is guaranteed to end. Only `enabled` and
 // `startMinutes` are wire-configurable.
+// Frente Orbital random events: storms that slow ships and planes, and
+// economic crises that cut some nations' income for a while.
+export const RandomEventsConfigSchema = z.object({
+  enabled: z.boolean().optional(),
+  // Average minutes between two events.
+  everyMinutes: zb.uint({ min: 1, max: 60 }).optional(),
+  stormMinutes: zb.uint({ min: 1, max: 30 }).optional(),
+  crisisMinutes: zb.uint({ min: 1, max: 30 }).optional(),
+});
+export type RandomEventsConfig = z.infer<typeof RandomEventsConfigSchema>;
+
 export const OvertimeConfigSchema = z.object({
   enabled: z.boolean().optional(),
   startMinutes: zb.uint({ min: 1, max: 120 }).optional(),
@@ -374,6 +385,8 @@ export const GameConfigSchema = z.compile(
     // Set only with gameMap Custom on a published map: the version the game
     // was played on, so a record names the exact bundle its terrain came from.
     customMap: ScenarioVersionSchema.optional(),
+    // Frente Orbital (appended: zbin encodes fields in declaration order).
+    randomEvents: RandomEventsConfigSchema.optional(),
   }),
 );
 

@@ -165,12 +165,14 @@ export class NationStructurePlacement {
         return this.portValue();
       case UnitType.SAMLauncher:
         return this.samLauncherValue(coverLand);
-      // Frente Orbital: airports and bases sit among the cities; the space
-      // port and the railgun deep inside, like a silo.
+      // Frente Orbital: airports and bases sit among the cities, the railgun
+      // deep inside like a silo, and pulse shields where a SAM would go:
+      // over the most valuable structures (next to a SAM they mount on it).
       case UnitType.Airport:
       case UnitType.MilitaryBase:
         return this.factoryValue();
-      case UnitType.SpacePort:
+      case UnitType.PulseShield:
+        return this.samLauncherValue(coverLand);
       case UnitType.Railgun:
         return this.missileSiloValue();
       default:

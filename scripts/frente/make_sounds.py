@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Synthesise the Frente Orbital sound effects into resources/sounds/effects:
-nuclear alarm siren, railgun charge / shot / impact and the MIRV warhead
-explosion. Needs numpy and ffmpeg.
+one civil-defence siren per weapon (atom, hydrogen, MIRV, railgun), railgun
+charge / shot / impact, the MIRV warhead explosion, the pulse shield and
+storm thunder. All original. Needs numpy and ffmpeg.
 
 Usage: python3 scripts/frente/make_sounds.py
 """
@@ -63,31 +64,97 @@ def boom(seconds, f0, decay, rumble_decay, crack_decay, rumble_taps):
     return (0.8 * crack + 1.4 * thump + rumble) * env
 
 
-# --- Nuclear alarm: air-raid siren, two rise/fall cycles ---
-t = times(4.2)
-ph = (t % 2.1) / 2.1
-f = 320 + 600 * np.where(ph < 0.55, (ph / 0.55) ** 0.7, (1 - (ph - 0.55) / 0.45) ** 1.3)
-phase = 2 * np.pi * np.cumsum(f) / SR
-s = (np.sin(phase) + 0.45 * np.sin(3 * phase) + 0.25 * np.sin(5 * phase)
-     + 0.12 * np.sin(7 * phase)) + 0.5 * np.sin(phase * 1.006 + 0.3)
-env = np.minimum(1, t / 0.25) * np.minimum(1, (4.2 - t) / 0.5)
-save("nuclear-alarm", room(s) * env)
+def siren(t, f, rotors=((1.0, 0.0), (1.006, 0.3)), harmonics=(1, 0.45, 0.25, 0.12)):
+    """A mechanical siren: a rotor chopping air gives odd harmonics; two
+    slightly detuned rotors beat against each other."""
+    out = np.zeros_like(t)
+    for ratio, off in rotors:
+        phase = 2 * np.pi * np.cumsum(f * ratio) / SR + off
+        for k, g in enumerate(harmonics):
+            out += g * np.sin((2 * k + 1) * phase)
+    return out
 
-# --- Railgun charge: 10 s capacitor whine rising in pitch, with crackles ---
+
+def fade(t, total, attack=0.2, release=0.5):
+    return np.minimum(1, t / attack) * np.minimum(1, (total - t) / release)
+
+
+# Civil-defence sirens, one per weapon so players hear what is coming.
+# All original syntheses, inspired by how real warning sirens sound.
+
+# --- Atom bomb: one short wail, moderate pitch (the mildest) ---
+T = 3.2
+t = times(T)
+ph = t / T
+f = 300 + 420 * np.where(ph < 0.5, (ph / 0.5) ** 0.7, (1 - (ph - 0.5) / 0.5) ** 1.4)
+save("siren-atom", room(siren(t, f, harmonics=(1, 0.3, 0.12))) * fade(t, T), 0.6)
+
+# --- Hydrogen bomb: long, deep, slow wail with a heavy rotor beat ---
+T = 6.5
+t = times(T)
+ph = (t % 3.25) / 3.25
+f = 170 + 300 * np.where(ph < 0.6, (ph / 0.6) ** 0.6, (1 - (ph - 0.6) / 0.4) ** 1.2)
+s = siren(t, f, rotors=((1.0, 0.0), (1.012, 0.7), (0.5, 0.2)))
+rumble = lowpass(rng.standard_normal(len(t)), 300) * 3
+save("siren-hydrogen", room(s + rumble) * fade(t, T, 0.4, 0.8), 0.8)
+
+# --- MIRV: the most urgent — fast high "whoops", harsh and doubled ---
+T = 5.0
+t = times(T)
+ph = (t % 0.42) / 0.42
+f = 520 + 900 * ph ** 0.8
+s = siren(t, f, rotors=((1.0, 0.0), (1.5, 0.4)), harmonics=(1, 0.6, 0.4, 0.3))
+s *= 0.6 + 0.4 * (np.sin(2 * np.pi * 9 * t) > 0)
+save("siren-mirv", room(s) * fade(t, T, 0.05, 0.4), 0.95)
+
+# --- Railgun: electronic alert — two-tone pulses over a rising sweep ---
+T = 3.6
+t = times(T)
+two_tone = np.where((t * 4) % 2 < 1, 880, 660)
+beeps = np.sign(np.sin(2 * np.pi * np.cumsum(two_tone) / SR)) * 0.5
+beeps *= (t * 8) % 2 < 1.5
+sweep = tone(200 + 1800 * (t / T) ** 2) * 0.5
+save("siren-railgun", room(beeps + sweep) * fade(t, T, 0.05, 0.3), 0.75)
+
+# --- Railgun charge (10 s), in the style of the big naval railgun in the
+# films: a turbine spinning up, a throbbing electric "wub" that speeds up,
+# a capacitor whine climbing into a scream, crackles, and a lock-on
+# chirp at the very end before the shot.
 T = 10.0
 t = times(T)
 p = t / T
-f = 120 + 2600 * p ** 2.2
-whine = tone(f) + 0.35 * tone(f * 1.5) + 0.2 * tone(f * 2.01)
-hum = tone(np.full_like(t, 50)) * 0.6 + tone(np.full_like(t, 100)) * 0.3
-pulse = 0.6 + 0.4 * np.sign(np.sin(2 * np.pi * np.cumsum(2 + 14 * p) / SR))
+spin = 60 + 1400 * p ** 1.8
+turbine = (tone(spin) + 0.5 * tone(spin * 2.02) + 0.3 * tone(spin * 3.01)) * 0.35
+wub_rate = 1.5 + 26 * p ** 2
+wub = 0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(wub_rate) / SR)
+cap = tone(2200 + 4200 * p ** 2.5) * (p ** 2.2) * 0.45
+sub = tone(38 + 40 * p) * (0.4 + 0.6 * p)
 noise = rng.standard_normal(len(t))
-sparks = (rng.random(len(t)) < (0.0004 + 0.004 * p ** 2)).astype(float)
-crackle = np.convolve(sparks, np.exp(-np.arange(300) / 40), "same") * noise
-s = (whine * (0.15 + 0.85 * p ** 1.5) * pulse + hum * (0.5 + 0.5 * p)
-     + crackle * (0.3 + 1.2 * p))
-env = np.minimum(1, t / 0.4) * np.minimum(1, (T - t) / 0.05)
-save("railgun-charge", s * env, 0.7)
+sparks = (rng.random(len(t)) < (0.0003 + 0.006 * p ** 2.5)).astype(float)
+crackle = np.convolve(sparks, np.exp(-np.arange(260) / 30), "same") * noise
+lock = np.zeros_like(t)
+for start in (9.15, 9.35, 9.55):
+    m = (t >= start) & (t < start + 0.09)
+    lock[m] = np.sign(np.sin(2 * np.pi * 1760 * t[m])) * 0.5
+s = (turbine * wub + cap + sub * 0.8 + crackle * (0.25 + 1.3 * p)) * (0.2 + 0.8 * p ** 1.2)
+s += lock
+save("railgun-charge", room(s) * fade(t, T, 0.5, 0.04), 0.75)
+
+# --- Pulse shield: energy "whoomp" with a shimmering ring ---
+T = 1.8
+t = times(T)
+whoomp = tone(700 * np.exp(-t / 0.18) + 90) * np.exp(-t / 0.5)
+shimmer = tone(1400 + 300 * np.sin(2 * np.pi * 11 * t)) * np.exp(-t / 0.7) * 0.35
+ring = tone(np.full_like(t, 523.25)) * np.exp(-t / 0.9) * 0.25
+save("pulse-shield", room(whoomp + shimmer + ring) * fade(t, T, 0.01, 0.3), 0.8)
+
+# --- Storm: rolling thunder ---
+T = 4.0
+t = times(T)
+noise = rng.standard_normal(len(t))
+rolls = sum(np.exp(-np.maximum(0, t - d) / 0.6) * (t >= d) for d in (0.0, 0.7, 1.6))
+thunder = lowpass(noise, 140) * rolls * 6 + noise * np.exp(-t / 0.05) * 0.6
+save("storm-thunder", room(thunder) * fade(t, T, 0.01, 0.8), 0.8)
 
 # --- Railgun shot: hard electric crack + zap + boom (no charge) ---
 t = times(1.6)
@@ -110,7 +177,18 @@ save("railgun-impact", room(b + buzz))
 # --- MIRV warhead: short, sharp blast (many of these land in a row) ---
 save("mirv-hit", room(boom(1.4, 110, 0.25, 0.35, 0.03, 40)))
 
-for name in ["nuclear-alarm", "railgun-charge", "railgun-shot", "railgun-impact", "mirv-hit"]:
+for name in [
+    "siren-atom",
+    "siren-hydrogen",
+    "siren-mirv",
+    "siren-railgun",
+    "railgun-charge",
+    "railgun-shot",
+    "railgun-impact",
+    "mirv-hit",
+    "pulse-shield",
+    "storm-thunder",
+]:
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-i", str(TMP / f"{name}.wav"),
          "-codec:a", "libmp3lame", "-b:a", "128k", str(OUT / f"{name}.mp3")],

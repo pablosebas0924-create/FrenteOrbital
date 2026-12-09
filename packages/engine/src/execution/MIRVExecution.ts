@@ -37,6 +37,7 @@ import type {
 } from "../snapshot/SnapshotContext";
 import { DistanceBasedBezierCurve } from "../utilities/Line";
 import { NukeExecution } from "./NukeExecution";
+import { frenteEvent } from "./StrikeUtil";
 
 // Nothing changes these after construction, so a snapshot must hold them as
 // they are: they size the overlap grid restore builds.
@@ -127,6 +128,15 @@ export class MirvExecution implements Execution {
       });
       this.mg.recordMirvLaunch();
       this.mg.stats().bombLaunch(this.player, this.targetPlayer, UnitType.MIRV);
+      this.player.addFrenteStat("bombs");
+      frenteEvent(
+        this.mg,
+        "nuke_launch",
+        this.player,
+        this.targetPlayer.isPlayer() ? this.targetPlayer : null,
+        this.dst,
+        UnitType.MIRV,
+      );
 
       // Betrayal on launch — only once the missile has actually spawned, so
       // a fizzled launch pays no diplomatic cost.

@@ -41,12 +41,17 @@ void main() {
   vGlow = isHBomb;
   float scale = mix(1.0, uHBombGlowScale, isHBomb);
 
+  // Frente Orbital: the aircraft carrier is drawn much bigger than the other
+  // ships (its sprite fills the enlarged quad; no glow margin).
+  float isCarrier = step(abs(atlasCol - float(CARRIER_COL)), 0.5);
+  float sizeMul = mix(1.0, 1.9, isCarrier);
+
   // UNIT_SIZE is in world-space tiles — no zoom division needed.
   // Units scale with the map like territory tiles do.
-  float halfSize = uUnitSize * 0.5 * scale;
+  float halfSize = uUnitSize * 0.5 * scale * sizeMul;
 
   vec2 center = vec2(worldX + 0.5, worldY + 0.5);
-  // Directional sprites (ships, bombers, satellites) point +x in the atlas and
+  // Directional sprites (ships and planes) point +x in the atlas and
   // are rotated to their heading; everything else has heading 0.
   float ang = aInstFlags.w * (6.28318530718 / 256.0);
   float ca = cos(ang);

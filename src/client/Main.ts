@@ -232,6 +232,8 @@ import "./styles/core/typography.css";
 import "./styles/core/variables.css";
 import "./styles/layout/container.css";
 import "./styles/layout/header.css";
+import { allowPageAssetUrls } from "@openfront/shared/AssetPaths";
+import { ensureFrenteNation } from "./frente/FrenteNationStore";
 
 type RampUserProfile = { format: "UUP1"; heid: { sha256: string } };
 
@@ -446,7 +448,12 @@ class Client {
 
   private turnstileTokenPromise: Promise<TurnstileToken> | null = null;
 
+  /** Frente Orbital: the last lobby joined, to retry after a nation clash. */
+  private lastFrenteJoin: JoinLobbyEvent | null = null;
+
   async initialize(): Promise<void> {
+    // Frente Orbital: nation flags are data: URLs.
+    allowPageAssetUrls();
     // FIRST, ahead of consumeCreatorCodePath() and of handleUrl() below --
     // ahead of every history write this client performs. A page served under
     // `/v/<commit>/` is pinned to that build, and three guards depend on
@@ -2053,6 +2060,17 @@ class Client {
       }
       return;
     }
+    // Frente Orbital: someone joining from a shared link creates their
+    // nation first (the menu buttons already asked).
+    if (
+      lobby.gameRecord === undefined &&
+      lobby.gameStartInfo === undefined &&
+      !(await ensureFrenteNation({ onlyIfMissing: true }))
+    ) {
+      this.gameModeSelector?.releaseRefusedJoin(lobby?.gameID);
+      return;
+    }
+    this.lastFrenteJoin = lobby;
     // Only once the join is actually going ahead: a refused dispatch that
     // bumped this would supersede a legitimate join still awaiting userAuth
     // and cosmetics, stopping it as stale and leaving the player nowhere.
@@ -2677,6 +2695,30 @@ class Client {
       // silent for the rest of the session.
       this.menuTornDown = false;
       document.dispatchEvent(new CustomEvent("menu-restored"));
+    }
+
+    // Frente Orbital: someone in the room already uses this name or flag.
+    // Back to the nation creator, then try the same room again.
+    const cause = event?.detail.cause;
+    if (cause === "nation-name-taken" || cause === "nation-flag-taken") {
+      const retry = this.lastFrenteJoin;
+      void ensureFrenteNation({
+        warning: translateText(
+          cause === "nation-name-taken"
+            ? "frente.nation_name_taken"
+            : "frente.nation_flag_taken",
+        ),
+      }).then((ok) => {
+        if (ok && retry !== null) {
+          document.dispatchEvent(
+            new CustomEvent("join-lobby", {
+              detail: retry,
+              bubbles: true,
+              composed: true,
+            }),
+          );
+        }
+      });
     }
 
     if (this.loadedJoinModal()?.isOpen()) {

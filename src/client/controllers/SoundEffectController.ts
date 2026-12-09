@@ -88,6 +88,12 @@ export class SoundEffectController implements Controller {
       this.emit("game-start");
     }
 
+    // Frente Orbital: pulse shields at work and storms rolling in.
+    for (const e of updates[GameUpdateType.FrenteEvent] ?? []) {
+      if (e.kind.startsWith("shield_")) this.emit("pulse-shield");
+      else if (e.kind === "storm_start") this.emit("storm-thunder");
+    }
+
     const myPlayer = this.game.myPlayer();
     if (myPlayer === null) return;
     for (const c of updates[GameUpdateType.ConquestEvent] ?? []) {
@@ -140,11 +146,14 @@ export class SoundEffectController implements Controller {
   }
 
   /**
-   * Frente Orbital: the air-raid siren whenever anyone launches a nuke or
-   * fires the railgun. Shares the inbound warning's throttle so a launch
-   * aimed at you doesn't stack both alarms.
+   * Frente Orbital: a civil-defence siren whenever anyone launches a nuke or
+   * fires the railgun — a different one per weapon (atom: short and mild;
+   * hydrogen: long and deep; MIRV: the most urgent; railgun: electronic).
+   * Shares the inbound warning's throttle so alarms don't stack.
    */
-  private nuclearAlarm(): void {
+  private nuclearAlarm(
+    siren: "siren-atom" | "siren-hydrogen" | "siren-mirv" | "siren-railgun",
+  ): void {
     const tick = this.game.ticks();
     if (
       tick - this.lastNukeWarningSoundTick <
@@ -153,7 +162,7 @@ export class SoundEffectController implements Controller {
       return;
     }
     this.lastNukeWarningSoundTick = tick;
-    this.emit("nuclear-alarm");
+    this.emit(siren);
   }
 
   /** Charge hum while on the gun, crack when it leaves, blast when it lands. */
@@ -187,22 +196,22 @@ export class SoundEffectController implements Controller {
     switch (unit.type()) {
       case UnitType.AtomBomb:
         this.emit("atom-launch");
-        this.nuclearAlarm();
+        this.nuclearAlarm("siren-atom");
         break;
       case UnitType.HydrogenBomb:
         this.emit("hydrogen-launch");
-        this.nuclearAlarm();
+        this.nuclearAlarm("siren-hydrogen");
         break;
       case UnitType.MIRV:
         this.emit("mirv-launch");
-        this.nuclearAlarm();
+        this.nuclearAlarm("siren-mirv");
         break;
       case UnitType.RailgunShot:
         // It charges on the gun for 10 s first; the shot cue plays when it
         // leaves (onRailgunShot).
         this.chargingShots.set(unit.id(), unit.tile());
         this.emit("railgun-charge");
-        this.nuclearAlarm();
+        this.nuclearAlarm("siren-railgun");
         break;
       case UnitType.Warship:
         if (unit.owner() === myPlayer) this.emit("build-warship");

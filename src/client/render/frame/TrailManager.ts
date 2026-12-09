@@ -20,7 +20,7 @@
  */
 
 import type { UnitState } from "../types";
-import { SMOOTHED_NUKE_TYPES, UT_SATELLITE } from "../types";
+import { SMOOTHED_NUKE_TYPES } from "../types";
 
 // Bit 12 of the trail texel flags a nuke trail (vs a boat trail); bits 0-11 are
 // the owner smallID. Must match the mask/shift in trail.frag.glsl (owner & 0xFFF,
@@ -100,9 +100,7 @@ export class TrailManager {
       const isNuke = SMOOTHED_NUKE_TYPES.has(unit.unitType);
       let trail = this.unitTrails.get(id);
       if (!trail) {
-        // Frente Orbital: a launch rocket's exhaust burns like a nuke trail.
-        const fiery = isNuke || unit.unitType === UT_SATELLITE;
-        const value = unit.ownerID | (fiery ? NUKE_TRAIL_BIT : 0);
+        const value = unit.ownerID | (isNuke ? NUKE_TRAIL_BIT : 0);
         trail = { value, tiles: new Set(), lastPosStamped: -1 };
         this.unitTrails.set(id, trail);
       }
@@ -126,8 +124,7 @@ export class TrailManager {
     tracked: ReadonlySet<number>,
   ): void {
     for (const [id, trail] of this.unitTrails) {
-      // Frente Orbital: also drop trails of units no longer tracked (a
-      // satellite stops leaving exhaust once it reaches orbit).
+      // Frente Orbital: also drop trails of units no longer tracked.
       if (units.has(id) && tracked.has(id)) continue;
       this.unitTrails.delete(id);
       // Release each tile: clear the texel only when the last claimant dies.

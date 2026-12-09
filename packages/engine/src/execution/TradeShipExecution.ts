@@ -34,6 +34,8 @@ export class TradeShipExecution implements Execution {
   private tilesTraveled = 0;
   private motionPlanId = 1;
   private motionPlanDst: TileRef | null = null;
+  /** Frente Orbital: sailing through a storm at half speed. */
+  private stormSlow = false;
 
   constructor(
     private origOwner: Player,
@@ -141,6 +143,14 @@ export class TradeShipExecution implements Execution {
       return;
     }
 
+    // Frente Orbital: a storm halves the speed (a move every other tick).
+    const slow = this.mg.frenteWeather()?.inStorm(curTile) ?? false;
+    if (slow !== this.stormSlow) {
+      this.stormSlow = slow;
+      this.motionPlanDst = null;
+    }
+    if (slow && ticks % 2 === 1) return;
+
     const dst = this._dstPort.tile();
     const result = this.pathFinder.next(curTile, dst);
 
@@ -156,7 +166,7 @@ export class TradeShipExecution implements Execution {
             unitId: this.tradeShip.id(),
             planId: this.motionPlanId,
             startTick: ticks + 1,
-            ticksPerStep: 1,
+            ticksPerStep: this.stormSlow ? 2 : 1,
             path,
           });
           this.motionPlanDst = dst;
@@ -255,6 +265,7 @@ export class TradeShipExecution implements Execution {
       tilesTraveled: this.tilesTraveled,
       motionPlanId: this.motionPlanId,
       motionPlanDst: this.motionPlanDst,
+      stormSlow: this.stormSlow,
       origOwner: w.player(this.origOwner),
       srcPort: w.unit(this.srcPort),
       dstPort: w.unit(this._dstPort),
@@ -272,6 +283,7 @@ export class TradeShipExecution implements Execution {
     this.tilesTraveled = s.tilesTraveled;
     this.motionPlanId = s.motionPlanId;
     this.motionPlanDst = s.motionPlanDst;
+    this.stormSlow = s.stormSlow ?? false;
     this.origOwner = r.player(s.origOwner);
     this.srcPort = r.unit(s.srcPort);
     this._dstPort = r.unit(s.dstPort);
@@ -288,6 +300,7 @@ const TradeShipExecutionStateSchema = z.object({
   tilesTraveled: zInt(),
   motionPlanId: zInt(),
   motionPlanDst: zTile().nullable(),
+  stormSlow: z.boolean().optional(),
   origOwner: zPlayerRef(),
   srcPort: zRef(),
   dstPort: zRef(),

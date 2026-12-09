@@ -9,6 +9,7 @@ import {
   zTile,
 } from "@openfront/engine-lib/snapshot/SnapshotType";
 import { z } from "zod";
+import { stormHoldsBack } from "../game/FrenteWeather";
 import { Execution, Game, isUnit, Player, Unit } from "../game/Game";
 import { WaterPathFinder } from "../pathfinding/PathFinder";
 import { PathStatus } from "../pathfinding/types";
@@ -130,6 +131,12 @@ export class AircraftCarrierExecution implements Execution {
   /** One step toward `goal`; false when it can't be reached. */
   private sail(goal: TileRef): boolean {
     const carrier = this.carrier!;
+    // Frente Orbital: half speed inside a storm.
+    if (
+      stormHoldsBack(this.mg.frenteWeather(), carrier.tile(), this.mg.ticks())
+    ) {
+      return true;
+    }
     const result = this.pathfinder.next(carrier.tile(), goal);
     switch (result.status) {
       case PathStatus.COMPLETE:

@@ -23,6 +23,7 @@ import {
   Skin,
   Subscription,
 } from "@openfront/shared/CosmeticSchemas";
+import { frenteFlagDataUrl } from "@openfront/shared/FrenteNation";
 import {
   PlayerCosmeticRefs,
   PlayerCosmetics,
@@ -67,6 +68,7 @@ import {
   setCatalogGeneration,
   waitForExperiments,
 } from "./Experiments";
+import { loadFrenteNation } from "./frente/FrenteNationStore";
 import { showInGameAlert, showInGameConfirm } from "./InGameModal";
 import {
   classifyPurchaseReturn,
@@ -2840,6 +2842,8 @@ export async function getPlayerCosmeticsRefs(
     crownName,
     effects: Object.keys(effects).length > 0 ? effects : undefined,
     verified: opts.verified ? true : undefined,
+    // Frente Orbital: the nation the player designed.
+    frente: loadFrenteNation()?.design,
   };
 }
 
@@ -2857,6 +2861,12 @@ export async function getPlayerCosmetics(
 
   if (refs.flag) {
     result.flag = await resolveFlagUrl(refs.flag);
+  }
+  // Frente Orbital: same as the server does (Privilege.isAllowed).
+  if (refs.frente) {
+    result.frente = refs.frente;
+    result.flag = frenteFlagDataUrl(refs.frente);
+    result.color = { color: refs.frente.colors[0] };
   }
 
   const devPattern = new UserSettings().getDevOnlyPattern();

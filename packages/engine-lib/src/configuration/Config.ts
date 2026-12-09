@@ -238,9 +238,9 @@ export class Config {
   railgunChargeTicks(): number {
     return 100;
   }
-  /** Ticks (10 min) the railgun needs between shots. */
+  /** Ticks (20 min) the railgun needs between shots. */
   railgunCooldown(): number {
-    return 10 * 60 * 10;
+    return 20 * 60 * 10;
   }
   /**
    * Blast of a railgun slug: 75 % of a hydrogen bomb's area (inner 80 /
@@ -250,22 +250,53 @@ export class Config {
     return { inner: 70, outer: 87 };
   }
   /**
-   * Ticks (10 min) an EM zone lasts. It shrinks steadily over that time,
+   * Ticks (5 min) an EM zone lasts. It shrinks steadily over that time,
    * clearing the scorched ground it leaves behind, until it is gone.
    */
   emFieldLockTicks(): number {
-    return 10 * 60 * 10;
+    return 5 * 60 * 10;
   }
   /** Extra gold (%) for trade between allies or teammates. */
   alliedTradeBonusPercent(): number {
     return 15;
   }
-  maxSatellitesPerPlayer(): number {
-    return 3;
+  /**
+   * Random events (storms, economic crises), with defaults: on, one about
+   * every 6 minutes, storms last 3 minutes and crises 2.
+   */
+  randomEvents(): {
+    enabled: boolean;
+    everyTicks: number;
+    stormTicks: number;
+    crisisTicks: number;
+  } {
+    const c = this.gameConfig().randomEvents ?? {};
+    return {
+      enabled: c.enabled ?? true,
+      everyTicks: (c.everyMinutes ?? 6) * 600,
+      stormTicks: (c.stormMinutes ?? 3) * 600,
+      crisisTicks: (c.crisisMinutes ?? 2) * 600,
+    };
   }
-  /** Gold each satellite adds to its owner every tick. */
-  satelliteGoldPerTick(): number {
-    return 150;
+  /** Percent of normal income a nation in an economic crisis earns. */
+  crisisIncomePercent(): number {
+    return 50;
+  }
+  /** Highest level any structure can be upgraded to. */
+  maxStructureLevel(): number {
+    return 15;
+  }
+  /** Radius (tiles) a level-1 pulse shield covers; each level adds more. */
+  pulseShieldRange(level = 1): number {
+    return 35 + 3 * (Math.max(1, level) - 1);
+  }
+  /**
+   * What a pulse shield does to a railgun slug entering its zone, in percent:
+   * deflect it to a random spot outside the zone, stop it harmlessly, or fail
+   * (the slug lands normally). The three add up to 100.
+   */
+  pulseShieldOdds(): { deflect: number; stop: number; fail: number } {
+    return { deflect: 50, stop: 20, fail: 30 };
   }
 
   defensePostRange(): number {
@@ -351,8 +382,12 @@ export class Config {
           upgradable: true,
         };
         break;
-      case UnitType.SpacePort:
-        info = { constructionDuration: this.instantBuild() ? 0 : 15 * 10 };
+      case UnitType.PulseShield:
+        // Each level widens the shielded zone.
+        info = {
+          constructionDuration: this.instantBuild() ? 0 : 12 * 10,
+          upgradable: true,
+        };
         break;
       case UnitType.MilitaryBase:
         info = {
@@ -376,7 +411,6 @@ export class Config {
         // Health tracks how much of the zone is left (1000 = full size).
         info = { maxHealth: 1000 };
         break;
-      case UnitType.Satellite:
       case UnitType.RailgunShot:
         info = {};
         break;

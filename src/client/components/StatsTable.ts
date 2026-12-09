@@ -1,15 +1,16 @@
+import { assetUrl } from "@openfront/shared/AssetUrls";
 import { LitElement, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { TICKS_PER_SECOND } from "../hud/GameTicks";
 import { keepPressKeysFromGame } from "../hud/HudKeys";
 import { COLUMN_MEANING } from "../hud/layers/ColumnTooltip";
+import "./OfIcon";
 import {
   type ColumnAlignment,
   type ColumnDef,
   columnsFor,
 } from "../hud/layers/lib/StatsColumns";
-import "./OfIcon";
 import { type ColumnId, type StatsTableKind } from "../StatsConstants";
 import { UserSettings } from "../UserSettings";
 import { prefersReducedMotion } from "../utilities/ReducedMotion";
@@ -33,6 +34,8 @@ export interface StatsRow {
   clanTag?: string | null;
   /** The colour shown by the name, as a CSS colour. */
   color?: string;
+  /** Frente Orbital: the nation's flag (an image URL), shown by the name. */
+  flag?: string;
   /** For a team: how many of its players are alive, out of how many. */
   alive?: { count: number; total: number };
   values: ReadonlyMap<ColumnId, number>;
@@ -1073,6 +1076,7 @@ export abstract class StatsTable extends LitElement {
     value: number,
     state: RowState,
     color: string | undefined,
+    flag: string | undefined,
     alive: StatsRow["alive"],
     troopFill: number | undefined,
     trend: Trend | undefined,
@@ -1104,14 +1108,22 @@ export abstract class StatsTable extends LitElement {
         ?data-zero=${zero}
       >
         ${
-          isName && color !== undefined
-            ? html`<span
-                class=${CHIP}
-                style="background: ${color}"
+          isName && flag !== undefined
+            ? html`<img
+                src=${assetUrl(flag)}
+                alt=""
+                class="h-3 w-[18px] shrink-0 rounded-[2px] object-cover ring-1 ring-black/40"
                 aria-hidden="true"
                 data-chip
-              ></span>`
-            : nothing
+              />`
+            : isName && color !== undefined
+              ? html`<span
+                  class=${CHIP}
+                  style="background: ${color}"
+                  aria-hidden="true"
+                  data-chip
+                ></span>`
+              : nothing
         }
         ${gauge ? renderGauge(troopFill) : nothing}
         ${column.id === "rank" ? this.renderTrend(trend) : nothing}
@@ -1238,6 +1250,7 @@ export abstract class StatsTable extends LitElement {
               value,
               state,
               row.color,
+              row.flag,
               row.alive,
               column.id === gaugeColumn ? row.troopFill : undefined,
               trend,

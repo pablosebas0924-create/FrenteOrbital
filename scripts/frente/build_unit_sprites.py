@@ -5,7 +5,7 @@ The atlas is a strip of 13x13 grayscale cells that the unit shader colours
 by band:  L = 180 (territory colour), M = 130 (mid), C = 100 (centre accent),
 D = 70 (border colour), '.' = transparent.
 
-Ships, planes and satellites are drawn pointing RIGHT (+x); the shader rotates
+Ships and planes are drawn pointing RIGHT (+x); the shader rotates
 them to their heading. Columns 0-11 keep the upstream order (the ship columns
 are redrawn as real ship silhouettes); new units are appended after them.
 
@@ -65,16 +65,6 @@ CARGO_PLANE = [
     "....DD.......",
 ]
 
-SATELLITE = [
-    "......D......",
-    "DDDD.DLD.DDDD",
-    "DMMD.DLD.DMMD",
-    "DMMDDDCDDDMMD",
-    "DMMD.DLD.DMMD",
-    "DDDD.DLD.DDDD",
-    "......D......",
-]
-
 # F-35 Lightning II seen from above: chined nose, trapezoid wings, twin
 # tailplanes; C marks the canopy.
 FIGHTER = [
@@ -92,24 +82,19 @@ FIGHTER = [
 ]
 
 # Aircraft carrier seen from above: angled landing deck (D diagonal),
-# parked jets (M) and the island (C) on the starboard side.
+# parked jets (M) and the island (C) on the starboard side. The widest and
+# longest sprite; UnitPass also draws it 1.9x bigger than other units.
 AIRCRAFT_CARRIER = [
-    "DDDDDDDDDD...",
-    "DLMLLMLLMLDD.",
-    "DLLDLLLLLLLLD",
-    "DLLLDLLMLLLLD",
-    "DLMLLDLLLMLLD",
-    "DLLLLLDCCDLD.",
-    "DDDDDDDDDDD..",
-]
-
-# Launch rocket carrying a satellite to orbit (fins at the back, C = window).
-ROCKET = [
-    "DD.........",
-    ".DLLLLLLD..",
-    "DMLLLLCLLLD",
-    ".DLLLLLLD..",
-    "DD.........",
+    "..DDDDDD.....",
+    "DDLLLLLDD....",
+    "DLDLMLLLLDDD.",
+    "DLLDLLMLLLLLD",
+    "DLMLDLLLLMLLD",
+    "DLLLLDLLLLLLD",
+    "DLMLMLDLLMLLD",
+    "DLLLLLLLDCCLD",
+    "DDDDDDDDDCCD.",
+    "..........DD.",
 ]
 
 # Railgun slug: a bright elongated bolt.
@@ -146,11 +131,9 @@ def main() -> None:
     upstream_cols = src.width // CELL  # 12
     extra = [
         CARGO_PLANE,
-        SATELLITE,
         FIGHTER,
         AIRCRAFT_CARRIER,
         RAILGUN_SHOT,
-        ROCKET,
     ]
     out = Image.new("RGBA", ((upstream_cols + len(extra)) * CELL, CELL))
     out.paste(src.crop((0, 0, upstream_cols * CELL, CELL)), (0, 0))

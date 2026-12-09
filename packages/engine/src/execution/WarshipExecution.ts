@@ -11,6 +11,7 @@ import {
 } from "@openfront/engine-lib/snapshot/SnapshotType";
 import { findMinimumBy } from "@openfront/engine-lib/Util";
 import { z } from "zod";
+import { stormHoldsBack } from "../game/FrenteWeather";
 import {
   Execution,
   Game,
@@ -468,13 +469,13 @@ export class WarshipExecution implements Execution {
     const result = this.pathfinder.next(this.warship.tile(), retreatPortTile);
     switch (result.status) {
       case PathStatus.COMPLETE:
-        this.warship.move(result.node);
+        this.stepTo(result.node);
         if (result.node === retreatPortTile) {
           this.warship.setTargetTile(undefined);
         }
         break;
       case PathStatus.NEXT:
-        this.warship.move(result.node);
+        this.stepTo(result.node);
         break;
       case PathStatus.NOT_FOUND: {
         const newPort = this.findNearestAvailablePortTile();
@@ -709,7 +710,7 @@ export class WarshipExecution implements Execution {
       if (dist <= 20) {
         const nextTile = this.bestNeighborToward(targetTile);
         if (nextTile !== undefined) {
-          this.warship.move(nextTile);
+          this.stepTo(nextTile);
           continue;
         }
       }
@@ -723,13 +724,27 @@ export class WarshipExecution implements Execution {
           this.warship.touch();
           return;
         case PathStatus.NEXT:
-          this.warship.move(result.node);
+          this.stepTo(result.node);
           break;
         case PathStatus.NOT_FOUND:
           console.log(`path not found to target`);
           break;
       }
     }
+  }
+
+  /** Frente Orbital: in a storm the warship only moves every other tick. */
+  private stepTo(tile: TileRef): void {
+    if (
+      stormHoldsBack(
+        this.mg.frenteWeather(),
+        this.warship.tile(),
+        this.mg.ticks(),
+      )
+    ) {
+      return;
+    }
+    this.warship.move(tile);
   }
 
   private bestNeighborToward(targetTile: TileRef): TileRef | undefined {
@@ -762,10 +777,10 @@ export class WarshipExecution implements Execution {
     switch (result.status) {
       case PathStatus.COMPLETE:
         this.warship.setTargetTile(undefined);
-        this.warship.move(result.node);
+        this.stepTo(result.node);
         break;
       case PathStatus.NEXT:
-        this.warship.move(result.node);
+        this.stepTo(result.node);
         break;
       case PathStatus.NOT_FOUND: {
         console.log(`path not found to target`);

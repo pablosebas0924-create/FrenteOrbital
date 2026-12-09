@@ -32,6 +32,7 @@ import { ChatModal } from "./layers/ChatModal";
 import { ControlPanel } from "./layers/ControlPanel";
 import { EmojiTable } from "./layers/EmojiTable";
 import { EventsDisplay } from "./layers/EventsDisplay";
+import { FrenteBattleFeed } from "./layers/FrenteBattleFeed";
 import { GameLeftSidebar } from "./layers/GameLeftSidebar";
 import { GameRightSidebar } from "./layers/GameRightSidebar";
 import { HeadsUpMessage } from "./layers/HeadsUpMessage";
@@ -276,6 +277,14 @@ export function createRenderer(
   }
   headsUpMessage.game = game;
 
+  const battleFeed = document.querySelector(
+    "frente-battle-feed",
+  ) as FrenteBattleFeed;
+  if (!(battleFeed instanceof FrenteBattleFeed)) {
+    console.error("battle feed not found");
+  }
+  battleFeed.game = game;
+
   const performanceOverlay = document.querySelector(
     "performance-overlay",
   ) as PerformanceOverlay;
@@ -382,6 +391,7 @@ export function createRenderer(
     settingsModal,
     playerPanel,
     headsUpMessage,
+    battleFeed,
     multiTabModal,
     inGamePromo,
     tutorialPanel,
@@ -409,6 +419,7 @@ export function createRenderer(
     settingsModal,
     playerPanel,
     headsUpMessage,
+    battleFeed,
     multiTabModal,
     inGamePromo,
     tutorialPanel,

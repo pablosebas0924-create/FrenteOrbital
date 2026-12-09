@@ -9,6 +9,7 @@
  * frame as thin quads in world space; nothing here touches the simulation.
  */
 
+import { frenteFx } from "../../FrenteFx";
 import type { UnitState } from "../../types";
 import { UT_RAILGUN_SHOT } from "../../types";
 import { createProgram } from "../utils/GlUtils";
@@ -101,7 +102,13 @@ export class LightningPass {
   }
 
   draw(cameraMatrix: Float32Array, zoom: number): void {
-    if (this.shots.size === 0) return;
+    if (
+      this.shots.size === 0 &&
+      frenteFx.storms.length === 0 &&
+      frenteFx.pulses.length === 0
+    ) {
+      return;
+    }
     const now = performance.now();
     if (now - this.lastRoll > REROLL_MS) {
       this.lastRoll = now;
@@ -133,6 +140,8 @@ export class LightningPass {
         this.sparks(s.headX, s.headY, 8, 14, s.seed + this.roll, fade, px);
       }
     }
+    this.drawStorms(now, px);
+    this.drawPulses(now, px);
     if (this.count === 0) return;
 
     const gl = this.gl;
@@ -149,6 +158,90 @@ export class LightningPass {
     gl.drawArrays(gl.TRIANGLES, 0, this.count);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(null);
+  }
+
+  /** Storms: swirling grey wind bands, now and then a lightning flash. */
+  private drawStorms(now: number, px: number): void {
+    const STORM = 2;
+    for (const s of frenteFx.storms) {
+      const spin = (now / 1000) * 0.7 + s.id;
+      const arms = 7;
+      for (let k = 0; k < arms; k++) {
+        let px0 = s.x;
+        let py0 = s.y;
+        for (let i = 1; i <= 12; i++) {
+          const t = i / 12;
+          const ang = spin + (k * Math.PI * 2) / arms + t * 2.2;
+          const r = s.radius * (0.12 + 0.88 * t);
+          const x = s.x + Math.cos(ang) * r;
+          const y = s.y + Math.sin(ang) * r;
+          const a = 0.32 * Math.sin(Math.PI * t);
+          this.segment(px0, py0, x, y, 9 * px, a * 0.5, STORM);
+          this.segment(px0, py0, x, y, 2.5 * px, a, STORM + 1);
+          px0 = x;
+          py0 = y;
+        }
+      }
+      // Dashed outline so the edge of the slow zone is clear.
+      const dashes = 36;
+      for (let i = 0; i < dashes; i += 2) {
+        const a0 = (i / dashes) * Math.PI * 2 - spin * 0.3;
+        const a1 = ((i + 1) / dashes) * Math.PI * 2 - spin * 0.3;
+        this.segment(
+          s.x + Math.cos(a0) * s.radius,
+          s.y + Math.sin(a0) * s.radius,
+          s.x + Math.cos(a1) * s.radius,
+          s.y + Math.sin(a1) * s.radius,
+          2 * px,
+          0.35,
+          STORM + 1,
+        );
+      }
+      // A lightning flash every few seconds.
+      const beat = Math.floor(now / 140) + s.id * 17;
+      if (beat % 19 === 0) {
+        const rand = mulberry(beat * 31 + s.id);
+        const sx = s.x + (rand() - 0.5) * s.radius;
+        const sy = s.y + (rand() - 0.5) * s.radius;
+        this.sparks(sx, sy, 3, s.radius * 0.25, beat, 0.9, px);
+      }
+    }
+  }
+
+  /** Pulse-shield activations: an expanding hexagonal ring. */
+  private drawPulses(now: number, px: number): void {
+    const DUR = 1700;
+    frenteFx.pulses = frenteFx.pulses.filter((p) => now - p.at < DUR);
+    for (const p of frenteFx.pulses) {
+      const t = (now - p.at) / DUR;
+      const r = p.radius * (0.45 + 0.55 * Math.sqrt(t));
+      const alpha = 1 - t;
+      const mode = p.kind === "fail" ? 6 : 4;
+      const sides = 6;
+      for (let i = 0; i < sides; i++) {
+        // A failing shield flickers with gaps in its ring.
+        if (p.kind === "fail" && (i + Math.floor(now / 90)) % 3 === 0) continue;
+        const a0 = (i / sides) * Math.PI * 2 + Math.PI / 6;
+        const a1 = ((i + 1) / sides) * Math.PI * 2 + Math.PI / 6;
+        const x0 = p.x + Math.cos(a0) * r;
+        const y0 = p.y + Math.sin(a0) * r;
+        const x1 = p.x + Math.cos(a1) * r;
+        const y1 = p.y + Math.sin(a1) * r;
+        this.segment(x0, y0, x1, y1, 14 * px, alpha * 0.35, mode);
+        this.segment(x0, y0, x1, y1, 3 * px, alpha, mode + 1);
+      }
+      if (p.kind === "stop" && t < 0.6) {
+        this.sparks(
+          p.x,
+          p.y,
+          10,
+          p.radius * 0.3,
+          Math.floor(now / 60),
+          alpha,
+          px,
+        );
+      }
+    }
   }
 
   /** A jagged bolt from the gun to the slug. */

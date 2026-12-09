@@ -22,6 +22,16 @@ export function resolvePlayerColors(
   team: Team | null,
   focused: boolean,
 ): { territory: Colord; border: Colord } {
+  // Frente Orbital: a nation's own colours — the main one for its land and
+  // units, the first secondary for its borders. Team games keep the team
+  // colour on the land so teams stay readable.
+  if (cosmetics.frente) {
+    const [main, second] = cosmetics.frente.colors;
+    return {
+      territory: team === null ? colord(main) : themed,
+      border: colord(second),
+    };
+  }
   const themedBorder = theme.borderColor(themed);
   // A pattern without a palette of its own is drawn in the theme's colours.
   const palette = cosmetics.pattern

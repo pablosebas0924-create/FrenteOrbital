@@ -76,6 +76,7 @@ import {
   Attack,
   DisconnectSnapshot,
   Embargo,
+  FrenteStats,
   MutableAlliance,
   Player,
   Unit,
@@ -194,6 +195,13 @@ export class PlayerImpl implements Player {
   private lastDeleteUnitTick: Tick = -1;
   private lastEmbargoAllTick: Tick = -1;
   private _alliesOnlyTrade = false;
+  private _frente: FrenteStats = {
+    destroyed: 0,
+    lost: 0,
+    maxTiles: 0,
+    bombs: 0,
+    railgunShots: 0,
+  };
 
   public _incomingAttacks: Attack[] = [];
   public _outgoingAttacks: Attack[] = [];
@@ -1273,6 +1281,20 @@ export class PlayerImpl implements Player {
     this._alliesOnlyTrade = enabled;
   }
 
+  frenteStats(): FrenteStats {
+    const tiles = this.numTilesOwned();
+    if (tiles > this._frente.maxTiles) this._frente.maxTiles = tiles;
+    return { ...this._frente };
+  }
+
+  addFrenteStat(key: keyof FrenteStats, amount = 1): void {
+    if (key === "maxTiles") {
+      this._frente.maxTiles = Math.max(this._frente.maxTiles, amount);
+    } else {
+      this._frente[key] += amount;
+    }
+  }
+
   getEmbargoes(): Embargo[] {
     return [...this.embargoes.values()];
   }
@@ -1518,6 +1540,10 @@ export class PlayerImpl implements Player {
     if (unit.isUnderConstruction()) {
       return false;
     }
+    // Frente Orbital: every structure tops out at level 15.
+    if (unit.level() >= this.mg.config().maxStructureLevel()) {
+      return false;
+    }
     if (unit.isMarkedForDeletion()) {
       return false;
     }
@@ -1669,9 +1695,10 @@ export class PlayerImpl implements Player {
       case UnitType.City:
       case UnitType.Factory:
       case UnitType.Airport:
-      case UnitType.SpacePort:
       case UnitType.MilitaryBase:
         return this.landBasedStructureSpawn(targetTile, validTiles);
+      case UnitType.PulseShield:
+        return this.pulseShieldSpawn(targetTile, validTiles);
       case UnitType.CargoPlane:
       case UnitType.EMField:
         return targetTile;
@@ -1683,15 +1710,13 @@ export class PlayerImpl implements Player {
         return this.railgunSpawn(targetTile, validTiles);
       case UnitType.RailgunShot:
         return this.railgunShotSpawn(targetTile);
-      case UnitType.Satellite:
-        return this.satelliteSpawn();
       default:
         assertNever(unitType);
     }
   }
 
   // ---------------------------------------------------------------------
-  // Frente Orbital: cazas, portaaviones, satélites y cañón de rieles
+  // Frente Orbital: cazas, portaaviones, cañón de rieles y escudo de pulso
   // ---------------------------------------------------------------------
 
   /**
@@ -1700,23 +1725,27 @@ export class PlayerImpl implements Player {
    */
   fighterSpawn(tile: TileRef): TileRef | false {
     const perCarrier = this.mg.config().maxFightersPerCarrier();
-    const fighters = this.units(UnitType.Fighter);
     const homes = [
       ...this.units(UnitType.MilitaryBase).filter(
         (b) => b.isActive() && !b.isUnderConstruction(),
       ),
-      ...this.units(UnitType.AircraftCarrier).filter(
-        (c) =>
-          c.isActive() &&
-          fighters.filter((f) => f.targetUnit() === c).length < perCarrier,
-      ),
+      ...this.units(UnitType.AircraftCarrier).filter((c) => c.isActive()),
     ];
     const home = findClosestBy(
       homes,
       (h) => this.mg.manhattanDist(h.tile(), tile),
       () => true,
     );
-    return home?.tile() ?? false;
+    if (home === null) return false;
+    // A full carrier takes no more fighters: buy them for another home.
+    if (
+      home.type() === UnitType.AircraftCarrier &&
+      this.units(UnitType.Fighter).filter((f) => f.targetUnit() === home)
+        .length >= perCarrier
+    ) {
+      return false;
+    }
+    return home.tile();
   }
 
   /** Like a warship (leaves from a port), capped per player. */
@@ -1761,18 +1790,25 @@ export class PlayerImpl implements Player {
     return gun?.tile() ?? false;
   }
 
-  /** Launches from a finished space port, up to the satellite cap. */
-  satelliteSpawn(): TileRef | false {
-    if (
-      this.units(UnitType.Satellite).length >=
-      this.mg.config().maxSatellitesPerPlayer()
-    ) {
-      return false;
-    }
-    const port = this.units(UnitType.SpacePort).find(
-      (p) => p.isActive() && !p.isUnderConstruction(),
+  /**
+   * Standalone on own land, or mounted on one of our SAM launchers (same
+   * tile) when built right next to it.
+   */
+  pulseShieldSpawn(
+    tile: TileRef,
+    validTiles: TileRef[] | null,
+  ): TileRef | false {
+    const shields = this.units(UnitType.PulseShield);
+    const sam = findClosestBy(
+      this.units(UnitType.SAMLauncher),
+      (s) => this.mg.manhattanDist(s.tile(), tile),
+      (s) =>
+        s.isActive() &&
+        this.mg.manhattanDist(s.tile(), tile) <= 4 &&
+        !shields.some((p) => p.tile() === s.tile()),
     );
-    return port?.tile() ?? false;
+    if (sam !== null) return sam.tile();
+    return this.landBasedStructureSpawn(tile, validTiles);
   }
 
   nukeSpawn(tile: TileRef, nukeType: UnitType): TileRef | false {
@@ -2145,6 +2181,7 @@ export class PlayerImpl implements Player {
       lastDeleteUnitTick: this.lastDeleteUnitTick,
       lastEmbargoAllTick: this.lastEmbargoAllTick,
       alliesOnlyTrade: this._alliesOnlyTrade,
+      frente: { ...this._frente },
       incomingAttacks: this._incomingAttacks.map((a) => w.attack(a)),
       outgoingAttacks: this._outgoingAttacks.map((a) => w.attack(a)),
       outgoingLandAttacks: this._outgoingLandAttacks.map((a) => w.attack(a)),
@@ -2224,6 +2261,9 @@ export class PlayerImpl implements Player {
     this.lastDeleteUnitTick = s.lastDeleteUnitTick;
     this.lastEmbargoAllTick = s.lastEmbargoAllTick;
     this._alliesOnlyTrade = s.alliesOnlyTrade ?? false;
+    this._frente = s.frente
+      ? { ...s.frente }
+      : { destroyed: 0, lost: 0, maxTiles: 0, bombs: 0, railgunShots: 0 };
     this._incomingAttacks = s.incomingAttacks.map((i) => r.attack(i));
     this._outgoingAttacks = s.outgoingAttacks.map((i) => r.attack(i));
     this._outgoingLandAttacks = s.outgoingLandAttacks.map((i) => r.attack(i));
@@ -2299,6 +2339,15 @@ export const PlayerSnapshot = snapshotType({
     lastDeleteUnitTick: zInt(),
     lastEmbargoAllTick: zInt(),
     alliesOnlyTrade: z.boolean().optional(),
+    frente: z
+      .object({
+        destroyed: zInt(),
+        lost: zInt(),
+        maxTiles: zInt(),
+        bombs: zInt(),
+        railgunShots: zInt(),
+      })
+      .optional(),
     incomingAttacks: z.array(zRef()),
     outgoingAttacks: z.array(zRef()),
     outgoingLandAttacks: z.array(zRef()),

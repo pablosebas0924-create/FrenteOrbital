@@ -72,8 +72,7 @@ export const OF_ICONS = {
   mirv: { file: "MIRVIcon.svg" },
   // Frente Orbital
   airport: { file: "AirportIconWhite.svg" },
-  "space-port": { file: "SpacePortIconWhite.svg" },
-  satellite: { file: "SatelliteIconWhite.svg" },
+  "pulse-shield": { file: "PulseShieldIconWhite.svg" },
   "military-base": { file: "MilitaryBaseIconWhite.svg" },
   fighter: { file: "FighterIconWhite.svg" },
   "aircraft-carrier": { file: "AircraftCarrierIconWhite.svg" },

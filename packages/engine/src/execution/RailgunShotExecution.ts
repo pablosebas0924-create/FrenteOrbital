@@ -21,7 +21,7 @@ import type {
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
 import { EMFieldExecution } from "./EMFieldExecution";
-import { flyToward } from "./StrikeUtil";
+import { flyToward, frenteEvent, shieldOver } from "./StrikeUtil";
 
 /** Units a railgun blast never touches. */
 const UNTOUCHABLE: ReadonlySet<UnitType> = new Set([
@@ -30,10 +30,29 @@ const UNTOUCHABLE: ReadonlySet<UnitType> = new Set([
   UnitType.MIRV,
   UnitType.MIRVWarhead,
   UnitType.SAMMissile,
-  UnitType.Satellite,
   UnitType.RailgunShot,
   UnitType.EMField,
 ]);
+
+/** Sixteen compass directions a deflected slug can be thrown towards. */
+const DEFLECT_DIRECTIONS: readonly [number, number][] = [
+  [1.0, 0.0],
+  [0.9239, 0.3827],
+  [0.7071, 0.7071],
+  [0.3827, 0.9239],
+  [0.0, 1.0],
+  [-0.3827, 0.9239],
+  [-0.7071, 0.7071],
+  [-0.9239, 0.3827],
+  [-1.0, 0.0],
+  [-0.9239, -0.3827],
+  [-0.7071, -0.7071],
+  [-0.3827, -0.9239],
+  [-0.0, -1.0],
+  [0.3827, -0.9239],
+  [0.7071, -0.7071],
+  [0.9239, -0.3827],
+];
 
 /**
  * Frente Orbital — Munición electromagnética (disparo del cañón de rieles).
@@ -43,6 +62,10 @@ const UNTOUCHABLE: ReadonlySet<UnitType> = new Set([
  * crosses the map in a straight line (nothing can intercept it) and hits with
  * 75 % of a hydrogen bomb's power. Instead of radiation it leaves an
  * electromagnetic zone (see EMFieldExecution).
+ *
+ * A pulse shield of another nation covering the target meets the slug as it
+ * enters the shield's zone: it deflects it to a random spot outside the zone,
+ * stops it harmlessly or fails, with the odds in Config.pulseShieldOdds.
  */
 export class RailgunShotExecution implements Execution {
   private active = true;
@@ -50,6 +73,8 @@ export class RailgunShotExecution implements Execution {
   private shot: Unit | null = null;
   private gun: Unit | null = null;
   private chargeLeft = 0;
+  /** A pulse shield already had its one chance at this slug. */
+  private shieldDone = false;
 
   constructor(
     private player: Player,
@@ -90,10 +115,59 @@ export class RailgunShotExecution implements Execution {
         this.shot,
         this.dst,
         this.mg.config().railgunShotSpeed(),
+        false,
       )
     ) {
+      if (!this.shieldDone && this.meetShield()) return;
       this.impact();
+      return;
     }
+    if (!this.shieldDone) this.meetShield();
+  }
+
+  /**
+   * Lets a pulse shield protecting the target act once the slug is inside
+   * its zone. Returns true when the slug was stopped.
+   */
+  private meetShield(): boolean {
+    const mg = this.mg;
+    const shot = this.shot!;
+    const shield = shieldOver(mg, this.dst, this.player);
+    if (shield === null) return false;
+    const range = mg.config().pulseShieldRange(shield.level());
+    if (mg.euclideanDistSquared(shot.tile(), shield.tile()) > range * range) {
+      return false;
+    }
+    this.shieldDone = true;
+    const rand = new PseudoRandom(mg.ticks() * 31 + shot.id());
+    const { deflect, stop } = mg.config().pulseShieldOdds();
+    const roll = rand.nextInt(0, 100);
+    const owner = shield.owner();
+    if (roll < deflect) {
+      // Thrown off course: lands at a random spot far enough out that the
+      // blast doesn't reach the shielded zone.
+      // (A fixed table instead of Math.cos/sin keeps every client in sync.)
+      const [ux, uy] = DEFLECT_DIRECTIONS[rand.nextInt(0, 16)];
+      const outer = mg.config().railgunMagnitude().outer;
+      const dist = range + outer + 10 + rand.nextInt(0, 30);
+      const x = Math.round(mg.x(shield.tile()) + ux * dist);
+      const y = Math.round(mg.y(shield.tile()) + uy * dist);
+      this.dst = mg.ref(
+        Math.min(mg.width() - 1, Math.max(0, x)),
+        Math.min(mg.height() - 1, Math.max(0, y)),
+      );
+      shot.setTargetTile(this.dst);
+      frenteEvent(mg, "shield_deflect", owner, this.player, shield.tile());
+      return false;
+    }
+    if (roll < deflect + stop) {
+      frenteEvent(mg, "shield_stop", owner, this.player, shield.tile());
+      shot.delete(false);
+      this.active = false;
+      return true;
+    }
+    frenteEvent(mg, "shield_fail", owner, this.player, shield.tile());
+    return false;
   }
 
   private fire(): void {
@@ -131,7 +205,15 @@ export class RailgunShotExecution implements Execution {
       other.updateRelation(this.player, -100);
     }
 
+    this.player.addFrenteStat("railgunShots");
     const target = mg.owner(this.dst);
+    frenteEvent(
+      mg,
+      "railgun_fire",
+      this.player,
+      target.isPlayer() ? target : null,
+      this.dst,
+    );
     if (target.isPlayer() && target !== this.player) {
       mg.displayIncomingUnit(
         this.shot.id(),
@@ -252,6 +334,7 @@ export class RailgunShotExecution implements Execution {
       shot: w.unitOrNull(this.shot),
       gun: w.unitOrNull(this.gun),
       chargeLeft: this.chargeLeft,
+      shieldDone: this.shieldDone,
     });
   }
 
@@ -263,6 +346,7 @@ export class RailgunShotExecution implements Execution {
     this.shot = r.unitOrNull(s.shot);
     this.gun = r.unitOrNull(s.gun);
     this.chargeLeft = s.chargeLeft;
+    this.shieldDone = s.shieldDone;
   }
 }
 
@@ -274,6 +358,7 @@ const RailgunShotStateSchema = z.object({
   shot: zRef().nullable(),
   gun: zRef().nullable(),
   chargeLeft: zInt(),
+  shieldDone: z.boolean(),
 });
 type RailgunShotState = z.infer<typeof RailgunShotStateSchema>;
 

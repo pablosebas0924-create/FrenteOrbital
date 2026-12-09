@@ -52,6 +52,15 @@ import { DesktopStatusBar } from "../src/client/components/DesktopStatusBar";
 import { DetailedGameViewModal } from "../src/client/components/DetailedGameViewModal";
 import "../src/client/GameModeSelector";
 
+// Frente Orbital: the nation creator opens before every game; these tests
+// drive the menu as a player who has already confirmed theirs.
+vi.mock("../src/client/frente/FrenteNationStore", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../src/client/frente/FrenteNationStore")
+  >()),
+  withFrenteNation: (go: () => void) => go(),
+}));
+
 /**
  * OPE-396. The sibling wiring tests mount a consumer and THEN dispatch
  * `desktop-update-state` by hand, which proves each entry point consults the

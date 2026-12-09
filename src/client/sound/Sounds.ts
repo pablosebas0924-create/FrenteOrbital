@@ -30,7 +30,12 @@ export type SoundEffect =
   | "build-train-station"
   | "transport-ship"
   | "nuke-warning"
-  | "nuclear-alarm"
+  | "siren-atom"
+  | "siren-hydrogen"
+  | "siren-mirv"
+  | "siren-railgun"
+  | "pulse-shield"
+  | "storm-thunder"
   | "railgun-shot"
   | "railgun-charge"
   | "railgun-impact"
@@ -71,7 +76,12 @@ export const soundEffectUrls: ReadonlyMap<SoundEffect, string> = new Map([
   ["transport-ship", assetUrl("sounds/effects/transport-ship.mp3")],
   ["nuke-warning", assetUrl("sounds/effects/nuke-warning.mp3")],
   // Frente Orbital (synthesised by scripts/frente/make_sounds.py).
-  ["nuclear-alarm", assetUrl("sounds/effects/nuclear-alarm.mp3")],
+  ["siren-atom", assetUrl("sounds/effects/siren-atom.mp3")],
+  ["siren-hydrogen", assetUrl("sounds/effects/siren-hydrogen.mp3")],
+  ["siren-mirv", assetUrl("sounds/effects/siren-mirv.mp3")],
+  ["siren-railgun", assetUrl("sounds/effects/siren-railgun.mp3")],
+  ["pulse-shield", assetUrl("sounds/effects/pulse-shield.mp3")],
+  ["storm-thunder", assetUrl("sounds/effects/storm-thunder.mp3")],
   ["railgun-shot", assetUrl("sounds/effects/railgun-shot.mp3")],
   ["railgun-charge", assetUrl("sounds/effects/railgun-charge.mp3")],
   ["railgun-impact", assetUrl("sounds/effects/railgun-impact.mp3")],
@@ -113,7 +123,12 @@ const CUE_CATEGORY: Record<SoundEffect, Exclude<CueCategory, "ambience">> = {
   // Alerts — things the player needs to know, which is why they stay audible
   // when the window is unfocused unless that is turned off.
   "nuke-warning": "alerts",
-  "nuclear-alarm": "alerts",
+  "siren-atom": "alerts",
+  "siren-hydrogen": "alerts",
+  "siren-mirv": "alerts",
+  "siren-railgun": "alerts",
+  "pulse-shield": "effects",
+  "storm-thunder": "effects",
   "alliance-suggested": "alerts",
   "alliance-accepted": "alerts",
   "alliance-declined": "alerts",

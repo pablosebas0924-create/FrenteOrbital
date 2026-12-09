@@ -380,21 +380,14 @@ function frenteIntent(
   }
   for (const unit of [
     UnitType.Airport,
-    UnitType.SpacePort,
     UnitType.MilitaryBase,
     UnitType.Railgun,
+    UnitType.PulseShield,
   ]) {
     if (p.units(unit).length === 0 && canAfford(game, p, unit)) {
       const intent = onOwnLand(unit);
       if (intent !== null) return intent;
     }
-  }
-  if (
-    ready(UnitType.SpacePort) &&
-    p.units(UnitType.Satellite).length === 0 &&
-    canAfford(game, p, UnitType.Satellite)
-  ) {
-    return onOwnLand(UnitType.Satellite);
   }
   if (
     ready(UnitType.MilitaryBase) &&
@@ -565,9 +558,9 @@ function playIntent(game: Game, p: Player, rand: PseudoRandom): Intent | null {
     if (bombIntent !== null) return bombIntent;
   }
 
-  // Frente Orbital: airports (cargo planes), space ports, satellites,
-  // military bases, fighters, carriers and the railgun, so their executions
-  // get snapshotted as well.
+  // Frente Orbital: airports (cargo planes), military bases, fighters,
+  // carriers, the railgun and pulse shields, so their executions get
+  // snapshotted as well.
   if (rand.chance(2)) {
     const frente = frenteIntent(game, p, rand, other);
     if (frente !== null) return frente;

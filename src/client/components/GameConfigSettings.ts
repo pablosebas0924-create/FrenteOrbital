@@ -121,8 +121,7 @@ const unitOptions: { type: UnitType; translationKey: string }[] = [
   { type: UnitType.MIRV, translationKey: "unit_type.mirv" },
   { type: UnitType.Factory, translationKey: "unit_type.factory" },
   { type: UnitType.Airport, translationKey: "unit_type.airport" },
-  { type: UnitType.SpacePort, translationKey: "unit_type.space_port" },
-  { type: UnitType.Satellite, translationKey: "unit_type.satellite" },
+  { type: UnitType.PulseShield, translationKey: "unit_type.pulse_shield" },
   { type: UnitType.MilitaryBase, translationKey: "unit_type.military_base" },
   { type: UnitType.Fighter, translationKey: "unit_type.fighter" },
   {

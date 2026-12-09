@@ -342,6 +342,40 @@ export class UnitImpl implements Unit {
     return this._deletionAt !== null && this.mg.ticks() - this._deletionAt > 0;
   }
 
+  /**
+   * Frente Orbital: counts the loss (and the kill) for the end-of-game screen
+   * and announces sunk aircraft carriers in the battle feed. Projectiles,
+   * EM zones and trains don't count.
+   */
+  private recordFrenteLoss(destroyer: Player | undefined): void {
+    switch (this._type) {
+      case UnitType.Shell:
+      case UnitType.SAMMissile:
+      case UnitType.AtomBomb:
+      case UnitType.HydrogenBomb:
+      case UnitType.MIRV:
+      case UnitType.MIRVWarhead:
+      case UnitType.RailgunShot:
+      case UnitType.EMField:
+      case UnitType.Train:
+        return;
+    }
+    this._owner.addFrenteStat("lost");
+    if (destroyer !== undefined && destroyer !== this._owner) {
+      destroyer.addFrenteStat("destroyed");
+    }
+    if (this._type === UnitType.AircraftCarrier) {
+      this.mg.addUpdate({
+        type: GameUpdateType.FrenteEvent,
+        kind: "carrier_sunk",
+        player: this._owner.smallID(),
+        other: destroyer?.smallID() ?? null,
+        tile: this._tile,
+        label: null,
+      });
+    }
+  }
+
   delete(displayMessage?: boolean, destroyer?: Player): void {
     if (!this.isActive()) {
       throw new Error(`cannot delete ${this} not active`);
@@ -365,6 +399,7 @@ export class UnitImpl implements Unit {
     const wasDestroyed = displayMessage !== false;
 
     if (wasDestroyed) {
+      this.recordFrenteLoss(destroyer);
       this.displayMessageOnDeleted();
       switch (this._type) {
         case UnitType.TransportShip:

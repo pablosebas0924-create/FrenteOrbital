@@ -35,6 +35,7 @@ flat in float vMarkedForDeletion;
 flat in float vZoom;
 flat in float vAtlasIdx;
 flat in float vShapeScale;
+flat in float vLevel;
 
 out vec4 fragColor;
 
@@ -115,14 +116,14 @@ float sdPolygon(vec2 p, float R, float n, float rot) {
 
 // Per-structure-type shape SDF.
 // Atlas indices: 0=City, 1=Port, 2=Factory, 3=DefensePost, 4=SAM, 5=Silo,
-// 6=Airport, 7=Space Port, 8=Military Base, 9=Railgun (Frente Orbital)
+// 6=Airport, 7=Military Base, 8=Railgun, 9=Pulse Shield (Frente Orbital)
 float shapeSDF(vec2 p, float R) {
   if (vAtlasIdx > 8.5)
-    return sdPolygon(p, R, 3.0, -PI * 0.5);   // Railgun → triangle (vertex down)
+    return sdPolygon(p, R, 7.0, PI * 0.5);    // Pulse Shield → heptagon
   if (vAtlasIdx > 7.5)
-    return sdPolygon(p, R, 6.0, PI * 0.5);    // Military Base → hexagon (vertex up)
+    return sdPolygon(p, R, 3.0, -PI * 0.5);   // Railgun → triangle (vertex down)
   if (vAtlasIdx > 6.5)
-    return sdPolygon(p, R, 7.0, PI * 0.5);    // Space Port → heptagon
+    return sdPolygon(p, R, 6.0, PI * 0.5);    // Military Base → hexagon (vertex up)
   if (vAtlasIdx > 5.5)
     return sdPolygon(p, R, 4.0, PI * 0.25);   // Airport → diamond
   if (vAtlasIdx < 0.5)
@@ -141,7 +142,9 @@ float shapeSDF(vec2 p, float R) {
 void main() {
   float dist = length(vLocalPos);
   float radius = 0.45;
-  float borderWidth = 0.06 / vShapeScale;
+  // Frente Orbital: the frame grows thicker with the level (1–15).
+  float lvl = clamp(vLevel, 0.0, 15.0);
+  float borderWidth = (0.06 + 0.005 * max(lvl - 1.0, 0.0)) / vShapeScale;
 
   float sdf = shapeSDF(vLocalPos, radius);
   float fw = fwidth(dist);
@@ -196,6 +199,17 @@ void main() {
         effectActive = true;
       }
     }
+  }
+
+  // Frente Orbital level tiers: bronze (2–5), silver (6–10), gold (11–14)
+  // and a shimmering gold-cyan frame at the top level (15).
+  if (lvl >= 2.0 && vUnderConstruction < 0.5 && uAltView == 0) {
+    vec3 tierCol = lvl >= 15.0
+      ? mix(vec3(1.0, 0.84, 0.3), vec3(0.35, 0.95, 1.0), 0.5 + 0.5 * sin(uTime * 3.0))
+      : lvl >= 11.0 ? vec3(1.0, 0.8, 0.22)
+      : lvl >= 6.0 ? vec3(0.86, 0.9, 0.97)
+      : vec3(0.78, 0.48, 0.24);
+    borderColor.rgb = mix(borderColor.rgb, tierCol, 0.85);
   }
 
   vec4 bgColor = mix(borderColor, fillColor, borderMask);

@@ -9,6 +9,7 @@ import { getUserMe, invalidateUserMe } from "./Api";
 import { checkClanTagOwnership } from "./ClanApi";
 import { verifiedBadge } from "./components/ui/VerifiedBadge";
 import { fetchCosmetics } from "./Cosmetics";
+import { loadFrenteNation } from "./frente/FrenteNationStore";
 import { gamePortal } from "./GamePortal";
 import { showInGameAlert, showInGameConfirm } from "./InGameModal";
 import {
@@ -640,6 +641,11 @@ export class UsernameInput extends LitElement {
         verified: false,
         source: "generated",
       };
+    }
+    // Frente Orbital: players play under the name of the nation they made.
+    const nation = loadFrenteNation();
+    if (nation !== null) {
+      return { name: nation.name, verified: false, source: "stored" };
     }
     return resolvePlayerName({
       verifiedName: this.verifiedName(),

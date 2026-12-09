@@ -9,21 +9,21 @@ import type {
 } from "../snapshot/SnapshotContext";
 
 /**
- * Frente Orbital — Base espacial. Passive structure: while it stands, its
- * owner can launch satellites (see PlayerImpl.satelliteSpawn).
+ * Frente Orbital — passive structures (military base, pulse shield): they
+ * only need to exist; other code reads them where they stand.
  */
-export class SpacePortExecution implements Execution {
+export class PassiveStructureExecution implements Execution {
   private active = true;
   private mg: Game;
 
-  constructor(private spacePort: Unit) {}
+  constructor(private structure: Unit) {}
 
   init(mg: Game, ticks: number): void {
     this.mg = mg;
   }
 
   tick(ticks: number): void {
-    if (!this.spacePort.isActive()) {
+    if (!this.structure.isActive()) {
       this.active = false;
     }
   }
@@ -37,30 +37,30 @@ export class SpacePortExecution implements Execution {
   }
 
   snapshot(w: SnapshotWriter): ExecRecord {
-    return SpacePortExecutionSnapshot.write({
+    return PassiveStructureExecutionSnapshot.write({
       active: this.active,
       initialized: this.mg !== undefined,
-      spacePort: w.unit(this.spacePort),
+      structure: w.unit(this.structure),
     });
   }
 
-  restoreSnapshot(s: SpacePortState, r: SnapshotReader): void {
+  restoreSnapshot(s: PassiveStructureState, r: SnapshotReader): void {
     this.active = s.active;
     if (s.initialized) this.mg = r.game;
-    this.spacePort = r.unit(s.spacePort);
+    this.structure = r.unit(s.structure);
   }
 }
 
-const SpacePortStateSchema = z.object({
+const PassiveStructureStateSchema = z.object({
   active: z.boolean(),
   initialized: z.boolean(),
-  spacePort: zRef(),
+  structure: zRef(),
 });
-type SpacePortState = z.infer<typeof SpacePortStateSchema>;
+type PassiveStructureState = z.infer<typeof PassiveStructureStateSchema>;
 
-export const SpacePortExecutionSnapshot = execSnapshotType({
-  name: "SpacePort",
+export const PassiveStructureExecutionSnapshot = execSnapshotType({
+  name: "PassiveStructure",
   version: 1,
-  schema: SpacePortStateSchema,
-  cls: () => SpacePortExecution,
+  schema: PassiveStructureStateSchema,
+  cls: () => PassiveStructureExecution,
 });

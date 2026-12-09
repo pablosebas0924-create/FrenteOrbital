@@ -1,10 +1,14 @@
 import { GameType } from "@openfront/engine-api/game/GameTypes";
-import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
+import {
+  FrenteFinalStats,
+  GameUpdateType,
+} from "@openfront/engine-api/game/GameUpdates";
 import type {
   AllPlayersStats,
   ClientID,
   Winner,
 } from "@openfront/engine-api/Schemas";
+import { renderNumber } from "@openfront/engine-lib/Format";
 import type {
   GameXpEligible,
   Progress,
@@ -105,7 +109,7 @@ import { StoreTracker } from "../../StoreTracking";
 import { SendWinnerEvent } from "../../Transport";
 import { UserSettings } from "../../UserSettings";
 import { shareGame } from "../../utilities/ShareGame";
-import { GameView } from "../../view";
+import { GameView, PlayerView } from "../../view";
 import { endScreenStats, type EndScreenStats } from "../EndScreenStats";
 import { HUD_BUTTON_MAIN, HUD_BUTTON_QUIET } from "../HudModal";
 import type { EndCardClan, EndCardMode } from "./EndCardSection";
@@ -218,6 +222,13 @@ export class WinModal extends LitElement implements Controller {
 
   @state()
   private isWin = false;
+
+  // Frente Orbital end-of-game screen: the winner's flag and name, and what
+  // every nation did.
+  @state()
+  private frenteStats: FrenteFinalStats[] | null = null;
+  @state()
+  private frenteWinner: { name: string; flag: string | null } | null = null;
 
   // The card at the top: the player who eliminated you, or the winner (a
   // player, or a Clan Wars clan). "none" shows today's screen.
@@ -379,6 +390,7 @@ export class WinModal extends LitElement implements Controller {
             ${this.renderStats()}
           </div>
           <div class="min-h-0 flex-1 overflow-y-auto px-3">
+            ${this.renderFrenteEnd()}
             <end-card-section
               .mode=${this.endCardMode}
               .view=${this.endCardView}
@@ -457,6 +469,129 @@ export class WinModal extends LitElement implements Controller {
         @legend-ceremony-closed=${this.onLegendCeremonyClosed}
       ></legend-ceremony>
     `;
+  }
+
+  private setFrenteEnd(
+    winner: Winner | undefined,
+    stats: FrenteFinalStats[] | null,
+  ): void {
+    this.frenteStats = stats;
+    this.frenteWinner = null;
+    if (winner === undefined) return;
+    let p: PlayerView | null = null;
+    if (winner[0] === "player") {
+      const w = this.game.playerByClientID(winner[1]);
+      p = w?.isPlayer() ? w : null;
+    } else if (winner[0] === "nation") {
+      p =
+        this.game.playerViews().find((v) => v.displayName() === winner[1]) ??
+        null;
+    } else {
+      // A team won: the title already names it, and teams have no flag.
+      return;
+    }
+    if (p !== null) {
+      this.frenteWinner = {
+        name: p.displayName(),
+        flag: p.cosmetics?.flag ?? null,
+      };
+    }
+  }
+
+  private renderFrenteEnd() {
+    if (this.frenteStats === null && this.frenteWinner === null) {
+      return nothing;
+    }
+    const rows = [...(this.frenteStats ?? [])].sort(
+      (a, b) => b.maxTiles - a.maxTiles,
+    );
+    const fmt = (n: number) => renderNumber(n);
+    const w = this.frenteWinner;
+    return html`<section class="mb-3">
+      ${
+        w
+          ? html`<div class="flex flex-col items-center gap-2 py-2">
+              ${
+                w.flag
+                  ? html`<img
+                      src=${assetUrl(w.flag)}
+                      alt=""
+                      class="h-24 w-36 rounded-md object-cover shadow-lg ring-2 ring-amber-300/70"
+                    />`
+                  : nothing
+              }
+              <div
+                class="text-xs font-bold uppercase tracking-widest text-amber-300"
+              >
+                ${translateText("frente.end.winner")}
+              </div>
+              <div class="text-3xl font-black">${w.name}</div>
+            </div>`
+          : nothing
+      }
+      ${
+        rows.length > 0
+          ? html`<div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="text-white/60">
+                  <tr>
+                    <th class="py-1 pr-2">
+                      ${translateText("frente.end.nation")}
+                    </th>
+                    <th class="px-1 text-right">
+                      💰 ${translateText("frente.end.gold")}
+                    </th>
+                    <th class="px-1 text-right">
+                      💥 ${translateText("frente.end.destroyed")}
+                    </th>
+                    <th class="px-1 text-right">
+                      🩸 ${translateText("frente.end.lost")}
+                    </th>
+                    <th class="px-1 text-right">
+                      🗺️ ${translateText("frente.end.territory")}
+                    </th>
+                    <th class="px-1 text-right">
+                      ☢️ ${translateText("frente.end.bombs")}
+                    </th>
+                    <th class="px-1 text-right">
+                      ⚡ ${translateText("frente.end.railgun")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows.map((r) => {
+                    const p = this.game.playerBySmallID(r.player);
+                    const pv = p.isPlayer() ? (p as PlayerView) : null;
+                    const flag = pv?.cosmetics?.flag;
+                    return html`<tr class="border-t border-white/10">
+                      <td class="py-1 pr-2">
+                        <span class="inline-flex items-center gap-1">
+                          ${
+                            flag
+                              ? html`<img
+                                  src=${assetUrl(flag)}
+                                  alt=""
+                                  class="h-3.5 w-5 rounded-[2px] object-cover"
+                                />`
+                              : nothing
+                          }
+                          <b>${pv?.displayName() ?? "?"}</b>
+                        </span>
+                      </td>
+                      <td class="px-1 text-right">${fmt(r.goldEarned)}</td>
+                      <td class="px-1 text-right">${r.destroyed}</td>
+                      <td class="px-1 text-right">${r.lost}</td>
+                      <td class="px-1 text-right">${fmt(r.maxTiles)}</td>
+                      <td class="px-1 text-right">${r.bombs}</td>
+                      <td class="px-1 text-right">${r.railgunShots}</td>
+                    </tr>`;
+                  })}
+                </tbody>
+              </table>
+            </div>`
+          : nothing
+      }
+    </section>`;
   }
 
   // The server's result for this game made the player a Legend: the moment
@@ -1723,6 +1858,7 @@ export class WinModal extends LitElement implements Controller {
       this.gameEnd ??= { winner, allPlayersStats, tick: this.game.ticks() };
     };
     winUpdates.forEach((wu) => {
+      this.setFrenteEnd(wu.winner, wu.frente ?? null);
       if (wu.winner === undefined) {
         // Match cancelled (e.g. a ranked 2v2 that didn't fill or fully
         // spawn): the game ends with no winner. Still vote the result to the

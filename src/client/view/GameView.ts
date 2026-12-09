@@ -34,6 +34,11 @@ import {
 import { TerrainMapData } from "@openfront/engine-lib/game/TerrainMapLoader";
 import { TerraNulliusImpl } from "@openfront/engine-lib/game/TerraNulliusImpl";
 import { UnitGrid } from "@openfront/engine-lib/game/UnitGrid";
+import {
+  frenteDesignKey,
+  frenteFlagDataUrl,
+  generatedFrenteDesign,
+} from "@openfront/shared/FrenteNation";
 import type { PlayerCard } from "@openfront/shared/PlayerCardSchemas";
 import { PlayerCosmetics, WirePlayer } from "@openfront/shared/WireSchemas";
 import { computeAllianceClusters } from "../render/frame/derive/AllianceClusters";
@@ -69,6 +74,19 @@ function readCosmeticVisibility(): CosmeticVisibility {
 }
 
 export class GameView implements GameLike {
+  /** Frente Orbital: flags already in use, so generated ones never repeat. */
+  private _takenDesigns = new Set<string>();
+
+  private generatedNationCosmetics(smallID: number): PlayerCosmetics {
+    const frente = generatedFrenteDesign(smallID * 31 + 7, this._takenDesigns);
+    this._takenDesigns.add(frenteDesignKey(frente));
+    return {
+      frente,
+      flag: frenteFlagDataUrl(frente),
+      color: { color: frente.colors[0] },
+    };
+  }
+
   private lastUpdate: GameUpdateViewData | null;
   private startTick: Tick | null = null;
   private smallIDToID = new Map<number, PlayerID>();
@@ -173,6 +191,11 @@ export class GameView implements GameLike {
     this._cosmetics = new Map(
       humans.map((h) => [h.clientID, h.cosmetics ?? {}]),
     );
+    for (const h of humans) {
+      if (h.cosmetics?.frente) {
+        this._takenDesigns.add(frenteDesignKey(h.cosmetics.frente));
+      }
+    }
     for (const h of humans) {
       if (h.card !== undefined) this._cards.set(h.clientID, h.card);
     }
@@ -368,10 +391,11 @@ export class GameView implements GameLike {
           // being looked up by name — some maps define multiple nations with
           // the same display name (e.g. India's and Pakistan's "Punjab").
           this._cosmetics.get(pu.clientID ?? "") ??
-            (pu.playerType === PlayerType.Nation && pu.nationFlag
-              ? ({
-                  flag: `/flags/${pu.nationFlag}.svg`,
-                } satisfies PlayerCosmetics)
+            // Frente Orbital: nations and tribes get a flag and colours of
+            // their own, different from everyone else's.
+            (pu.playerType === PlayerType.Nation ||
+            pu.playerType === PlayerType.Bot
+              ? this.generatedNationCosmetics(pu.smallID ?? 0)
               : undefined) ??
             {},
         );
@@ -499,13 +523,6 @@ export class GameView implements GameLike {
     this._trailIdsScratch.length = 0;
     for (const u of this._units.values()) {
       if (u.isActive() && TRAIL_TYPES.has(u.type())) {
-        this._trailIdsScratch.push(u.id());
-      } else if (
-        // Frente Orbital: the exhaust of a satellite's launch rocket.
-        u.isActive() &&
-        u.type() === UnitType.Satellite &&
-        u.targetTile() !== undefined
-      ) {
         this._trailIdsScratch.push(u.id());
       }
     }

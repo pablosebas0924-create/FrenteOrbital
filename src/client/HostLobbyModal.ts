@@ -50,6 +50,12 @@ import "./components/ToggleInputCard";
 import { inviteFriendsButton } from "./components/ui/InviteFriendsButton";
 import { modalHeader } from "./components/ui/ModalHeader";
 import { fetchCosmetics, InsufficientCurrency } from "./Cosmetics";
+import {
+  DEFAULT_RANDOM_EVENTS,
+  RandomEventsUi,
+  randomEventsConfig,
+  renderRandomEventsCards,
+} from "./frente/RandomEventsSettings";
 import { gamePortal } from "./GamePortal";
 import { SendSetLobbyScenarioEvent, SendSpectateEvent } from "./LobbyEvents";
 import {
@@ -59,16 +65,16 @@ import {
   saveLobbyPreset,
 } from "./LobbyPresets";
 import { JoinLobbyEvent } from "./Main";
+import "./scenario/LobbyScenarioCard";
 import {
   type LobbyScenarioRef,
   rememberLobbyScenario,
 } from "./scenario/LobbyScenario";
-import "./scenario/LobbyScenarioCard";
+import "./scenario/ScenarioPickerPanel";
 import {
   type DownloadedScenario,
   scenarioPickerAllowed,
 } from "./scenario/ScenarioPicker";
-import "./scenario/ScenarioPickerPanel";
 import { terrainMapFileLoader } from "./TerrainMapFileLoader";
 import { UserSettings } from "./UserSettings";
 import {
@@ -135,6 +141,7 @@ export class HostLobbyModal extends BaseModal {
   @state() private doomsdayClock: boolean = false;
   @state() private doomsdayClockSpeed: DoomsdayClockSpeed = "normal";
   @state() private overtime: boolean = false;
+  @state() private frenteEvents: RandomEventsUi = DEFAULT_RANDOM_EVENTS;
   @state() private overtimeStartMinutes: number | undefined = undefined;
   @state() private anonymizeNames: boolean = false;
   @state() private disableClanTags: boolean = false;
@@ -713,6 +720,10 @@ export class HostLobbyModal extends BaseModal {
         .onInput=${this.handleOvertimeMinutesInput}
         .onKeyDown=${this.handleOvertimeMinutesKeyDown}
       ></toggle-input-card>`,
+      ...renderRandomEventsCards(this.frenteEvents, (next) => {
+        this.frenteEvents = next;
+        void this.putGameConfig();
+      }),
       html`<toggle-input-card
         .labelKey=${"game_settings.win_threshold"}
         .checked=${this.winThreshold}
@@ -1292,6 +1303,7 @@ export class HostLobbyModal extends BaseModal {
     this.doomsdayClockSpeed = "normal";
     this.overtime = false;
     this.overtimeStartMinutes = undefined;
+    this.frenteEvents = DEFAULT_RANDOM_EVENTS;
     this.anonymizeNames = false;
     this.disableClanTags = false;
     this.disableClanTagsLoadedFor = null;
@@ -2281,6 +2293,7 @@ export class HostLobbyModal extends BaseModal {
                   startMinutes: this.overtimeStartMinutes ?? 30,
                 }
               : { enabled: false },
+            randomEvents: randomEventsConfig(this.frenteEvents),
             anonymizeNames: this.anonymizeNames,
             disableClanTags:
               (this.lobbyGameMode ?? this.gameMode) === GameMode.Team

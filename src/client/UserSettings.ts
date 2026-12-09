@@ -42,9 +42,8 @@ export function getDefaultKeybinds(isMac: boolean): Record<string, string> {
     // Frente Orbital
     buildAirport: "KeyZ",
     buildFighter: "KeyV",
-    buildSpacePort: "Shift+KeyZ",
-    buildSatellite: "Shift+KeyV",
     buildMilitaryBase: "Shift+KeyN",
+    buildPulseShield: "Shift+KeyZ",
     buildAircraftCarrier: "Shift+KeyC",
     buildRailgun: "Shift+KeyG",
     buildRailgunShot: "Shift+KeyX",

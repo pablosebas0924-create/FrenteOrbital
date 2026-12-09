@@ -30,19 +30,19 @@ import { MoveWarshipExecutionSnapshot } from "../execution/MoveWarshipExecution"
 import { NationExecutionSnapshot } from "../execution/NationExecution";
 import { NoOpExecutionSnapshot } from "../execution/NoOpExecution";
 import { NukeExecutionSnapshot } from "../execution/NukeExecution";
+import { PassiveStructureExecutionSnapshot } from "../execution/PassiveStructureExecution";
 import { PauseExecutionSnapshot } from "../execution/PauseExecution";
 import { PlayerExecutionSnapshot } from "../execution/PlayerExecution";
 import { PortExecutionSnapshot } from "../execution/PortExecution";
 import { QuickChatExecutionSnapshot } from "../execution/QuickChatExecution";
 import { RailgunExecutionSnapshot } from "../execution/RailgunExecution";
 import { RailgunShotExecutionSnapshot } from "../execution/RailgunShotExecution";
+import { RandomEventsExecutionSnapshot } from "../execution/RandomEventsExecution";
 import { RecomputeRailClusterExecutionSnapshot } from "../execution/RecomputeRailClusterExecution";
 import { RetreatExecutionSnapshot } from "../execution/RetreatExecution";
 import { SAMLauncherExecutionSnapshot } from "../execution/SAMLauncherExecution";
 import { SAMMissileExecutionSnapshot } from "../execution/SAMMissileExecution";
-import { SatelliteExecutionSnapshot } from "../execution/SatelliteExecution";
 import { ShellExecutionSnapshot } from "../execution/ShellExecution";
-import { SpacePortExecutionSnapshot } from "../execution/SpacePortExecution";
 import { SpawnExecutionSnapshot } from "../execution/SpawnExecution";
 import { SpawnTimerExecutionSnapshot } from "../execution/SpawnTimerExecution";
 import { TargetPlayerExecutionSnapshot } from "../execution/TargetPlayerExecution";
@@ -111,7 +111,8 @@ export const EXECUTION_SNAPSHOT_TYPES = [
   WinCheckExecutionSnapshot,
   // Frente Orbital
   AirportExecutionSnapshot,
-  SpacePortExecutionSnapshot,
+  PassiveStructureExecutionSnapshot,
+  RandomEventsExecutionSnapshot,
   CargoPlaneExecutionSnapshot,
   AlliesOnlyTradeExecutionSnapshot,
   FighterExecutionSnapshot,
@@ -119,5 +120,4 @@ export const EXECUTION_SNAPSHOT_TYPES = [
   RailgunExecutionSnapshot,
   RailgunShotExecutionSnapshot,
   EMFieldExecutionSnapshot,
-  SatelliteExecutionSnapshot,
 ] as unknown as readonly ExecutionSnapshotType<unknown>[];

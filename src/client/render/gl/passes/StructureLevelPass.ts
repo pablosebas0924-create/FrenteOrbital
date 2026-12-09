@@ -23,8 +23,8 @@ import {
   UT_MISSILE_SILO,
   UT_PORT,
   UT_RAILGUN,
+  UT_PULSE_SHIELD,
   UT_SAM_LAUNCHER,
-  UT_SPACE_PORT,
 } from "../../types";
 import { DynamicInstanceBuffer } from "../DynamicBuffer";
 import type { RenderSettings } from "../RenderSettings";
@@ -56,9 +56,9 @@ const STRUCTURE_ORDER = [
   UT_SAM_LAUNCHER,
   UT_MISSILE_SILO,
   UT_AIRPORT,
-  UT_SPACE_PORT,
   UT_MILITARY_BASE,
   UT_RAILGUN,
+  UT_PULSE_SHIELD,
 ] as const;
 
 /** Max characters per level label (handles up to "99"). */

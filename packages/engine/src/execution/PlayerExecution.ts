@@ -21,6 +21,7 @@ import type {
   SnapshotReader,
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
+import { frenteEvent } from "./StrikeUtil";
 
 const TICKS_PER_CLUSTER_CALC = 20;
 
@@ -57,8 +58,14 @@ export class PlayerExecution implements Execution {
 
   tick(ticks: number) {
     this.player.decayRelations();
+    this.player.addFrenteStat("maxTiles", this.player.numTilesOwned());
     for (const u of this.player.units()) {
       if (!Structures.has(u.type())) {
+        continue;
+      }
+      // A railgun mounted on an aircraft carrier sits on water and rides
+      // with its carrier (RailgunExecution handles its fate).
+      if (u.type() === UnitType.Railgun && u.targetUnit() !== undefined) {
         continue;
       }
 
@@ -93,12 +100,18 @@ export class PlayerExecution implements Execution {
         .filter((p) => p.type() !== PlayerType.Bot).length;
       this.mg.stats().recordDeathPosition(this.player, stillStanding + 1);
       this.mg.stats().playerKilled(this.player, ticks);
+      frenteEvent(this.mg, "eliminated", this.player);
       return;
     }
 
     const troopInc = this.config.troopIncreaseRate(this.player);
     this.player.addTroops(troopInc);
-    const goldFromWorkers = this.config.goldAdditionRate(this.player);
+    let goldFromWorkers = this.config.goldAdditionRate(this.player);
+    // Frente Orbital: an economic crisis cuts the income.
+    if (this.mg.frenteWeather()?.inCrisis(this.player.smallID())) {
+      goldFromWorkers =
+        (goldFromWorkers * BigInt(this.config.crisisIncomePercent())) / 100n;
+    }
     this.player.addGold(goldFromWorkers);
 
     // Record stats

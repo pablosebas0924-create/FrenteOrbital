@@ -8,6 +8,7 @@ import {
   effectiveCardBackground,
   ownsPlayerCard,
 } from "@openfront/shared/CosmeticSchemas";
+import { frenteFlagDataUrl } from "@openfront/shared/FrenteNation";
 import { decodePatternData } from "@openfront/shared/PatternDecoder";
 import {
   isFreeTrackerStat,
@@ -158,6 +159,13 @@ export class PrivilegeCheckerImpl implements PrivilegeChecker {
     // response (resolveVerifiedJoin below).
     if (refs.verified === true) {
       cosmetics.verified = true;
+    }
+    // Frente Orbital: a designed nation needs no entitlement. Its flag and
+    // main colour replace any other flag or colour.
+    if (refs.frente) {
+      cosmetics.frente = refs.frente;
+      cosmetics.flag = frenteFlagDataUrl(refs.frente);
+      cosmetics.color = { color: refs.frente.colors[0] };
     }
 
     return { type: "allowed", cosmetics };

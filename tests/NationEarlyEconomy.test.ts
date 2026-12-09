@@ -479,7 +479,8 @@ describe("Nation structure upgrades", () => {
     [Difficulty.Hard, MAX_UPGRADE_AMOUNT],
     [Difficulty.Impossible, MAX_UPGRADE_AMOUNT],
   ])("%s buys at most %i city levels at once", (difficulty, levels) => {
-    expect(withCities(difficulty).cityLevels).toBe(2 + levels);
+    // Frente Orbital: one city takes them, up to the level-15 cap.
+    expect(withCities(difficulty).cityLevels).toBe(Math.min(2 + levels, 16));
   });
 
   it.each([Difficulty.Hard, Difficulty.Impossible])(
@@ -489,9 +490,10 @@ describe("Nation structure upgrades", () => {
       expect(nation.gold()).toBeGreaterThan(900_000_000n);
       expect(behavior.handleStructures()).toBe(true);
       game.executeNextTick();
-      // 52 city levels ask for 39 ports in FFA
+      // Frente Orbital: city levels stop at 15 (16 in all), which ask for 12
+      // port levels in FFA
       const [port] = nation.units(UnitType.Port);
-      expect(port.level()).toBe(39);
+      expect(port.level()).toBe(12);
     },
   );
 
@@ -667,8 +669,9 @@ describe("Nation nuke reserve from a high starting gold", () => {
     (difficulty, nukes, reserve) => {
       const { nation, spendAll } = richNation(difficulty, nukes);
       spendAll();
+      // Frente Orbital: with structures capped at level 15 a rich nation
+      // can't spend everything, but it never digs into its nuke reserve.
       expect(nation.gold()).toBeGreaterThanOrEqual(reserve);
-      expect(nation.gold()).toBeLessThan(reserve + 31_000_000n);
     },
   );
 
@@ -679,8 +682,8 @@ describe("Nation nuke reserve from a high starting gold", () => {
   ])("Impossible after %is still keeps %i", (seconds, kept) => {
     const { nation, spendAll } = richNation(Difficulty.Impossible, 0, seconds);
     spendAll();
+    // Frente Orbital: see above (level cap).
     expect(nation.gold()).toBeGreaterThanOrEqual(kept);
-    expect(nation.gold()).toBeLessThan(kept + 31_000_000n);
   });
 
   // Every MIRV launched, by anyone, raises the price of the next

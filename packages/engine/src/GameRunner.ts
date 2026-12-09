@@ -45,10 +45,12 @@ import { structureExecution } from "./execution/ConstructionExecution";
 import { DoomsdayClockExecution } from "./execution/DoomsdayClockExecution";
 import { Executor } from "./execution/ExecutionManager";
 import { PlayerExecution } from "./execution/PlayerExecution";
+import { RandomEventsExecution } from "./execution/RandomEventsExecution";
 import { RecomputeRailClusterExecution } from "./execution/RecomputeRailClusterExecution";
 import { SpawnTimerExecution } from "./execution/SpawnTimerExecution";
 import { WarshipExecution } from "./execution/WarshipExecution";
 import { WinCheckExecution } from "./execution/WinCheckExecution";
+import { renameNationsForFrente } from "./game/FrenteNationNames";
 import { Game, Player } from "./game/Game";
 import { createGame } from "./game/GameImpl";
 import { humanDisconnects, humanStatsSnapshot } from "./game/HumanStats";
@@ -86,12 +88,17 @@ export async function createGameRunner(
     );
   });
 
-  const nations = createNationsForGame(
-    gameStart,
-    gameMap.nations,
-    gameMap.additionalNations,
-    humans.length,
-    random,
+  // Frente Orbital: computer nations get invented names (and flags).
+  const nations = renameNationsForFrente(
+    createNationsForGame(
+      gameStart,
+      gameMap.nations,
+      gameMap.additionalNations,
+      humans.length,
+      random,
+    ),
+    humans.map((h) => h.name),
+    simpleHash(gameStart.gameID) ^ 0x5f0e,
   );
 
   const game: Game = createGame(
@@ -289,6 +296,13 @@ export class GameRunner {
   /** What every running game has, however it started. */
   private addRunningGameExecutions(): void {
     this.game.addExecution(new WinCheckExecution());
+    // Frente Orbital: storms and economic crises (off in the tutorial).
+    if (
+      this.game.config().randomEvents().enabled &&
+      this.game.config().gameConfig().tutorial !== true
+    ) {
+      this.game.addExecution(new RandomEventsExecution());
+    }
     if (this.game.config().doomsdayClockConfig().enabled) {
       this.game.addExecution(new DoomsdayClockExecution());
     }

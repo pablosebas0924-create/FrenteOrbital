@@ -135,7 +135,8 @@ type NationFields = Omit<Extract<Edit, { type: "set_nation" }>, "type" | "id">;
 
 /** How far from a unit, in CSS px, a click still hits it. */
 const UNIT_REACH = 10;
-const MAX_STRUCTURE_LEVEL = 100;
+// Frente Orbital: structures top out at level 15 (Config.maxStructureLevel).
+const MAX_STRUCTURE_LEVEL = 15;
 
 const UNIT_NAMES: Record<UnitPick, string> = {
   [UnitType.City]: "unit_type.city",
@@ -146,8 +147,8 @@ const UNIT_NAMES: Record<UnitPick, string> = {
   [UnitType.Factory]: "unit_type.factory",
   [UnitType.Warship]: "unit_type.warship",
   [UnitType.Airport]: "unit_type.airport",
-  [UnitType.SpacePort]: "unit_type.space_port",
   [UnitType.MilitaryBase]: "unit_type.military_base",
+  [UnitType.PulseShield]: "unit_type.pulse_shield",
   [UnitType.Railgun]: "unit_type.railgun",
 };
 
@@ -174,8 +175,7 @@ const DISABLEABLE_UNITS: [UnitType, string][] = [
   [UnitType.MIRV, "unit_type.mirv"],
   [UnitType.Factory, "unit_type.factory"],
   [UnitType.Airport, "unit_type.airport"],
-  [UnitType.SpacePort, "unit_type.space_port"],
-  [UnitType.Satellite, "unit_type.satellite"],
+  [UnitType.PulseShield, "unit_type.pulse_shield"],
   [UnitType.MilitaryBase, "unit_type.military_base"],
   [UnitType.Fighter, "unit_type.fighter"],
   [UnitType.AircraftCarrier, "unit_type.aircraft_carrier"],

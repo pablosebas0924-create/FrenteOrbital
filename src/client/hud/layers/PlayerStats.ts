@@ -53,6 +53,7 @@ export class PlayerStats extends StatsTable {
           name: player.name(),
           clanTag: player.clanTag(),
           color: player.territoryColor().toRgbString(),
+          flag: player.cosmetics?.flag,
           values,
           emphasized:
             myPlayer !== null &&

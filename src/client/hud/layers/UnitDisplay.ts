@@ -169,8 +169,7 @@ export class UnitDisplay extends LitElement implements Controller {
   private _defensePost = 0;
   private _samLauncher = 0;
   private _airports = 0;
-  private _spacePorts = 0;
-  private _satellites = 0;
+  private _pulseShields = 0;
   private _militaryBases = 0;
   private _fighters = 0;
   private _carriers = 0;
@@ -730,8 +729,7 @@ export class UnitDisplay extends LitElement implements Controller {
     this._factories = player.totalUnitLevels(UnitType.Factory);
     this._warships = player.totalUnitLevels(UnitType.Warship);
     this._airports = player.totalUnitLevels(UnitType.Airport);
-    this._spacePorts = player.totalUnitLevels(UnitType.SpacePort);
-    this._satellites = player.totalUnitLevels(UnitType.Satellite);
+    this._pulseShields = player.totalUnitLevels(UnitType.PulseShield);
     this._militaryBases = player.totalUnitLevels(UnitType.MilitaryBase);
     this._fighters = player.totalUnitLevels(UnitType.Fighter);
     this._carriers = player.totalUnitLevels(UnitType.AircraftCarrier);
@@ -805,19 +803,19 @@ export class UnitDisplay extends LitElement implements Controller {
               needs,
             )}
             ${this.renderUnitItem(
+              "airport",
+              this._airports,
+              UnitType.Airport,
+              "airport",
+              this.getHotkey("buildAirport", "KeyZ"),
+              needs,
+            )}
+            ${this.renderUnitItem(
               "shield",
               this._defensePost,
               UnitType.DefensePost,
               "defense_post",
               this.getHotkey("buildDefensePost", "Digit4"),
-              needs,
-            )}
-            ${this.renderUnitItem(
-              "missile-silo",
-              this._missileSilo,
-              UnitType.MissileSilo,
-              "missile_silo",
-              this.getHotkey("buildMissileSilo", "Digit5"),
               needs,
             )}
             ${this.renderUnitItem(
@@ -829,59 +827,19 @@ export class UnitDisplay extends LitElement implements Controller {
               needs,
             )}
             ${this.renderUnitItem(
+              "pulse-shield",
+              this._pulseShields,
+              UnitType.PulseShield,
+              "pulse_shield",
+              this.getHotkey("buildPulseShield", "Shift+KeyZ"),
+              needs,
+            )}
+            ${this.renderUnitItem(
               "warship",
               this._warships,
               UnitType.Warship,
               "warship",
               this.getHotkey("buildWarship", "Digit7"),
-              needs,
-            )}
-            ${this.renderUnitItem(
-              "atom-bomb",
-              null,
-              UnitType.AtomBomb,
-              "atom_bomb",
-              this.getHotkey("buildAtomBomb", "Digit8"),
-              needs,
-            )}
-            ${this.renderUnitItem(
-              "hydrogen-bomb",
-              null,
-              UnitType.HydrogenBomb,
-              "hydrogen_bomb",
-              this.getHotkey("buildHydrogenBomb", "Digit9"),
-              needs,
-            )}
-            ${this.renderUnitItem(
-              "mirv",
-              null,
-              UnitType.MIRV,
-              "mirv",
-              this.getHotkey("buildMIRV", "Digit0"),
-              needs,
-            )}
-            ${this.renderUnitItem(
-              "airport",
-              this._airports,
-              UnitType.Airport,
-              "airport",
-              this.getHotkey("buildAirport", "KeyZ"),
-              needs,
-            )}
-            ${this.renderUnitItem(
-              "space-port",
-              this._spacePorts,
-              UnitType.SpacePort,
-              "space_port",
-              this.getHotkey("buildSpacePort", "Shift+KeyZ"),
-              needs,
-            )}
-            ${this.renderUnitItem(
-              "satellite",
-              this._satellites,
-              UnitType.Satellite,
-              "satellite",
-              this.getHotkey("buildSatellite", "Shift+KeyV"),
               needs,
             )}
             ${this.renderUnitItem(
@@ -906,6 +864,38 @@ export class UnitDisplay extends LitElement implements Controller {
               UnitType.AircraftCarrier,
               "aircraft_carrier",
               this.getHotkey("buildAircraftCarrier", "Shift+KeyC"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "missile-silo",
+              this._missileSilo,
+              UnitType.MissileSilo,
+              "missile_silo",
+              this.getHotkey("buildMissileSilo", "Digit5"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "atom-bomb",
+              null,
+              UnitType.AtomBomb,
+              "atom_bomb",
+              this.getHotkey("buildAtomBomb", "Digit8"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "hydrogen-bomb",
+              null,
+              UnitType.HydrogenBomb,
+              "hydrogen_bomb",
+              this.getHotkey("buildHydrogenBomb", "Digit9"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "mirv",
+              null,
+              UnitType.MIRV,
+              "mirv",
+              this.getHotkey("buildMIRV", "Digit0"),
               needs,
             )}
             ${this.renderUnitItem(

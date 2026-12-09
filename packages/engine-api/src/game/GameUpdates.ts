@@ -124,6 +124,9 @@ export enum GameUpdateType {
   SpawnPhaseEnd,
   GamePaused,
   DonateEvent,
+  // Frente Orbital
+  FrenteEvent,
+  FrenteWeather,
 }
 
 export type GameUpdate =
@@ -149,7 +152,9 @@ export type GameUpdate =
   | EmbargoUpdate
   | SpawnPhaseEndUpdate
   | GamePausedUpdate
-  | DonateEventUpdate;
+  | DonateEventUpdate
+  | FrenteEventUpdate
+  | FrenteWeatherUpdate;
 
 export interface BonusEventUpdate {
   type: GameUpdateType.BonusEvent;
@@ -184,6 +189,42 @@ export interface ConquestUpdate {
   conquerorId: PlayerID;
   conqueredId: PlayerID;
   gold: Gold;
+}
+
+/**
+ * Frente Orbital battle feed: something every player hears about. Players
+ * are small IDs; `label` carries a detail (bomb type, gold percent...).
+ */
+export type FrenteEventKind =
+  | "nuke_launch"
+  | "railgun_fire"
+  | "shield_deflect"
+  | "shield_stop"
+  | "shield_fail"
+  | "carrier_sunk"
+  | "alliance"
+  | "betrayal"
+  | "eliminated"
+  | "storm_start"
+  | "storm_end"
+  | "crisis_start"
+  | "crisis_end";
+
+export interface FrenteEventUpdate {
+  type: GameUpdateType.FrenteEvent;
+  kind: FrenteEventKind;
+  player: number | null;
+  other: number | null;
+  tile: TileRef | null;
+  label: string | null;
+}
+
+/** Frente Orbital: every storm on the map (sent while there is weather). */
+export interface FrenteWeatherUpdate {
+  type: GameUpdateType.FrenteWeather;
+  storms: { id: number; x: number; y: number; radius: number }[];
+  /** Small IDs of nations in an economic crisis. */
+  crisis: number[];
 }
 
 export interface DonateEventUpdate {
@@ -368,6 +409,19 @@ export interface WinUpdate {
   type: GameUpdateType.Win;
   allPlayersStats: AllPlayersStats;
   winner: Winner;
+  /** Frente Orbital end-of-game table, one row per nation that played. */
+  frente?: FrenteFinalStats[];
+}
+
+export interface FrenteFinalStats {
+  /** Small ID of the nation. */
+  player: number;
+  goldEarned: number;
+  destroyed: number;
+  lost: number;
+  maxTiles: number;
+  bombs: number;
+  railgunShots: number;
 }
 
 export interface HashUpdate {

@@ -127,7 +127,8 @@ describe("mobile UnitDisplay layout", () => {
       expect(grid?.classList.contains("lg:auto-cols-max")).toBe(true);
       expect(grid?.classList.contains("side-bar:grid-flow-row")).toBe(true);
       expect(grid?.classList.contains("side-bar:grid-cols-1")).toBe(true);
-      expect(grid?.children).toHaveLength(15);
+      // Frente Orbital: 17 units, ordered economy → defence → forces → strategic.
+      expect(grid?.children).toHaveLength(17);
     } finally {
       display.remove();
     }
@@ -940,7 +941,7 @@ describe("mobile UnitDisplay layout", () => {
     const { display } = makeDisplay();
     try {
       await display.updateComplete;
-      const warshipItem = display.querySelectorAll(".unit-display-grid > *")[6];
+      const warshipItem = display.querySelectorAll(".unit-display-grid > *")[7];
       warshipItem.dispatchEvent(new MouseEvent("mouseenter"));
       await display.updateComplete;
 
@@ -958,7 +959,7 @@ describe("mobile UnitDisplay layout", () => {
         await display.updateComplete;
         const warshipItem = display.querySelectorAll(
           ".unit-display-grid > *",
-        )[6];
+        )[7];
         warshipItem.dispatchEvent(new MouseEvent("mouseenter"));
         await display.updateComplete;
 

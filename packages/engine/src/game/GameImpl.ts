@@ -25,6 +25,7 @@ import {
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
 import {
+  FrenteEventKind,
   GameUpdate,
   GameUpdateType,
 } from "@openfront/engine-api/game/GameUpdates";
@@ -86,6 +87,7 @@ import type {
 } from "../snapshot/SnapshotContext";
 import { AllianceImpl } from "./AllianceImpl";
 import { AllianceRequestImpl } from "./AllianceRequestImpl";
+import type { FrenteWeather } from "./FrenteWeather";
 import {
   Alliance,
   AllianceRequest,
@@ -282,6 +284,17 @@ export class GameImpl implements Game {
   }
   miniMap(): GameMap {
     return this.miniGameMap;
+  }
+
+  private _frenteWeather: FrenteWeather | null = null;
+
+  frenteWeather(): FrenteWeather | null {
+    // ?? null: a game restored from a snapshot starts without the field.
+    return this._frenteWeather ?? null;
+  }
+
+  setFrenteWeather(weather: FrenteWeather): void {
+    this._frenteWeather = weather;
   }
 
   addUpdate(update: GameUpdate) {
@@ -543,6 +556,7 @@ export class GameImpl implements Game {
     (recipient as PlayerImpl)._alliances.push(alliance);
     this.stats().allianceFormed(requestor);
     this.stats().allianceFormed(recipient);
+    this.frenteFeed("alliance", requestor, recipient);
     return alliance;
   }
 
@@ -1193,6 +1207,18 @@ export class GameImpl implements Game {
     });
   }
 
+  /** Frente Orbital battle feed (see StrikeUtil.frenteEvent). */
+  private frenteFeed(kind: FrenteEventKind, player: Player, other: Player) {
+    this.addUpdate({
+      type: GameUpdateType.FrenteEvent,
+      kind,
+      player: player.smallID(),
+      other: other.smallID(),
+      tile: null,
+      label: null,
+    });
+  }
+
   public breakAlliance(breaker: Player, alliance: MutableAlliance) {
     let other: Player;
     if (alliance.requestor() === breaker) {
@@ -1208,6 +1234,7 @@ export class GameImpl implements Game {
     const duration = this._ticks - alliance.createdAt();
     if (!other.isTraitor() && !other.isDisconnected()) {
       breaker.markTraitor();
+      this.frenteFeed("betrayal", breaker, other);
       // Only a real betrayal counts as being betrayed. Gated on the same
       // condition as markTraitor so that a teammate dropping their connection
       // is not recorded as having stabbed anyone in the back.
@@ -1331,6 +1358,20 @@ export class GameImpl implements Game {
       type: GameUpdateType.Win,
       winner: winner === null ? undefined : this.makeWinner(winner),
       allPlayersStats,
+      frente: this.allPlayers()
+        .filter((p) => p.hasSpawned() && p.type() !== PlayerType.Bot)
+        .map((p) => {
+          const s = p.frenteStats();
+          return {
+            player: p.smallID(),
+            goldEarned: Number(p.goldEarned()),
+            destroyed: s.destroyed,
+            lost: s.lost,
+            maxTiles: s.maxTiles,
+            bombs: s.bombs,
+            railgunShots: s.railgunShots,
+          };
+        }),
     });
   }
 

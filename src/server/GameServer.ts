@@ -24,6 +24,7 @@ import { adjustForTeams } from "@openfront/engine-lib/game/TeamAssignment";
 import { isAdminRole } from "@openfront/shared/ApiSchemas";
 import { CloseCode, CloseReason } from "@openfront/shared/CloseCodes";
 import { GameEnv } from "@openfront/shared/configuration/Env";
+import { frenteDesignKey, frenteNameKey } from "@openfront/shared/FrenteNation";
 import {
   createPartialGameRecord,
   keptWhilePaused,
@@ -662,6 +663,33 @@ export class GameServer {
     return { username: client.username, clanTag: client.clanTag };
   }
 
+  /** Another player in the room with the same nation name or flag. */
+  private nationClash(
+    client: Client,
+  ): "nation-name-taken" | "nation-flag-taken" | null {
+    // Only Frente Orbital clients (they send a nation design) are checked.
+    const design = client.cosmetics?.frente;
+    if (design === undefined) return null;
+    const others = this.clients
+      .active()
+      .filter(
+        (c) =>
+          c.persistentID !== client.persistentID &&
+          c.clientID !== client.clientID &&
+          !c.spectator &&
+          c.cosmetics?.frente !== undefined,
+      );
+    const name = frenteNameKey(client.username);
+    if (others.some((c) => frenteNameKey(c.username) === name)) {
+      return "nation-name-taken";
+    }
+    const key = frenteDesignKey(design);
+    if (others.some((c) => frenteDesignKey(c.cosmetics!.frente!) === key)) {
+      return "nation-flag-taken";
+    }
+    return null;
+  }
+
   public joinClient(client: Client): JoinResult {
     // e.g. the host left an unstarted lobby and GameManager hasn't pruned
     // it yet. Distinct from "rejected" so the worker does not tell a player
@@ -776,6 +804,23 @@ export class GameServer {
             type: "error",
             error: "full-lobby",
           } satisfies ServerErrorMessage,
+          this.zbinCtx,
+        ),
+      );
+      return "rejected";
+    }
+
+    // Frente Orbital: every nation needs its own name and flag. The player
+    // is sent back to the nation creator to change theirs.
+    const clash = client.spectator ? null : this.nationClash(client);
+    if (clash !== null) {
+      this.log.info("nation clash, rejecting", {
+        clientID: client.clientID,
+        clash,
+      });
+      client.ws.send(
+        encodeServerMessage(
+          { type: "error", error: clash } satisfies ServerErrorMessage,
           this.zbinCtx,
         ),
       );

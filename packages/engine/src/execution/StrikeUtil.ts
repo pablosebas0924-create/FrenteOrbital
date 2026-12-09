@@ -1,5 +1,9 @@
 import { TileRef } from "@openfront/engine-api/game/GameMap";
 import { Structures, UnitType } from "@openfront/engine-api/game/GameTypes";
+import {
+  FrenteEventKind,
+  GameUpdateType,
+} from "@openfront/engine-api/game/GameUpdates";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import { Game, Player, Unit } from "../game/Game";
 
@@ -90,13 +94,21 @@ export function emFieldRadius(mg: Game, field: Unit): number {
   return (outer * field.health()) / max;
 }
 
-/** Moves `unit` up to `speed` tiles toward `goal`; true once there. */
+/**
+ * Moves `unit` up to `speed` tiles toward `goal`; true once there. Planes
+ * fly at half speed inside a storm (railgun slugs pass `slowedByStorms`
+ * false).
+ */
 export function flyToward(
   mg: Game,
   unit: { tile(): TileRef; move(t: TileRef): void },
   goal: TileRef,
   speed: number,
+  slowedByStorms = true,
 ): boolean {
+  if (slowedByStorms && mg.frenteWeather()?.inStorm(unit.tile())) {
+    speed = Math.max(1, Math.floor(speed / 2));
+  }
   const x = mg.x(unit.tile());
   const y = mg.y(unit.tile());
   const dx = mg.x(goal) - x;
@@ -133,4 +145,58 @@ export function alliedTradeGold(
 ): bigint {
   if (a === b || !(a.isAlliedWith(b) || a.isOnSameTeam(b))) return gold;
   return (gold * BigInt(100 + mg.config().alliedTradeBonusPercent())) / 100n;
+}
+
+/** Announces something in every player's battle feed. */
+export function frenteEvent(
+  mg: Game,
+  kind: FrenteEventKind,
+  player: Player | null,
+  other: Player | null = null,
+  tile: TileRef | null = null,
+  label: string | null = null,
+): void {
+  mg.addUpdate({
+    type: GameUpdateType.FrenteEvent,
+    kind,
+    player: player?.smallID() ?? null,
+    other: other?.smallID() ?? null,
+    tile,
+    label,
+  });
+}
+
+/**
+ * The finished pulse shield whose zone covers `tile`, if any. With a
+ * `shooter`, only shields of other, non-teammate nations count (a nation's
+ * shields never stop its own slugs).
+ */
+export function shieldOver(
+  mg: Game,
+  tile: TileRef,
+  shooter?: Player,
+): Unit | null {
+  const config = mg.config();
+  const maxRange = config.pulseShieldRange(config.maxStructureLevel());
+  let best: Unit | null = null;
+  let bestD2 = Infinity;
+  for (const { unit, distSquared } of mg.nearbyUnits(
+    tile,
+    maxRange,
+    UnitType.PulseShield,
+  )) {
+    if (!unit.isActive() || unit.isUnderConstruction()) continue;
+    const owner = unit.owner();
+    if (
+      shooter !== undefined &&
+      (owner === shooter || shooter.isOnSameTeam(owner))
+    ) {
+      continue;
+    }
+    const r = config.pulseShieldRange(unit.level());
+    if (distSquared > r * r || distSquared >= bestD2) continue;
+    best = unit;
+    bestD2 = distSquared;
+  }
+  return best;
 }

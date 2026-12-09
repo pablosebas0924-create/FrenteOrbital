@@ -96,8 +96,8 @@ function getStructureRatios(
       ratioPerCity: 0.15,
       perceivedCostIncreasePerOwned: 1,
     },
-    [UnitType.SpacePort]: {
-      ratioPerCity: 0.1,
+    [UnitType.PulseShield]: {
+      ratioPerCity: 0.15,
       perceivedCostIncreasePerOwned: 1,
     },
     [UnitType.Railgun]: {
@@ -116,8 +116,9 @@ const FRENTE_STRUCTURE_RULES: Partial<
 > = {
   [UnitType.Airport]: { minCities: 5, max: 4 },
   [UnitType.MilitaryBase]: { minCities: 6, max: 3 },
-  [UnitType.SpacePort]: { minCities: 7, max: 1 },
   [UnitType.Railgun]: { minCities: 9, max: 1 },
+  // Only once a rival owns a railgun (see usesStructure).
+  [UnitType.PulseShield]: { minCities: 4, max: 4 },
 };
 
 /** Perceived cost increase percentage per city owned */
@@ -783,7 +784,7 @@ export class NationStructureBehavior implements NukeFund {
       // Frente Orbital
       UnitType.Airport,
       UnitType.MilitaryBase,
-      UnitType.SpacePort,
+      UnitType.PulseShield,
       UnitType.Railgun,
     ];
 
@@ -822,8 +823,24 @@ export class NationStructureBehavior implements NukeFund {
         return nukesEnabled && !config.isUnitDisabled(UnitType.MissileSilo);
       case UnitType.MilitaryBase:
         return !config.isUnitDisabled(UnitType.Fighter);
-      case UnitType.SpacePort:
-        return !config.isUnitDisabled(UnitType.Satellite);
+      case UnitType.PulseShield:
+        // Shields only stop railgun slugs: worth it once a rival has a gun
+        // (and only for a nation with something to protect).
+        if (
+          this.player.unitsOwned(UnitType.City) <
+          (FRENTE_STRUCTURE_RULES[UnitType.PulseShield]?.minCities ?? 4)
+        ) {
+          return false;
+        }
+        return this.game
+          .players()
+          .some(
+            (p) =>
+              p !== this.player &&
+              !this.player.isOnSameTeam(p) &&
+              !this.player.isAlliedWith(p) &&
+              p.units(UnitType.Railgun).length > 0,
+          );
       case UnitType.Railgun:
         return (
           !config.isUnitDisabled(UnitType.RailgunShot) &&

@@ -182,9 +182,14 @@ describe("MapFiles", () => {
       files,
       () => {},
     );
-    expect(runner.game.nations().map((n) => n.playerInfo.name)).toEqual(
-      files.manifest.nations.map((n) => n.name),
+    // Frente Orbital: the manifest's nations play (at their spawn points),
+    // under invented names of their own.
+    const nations = runner.game.nations();
+    expect(nations.map((n) => n.spawnCell?.x)).toEqual(
+      files.manifest.nations.map((n) => n.coordinates?.[0]),
     );
+    const names = nations.map((n) => n.playerInfo.name);
+    expect(new Set(names).size).toBe(names.length);
   });
 
   test("a Custom snapshot restores only onto the files it was taken on", async () => {

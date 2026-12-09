@@ -17,7 +17,7 @@ const STEP = 10;
  * Frente Orbital — Zona electromagnética.
  *
  * Left where a railgun slug lands. Nobody can conquer (and so build on) the
- * scorched tiles inside it (see isEMLocked). Over emFieldLockTicks (10 min)
+ * scorched tiles inside it (see isEMLocked). Over emFieldLockTicks (5 min)
  * it shrinks steadily: the unowned scorched ground it uncovers is cleaned,
  * and at the end the zone is gone. Its health is the fraction left
  * (maxHealth = full size), so clients can draw the current radius.

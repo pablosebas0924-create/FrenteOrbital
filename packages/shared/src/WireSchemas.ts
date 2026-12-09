@@ -31,6 +31,7 @@ import {
   UsernameSchema,
   WinnerSchema,
 } from "@openfront/engine-api/Schemas";
+import { FrenteNationSchema } from "./FrenteNation";
 
 export type ClientMessage =
   | ClientSendWinnerMessage
@@ -480,6 +481,8 @@ export const PlayerCosmeticRefsSchema = z.object({
   verified: z.boolean().optional(),
   // Client-side per-game anonymize flags (privacy toggle & options).
   anonymize: ClientAnonymizeSchema.optional(),
+  // Frente Orbital: the nation the player designed (colours and flag).
+  frente: FrenteNationSchema.optional(),
 });
 
 export const FlagSchema = z.string();
@@ -525,6 +528,9 @@ export const PlayerCosmeticsSchema = z.object({
   effects: z.record(z.string(), PlayerEffectSchema).optional(),
   // Plays under the verified account username — renders the blue check.
   verified: z.boolean().optional(),
+  // Frente Orbital: the player's nation design (the flag above is drawn
+  // from it).
+  frente: FrenteNationSchema.optional(),
 });
 
 // A player as the server sends and records it: what the engine reads
