@@ -27,7 +27,7 @@ export function getDefaultKeybinds(isMac: boolean): Record<string, string> {
   return {
     toggleView: "Space",
     preventStacking: "KeyH",
-    coordinateGrid: "KeyM",
+    coordinateGrid: "Shift+KeyM",
     performanceOverlay: "Shift+KeyD",
     buildCity: "Digit1",
     buildFactory: "Digit2",
@@ -39,30 +39,30 @@ export function getDefaultKeybinds(isMac: boolean): Record<string, string> {
     buildAtomBomb: "Digit8",
     buildHydrogenBomb: "Digit9",
     buildMIRV: "Digit0",
-    // Frente Orbital: one key each, on keys nothing else uses (every letter
-    // already has a job). Labels for a Spanish keyboard in brackets.
-    buildAirport: "IntlBackslash", // <
+    // Frente Orbital: one letter each. The functions that had those letters
+    // (rarely used, or easy to trigger by accident) moved to Shift+letter.
+    buildAirport: "KeyL",
     buildFighter: "KeyV",
-    buildMilitaryBase: "Semicolon", // Ñ
+    buildMilitaryBase: "KeyM",
     buildPulseShield: "KeyZ",
-    buildAircraftCarrier: "Backslash", // Ç
-    buildSubmarine: "BracketRight", // +
-    buildRailgun: "Backquote", // º
-    buildRailgunShot: "Slash", // -
+    buildAircraftCarrier: "KeyO",
+    buildSubmarine: "KeyU",
+    buildRailgun: "KeyJ",
+    buildRailgunShot: "KeyX",
     attackRatioDown: "KeyT",
     attackRatioUp: "KeyY",
     boatAttack: "KeyB",
     groundAttack: "KeyG",
     retaliateAttack: "Shift+KeyR",
     requestAlliance: "KeyK",
-    breakAlliance: "KeyL",
+    breakAlliance: "Shift+KeyL",
     targetPlayer: "KeyN",
-    donateTroops: "KeyJ",
-    donateGold: "KeyO",
+    donateTroops: "Shift+KeyJ",
+    donateGold: "Shift+KeyO",
     emojiMenu: "KeyF",
     quickChat: "KeyR",
     playerPanel: "KeyI",
-    swapDirection: "KeyU",
+    swapDirection: "Shift+KeyU",
     zoomOut: "KeyQ",
     zoomIn: "KeyE",
     zoomOutMinus: "Minus",
@@ -84,7 +84,7 @@ export function getDefaultKeybinds(isMac: boolean): Record<string, string> {
     boxSelectWarships: "ShiftLeft",
     shiftKey: "ShiftLeft",
     resetGfx: "KeyR",
-    selectAllWarships: "KeyX",
+    selectAllWarships: "Shift+KeyX",
     pauseGame: "KeyP",
     gameSpeedUp: "Period",
     gameSpeedDown: "Comma",

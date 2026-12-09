@@ -650,7 +650,7 @@ describe("getDefaultKeybinds", () => {
     expect(keybinds.boxSelectWarships).toBe("ShiftLeft");
     expect(keybinds.resetGfx).toBe("KeyR");
     expect(keybinds.performanceOverlay).toBe("Shift+KeyD");
-    expect(keybinds.selectAllWarships).toBe("KeyX");
+    expect(keybinds.selectAllWarships).toBe("Shift+KeyX");
     expect(keybinds.emojiMenu).toBe("KeyF");
     expect(keybinds.quickChat).toBe("KeyR");
     expect(keybinds.playerPanel).toBe("KeyI");
@@ -754,9 +754,10 @@ describe("UserSettings keybinds with new defaults", () => {
     const keybinds = new UserSettings().keybinds(false);
 
     expect(keybinds.boatAttack).toBe("KeyX");
-    expect(keybinds.selectAllWarships).toBeUndefined();
+    // X is the railgun ammo's default in Frente Orbital.
+    expect(keybinds.buildRailgunShot).toBeUndefined();
     // Saved as unbound, so the settings modal shows it that way too.
-    expect(new UserSettings().parsedUserKeybinds().selectAllWarships).toEqual({
+    expect(new UserSettings().parsedUserKeybinds().buildRailgunShot).toEqual({
       value: "Null",
       key: "",
     });
@@ -775,7 +776,7 @@ describe("UserSettings keybinds with new defaults", () => {
     const keybinds = new UserSettings().keybinds(false);
 
     expect(keybinds.emojiMenu).toBe("KeyF");
-    expect(keybinds.selectAllWarships).toBe("KeyX");
+    expect(keybinds.selectAllWarships).toBe("Shift+KeyX");
     expect(
       new UserSettings().parsedUserKeybinds().selectAllWarships,
     ).toBeUndefined();

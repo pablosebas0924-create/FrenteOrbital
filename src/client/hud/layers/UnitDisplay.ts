@@ -828,7 +828,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._airports,
               UnitType.Airport,
               "airport",
-              this.getHotkey("buildAirport", "IntlBackslash"),
+              this.getHotkey("buildAirport", "KeyL"),
               needs,
             )}
             ${this.renderUnitItem(
@@ -868,7 +868,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._militaryBases,
               UnitType.MilitaryBase,
               "military_base",
-              this.getHotkey("buildMilitaryBase", "Semicolon"),
+              this.getHotkey("buildMilitaryBase", "KeyM"),
               needs,
             )}
             ${this.renderUnitItem(
@@ -884,7 +884,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._submarines,
               UnitType.Submarine,
               "submarine",
-              this.getHotkey("buildSubmarine", "BracketRight"),
+              this.getHotkey("buildSubmarine", "KeyU"),
               needs,
             )}
             ${this.renderUnitItem(
@@ -892,7 +892,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._carriers,
               UnitType.AircraftCarrier,
               "aircraft_carrier",
-              this.getHotkey("buildAircraftCarrier", "Backslash"),
+              this.getHotkey("buildAircraftCarrier", "KeyO"),
               needs,
             )}
             ${this.renderUnitItem(
@@ -932,7 +932,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._railguns,
               UnitType.Railgun,
               "railgun",
-              this.getHotkey("buildRailgun", "Backquote"),
+              this.getHotkey("buildRailgun", "KeyJ"),
               needs,
             )}
             ${this.renderUnitItem(
@@ -940,7 +940,7 @@ export class UnitDisplay extends LitElement implements Controller {
               null,
               UnitType.RailgunShot,
               "railgun_shot",
-              this.getHotkey("buildRailgunShot", "Slash"),
+              this.getHotkey("buildRailgunShot", "KeyX"),
               needs,
             )}
           </div>
