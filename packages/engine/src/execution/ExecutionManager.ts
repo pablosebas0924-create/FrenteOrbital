@@ -28,6 +28,7 @@ import { NationExecution } from "./NationExecution";
 import { NoOpExecution } from "./NoOpExecution";
 import { PauseExecution } from "./PauseExecution";
 import { QuickChatExecution } from "./QuickChatExecution";
+import { ResearchExecution } from "./ResearchExecution";
 import { RetreatExecution } from "./RetreatExecution";
 import { SpawnExecution } from "./SpawnExecution";
 import { TargetPlayerExecution } from "./TargetPlayerExecution";
@@ -117,6 +118,8 @@ export class Executor {
         return new EmbargoAllExecution(player, intent.action);
       case "allies_only_trade":
         return new AlliesOnlyTradeExecution(player, intent.enabled);
+      case "research":
+        return new ResearchExecution(player, intent.branch);
       case "build_unit":
         return new ConstructionExecution(
           player,

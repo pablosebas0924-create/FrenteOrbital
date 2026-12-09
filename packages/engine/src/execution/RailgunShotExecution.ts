@@ -157,16 +157,31 @@ export class RailgunShotExecution implements Execution {
         Math.min(mg.height() - 1, Math.max(0, y)),
       );
       shot.setTargetTile(this.dst);
-      frenteEvent(mg, "shield_deflect", owner, this.player, shield.tile());
+      frenteEvent(
+        mg,
+        "shield_deflect",
+        owner,
+        this.player,
+        shield.tile(),
+        null,
+        [range, shot.tile(), this.dst],
+      );
       return false;
     }
     if (roll < deflect + stop) {
-      frenteEvent(mg, "shield_stop", owner, this.player, shield.tile());
+      frenteEvent(mg, "shield_stop", owner, this.player, shield.tile(), null, [
+        range,
+        shot.tile(),
+      ]);
       shot.delete(false);
       this.active = false;
       return true;
     }
-    frenteEvent(mg, "shield_fail", owner, this.player, shield.tile());
+    frenteEvent(mg, "shield_fail", owner, this.player, shield.tile(), null, [
+      range,
+      shot.tile(),
+      this.dst,
+    ]);
     return false;
   }
 

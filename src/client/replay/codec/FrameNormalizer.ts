@@ -84,6 +84,7 @@ const UPDATE_TYPE_ROUTING: Record<
   DonateEvent: "misc",
   FrenteEvent: "misc",
   FrenteWeather: "misc",
+  FrenteTech: "misc",
 };
 
 /**

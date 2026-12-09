@@ -657,6 +657,7 @@ export class InputHandler {
       "buildMilitaryBase",
       "buildPulseShield",
       "buildAircraftCarrier",
+      "buildSubmarine",
       "buildRailgun",
       "buildRailgunShot",
     ];
@@ -1911,6 +1912,7 @@ export class InputHandler {
       { key: "buildMilitaryBase", type: UnitType.MilitaryBase },
       { key: "buildPulseShield", type: UnitType.PulseShield },
       { key: "buildAircraftCarrier", type: UnitType.AircraftCarrier },
+      { key: "buildSubmarine", type: UnitType.Submarine },
       { key: "buildRailgun", type: UnitType.Railgun },
       { key: "buildRailgunShot", type: UnitType.RailgunShot },
     ];

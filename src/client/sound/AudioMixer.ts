@@ -124,9 +124,32 @@ const PREVIEW_CUE: Record<Exclude<CueCategory, "ambience">, SoundEffect> = {
 // Evicting with a hard stop clicks. Duck out over a few frames instead.
 const EVICT_FADE_MS = 60;
 
+/**
+ * Frente Orbital: copies of one blast or launch cue allowed to overlap, so a
+ * barrage doesn't turn into a wall of identical booms.
+ */
+const SAME_CUE_LIMIT = 2;
+const LIMITED_CUES: ReadonlySet<SoundEffect> = new Set<SoundEffect>([
+  "atom-hit",
+  "atom-hit-2",
+  "atom-hit-3",
+  "hydrogen-hit",
+  "hydrogen-hit-2",
+  "hydrogen-hit-3",
+  "mirv-hit",
+  "mirv-hit-2",
+  "mirv-hit-3",
+  "atom-launch",
+  "hydrogen-launch",
+  "mirv-launch",
+  "railgun-impact",
+]);
+
 interface ActiveSound {
   howl: Howl;
   id: number;
+  /** Frente Orbital: which cue, to cap identical cues playing at once. */
+  name?: SoundEffect;
   category: CueCategory;
   /**
    * What finishing means for this playback. Held here as well as in the
@@ -366,10 +389,22 @@ export class AudioMixer {
 
   // -------------------------------------------------------------- one-shots
 
-  /** Plays a cue on its own channel, within that channel's budget. */
-  play(name: SoundEffect): void {
+  /**
+   * Plays a cue on its own channel, within that channel's budget.
+   * Frente Orbital: `gain` (0–1) scales it (far-away or off-screen blasts are
+   * quieter), and at most SAME_CUE_LIMIT copies of one cue play at once, so a
+   * barrage doesn't turn into a wall of identical booms.
+   */
+  play(name: SoundEffect, gain = 1): void {
     const category = categoryOf(name);
     if (!this.isAudible(category)) return;
+    if (gain <= 0.02) return;
+    if (
+      LIMITED_CUES.has(name) &&
+      this.active.filter((s) => s.name === name).length >= SAME_CUE_LIMIT
+    ) {
+      return;
+    }
     this.safely(`play sound ${name}`, () => {
       const inCategory = this.active.filter((s) => s.category === category);
       if (inCategory.length >= BUDGET[category]) {
@@ -399,9 +434,9 @@ export class AudioMixer {
       const howl = this.load(name);
       if (howl === null) return;
       const id = howl.play();
-      howl.volume(this.volumeFor(category), id);
+      howl.volume(this.volumeFor(category) * Math.min(1, gain), id);
       const done = () => this.forget(id);
-      this.active.push({ howl, id, category, done });
+      this.active.push({ howl, id, category, done, name });
       this.releaseOnce(howl, id, done);
     });
   }

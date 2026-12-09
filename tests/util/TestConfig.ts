@@ -11,6 +11,18 @@ export class TestConfig extends EngineConfig {
   private _defaultNukeSpeed: number = 4;
   private _spawnImmunityDuration: number = 0;
   private _nationSpawnImmunityDuration: number = 0;
+  // The engine tests predate Frente Orbital's submarine-only MIRVs.
+  private _mirvLauncher: UnitType.Submarine | UnitType.MissileSilo =
+    UnitType.MissileSilo;
+
+  mirvLauncher(): UnitType.Submarine | UnitType.MissileSilo {
+    return this._mirvLauncher;
+  }
+
+  // Specific to TestConfig
+  setMirvLauncher(type: UnitType.Submarine | UnitType.MissileSilo): void {
+    this._mirvLauncher = type;
+  }
 
   disableNavMesh(): boolean {
     return this.gameConfig().disableNavMesh ?? true;

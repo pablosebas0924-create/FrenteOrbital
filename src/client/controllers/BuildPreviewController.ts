@@ -883,6 +883,8 @@ export class BuildPreviewController implements Controller {
         return this.game.config().fighterPatrolRange();
       case UnitType.DefensePost:
         return this.game.config().defensePostRange();
+      case UnitType.Submarine:
+        return this.game.config().submarineTorpedoRange();
       default:
         return 0;
     }

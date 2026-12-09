@@ -13,6 +13,7 @@ import type { MapLayer } from "@openfront/engine-api/game/MapFiles";
 import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { translateText } from "../../Utils";
 import type { SpiralRibbon } from "../frame/SpiralTrails";
+import { frenteFx } from "../FrenteFx";
 import type {
   AttackRingInput,
   BonusEvent,
@@ -1298,7 +1299,14 @@ export class GPURenderer {
   }
 
   private renderFrame(): void {
-    const cam = this.camera.getMatrix();
+    const cam = this.shake(this.camera.getMatrix());
+    const z = Math.max(1e-3, this.camera.zoom);
+    frenteFx.view = {
+      cx: this.camera.offsetX,
+      cy: this.camera.offsetY,
+      halfW: this.canvas.width / (2 * z),
+      halfH: this.canvas.height / (2 * z),
+    };
     const zoom = this.camera.zoom;
     const cw = this.canvas.width;
     const ch = this.canvas.height;
@@ -1320,8 +1328,21 @@ export class GPURenderer {
     this.renderOverlays(cam, zoom);
   }
 
+  /** Frente Orbital: a short camera shake for quakes, eruptions, landings. */
+  private shakeCam = new Float32Array(9);
+  private shake(cam: Float32Array): Float32Array {
+    const now = performance.now();
+    if (now >= frenteFx.shakeUntil) return cam;
+    const left = Math.min(1, (frenteFx.shakeUntil - now) / 600);
+    this.shakeCam.set(cam);
+    this.shakeCam[6] += Math.sin(now / 23) * 0.006 * left;
+    this.shakeCam[7] += Math.cos(now / 31) * 0.006 * left;
+    return this.shakeCam;
+  }
+
   private isLightCompositingActive(): boolean {
-    return this.settings.lighting.enabled;
+    // Frente Orbital: dusk and night turn the light composite on by themselves.
+    return this.settings.lighting.enabled || frenteFx.night > 0.01;
   }
 
   private resizeSceneTargetIfNeeded(cw: number, ch: number): void {

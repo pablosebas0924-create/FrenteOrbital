@@ -155,6 +155,7 @@ export function frenteEvent(
   other: Player | null = null,
   tile: TileRef | null = null,
   label: string | null = null,
+  points?: number[],
 ): void {
   mg.addUpdate({
     type: GameUpdateType.FrenteEvent,
@@ -163,6 +164,7 @@ export function frenteEvent(
     other: other?.smallID() ?? null,
     tile,
     label,
+    ...(points !== undefined ? { points } : {}),
   });
 }
 

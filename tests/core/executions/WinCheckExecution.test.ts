@@ -50,6 +50,7 @@ describe("WinCheckExecution", () => {
   it("should set winner in FFA if percentage is reached", () => {
     const player = {
       numTilesOwned: vi.fn(() => 81),
+      isAlien: vi.fn(() => false),
       name: vi.fn(() => "P1"),
     };
     mg.players = vi.fn(() => [player]);
@@ -62,6 +63,7 @@ describe("WinCheckExecution", () => {
   it("should set winner in FFA if timer is 0", () => {
     const player = {
       numTilesOwned: vi.fn(() => 10),
+      isAlien: vi.fn(() => false),
       name: vi.fn(() => "P1"),
     };
     mg.players = vi.fn(() => [player]);
@@ -937,6 +939,7 @@ describe("WinCheckExecution - Custom win threshold", () => {
     });
     const player = {
       numTilesOwned: vi.fn(() => tiles),
+      isAlien: vi.fn(() => false),
       name: vi.fn(() => "P1"),
       type: vi.fn(() => PlayerType.Human),
     };

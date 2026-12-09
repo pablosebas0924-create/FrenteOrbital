@@ -32,6 +32,7 @@ import { PortExecution } from "./PortExecution";
 import { RailgunExecution } from "./RailgunExecution";
 import { RailgunShotExecution } from "./RailgunShotExecution";
 import { SAMLauncherExecution } from "./SAMLauncherExecution";
+import { SubmarineExecution } from "./SubmarineExecution";
 import { WarshipExecution } from "./WarshipExecution";
 
 /**
@@ -198,6 +199,9 @@ export class ConstructionExecution implements Execution {
         break;
       case UnitType.AircraftCarrier:
         this.mg.addExecution(new AircraftCarrierExecution(player, this.tile));
+        break;
+      case UnitType.Submarine:
+        this.mg.addExecution(new SubmarineExecution(player, this.tile));
         break;
       case UnitType.RailgunShot:
         this.mg.addExecution(new RailgunShotExecution(player, this.tile));

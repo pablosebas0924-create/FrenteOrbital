@@ -128,6 +128,7 @@ const unitOptions: { type: UnitType; translationKey: string }[] = [
     type: UnitType.AircraftCarrier,
     translationKey: "unit_type.aircraft_carrier",
   },
+  { type: UnitType.Submarine, translationKey: "unit_type.submarine" },
   { type: UnitType.Railgun, translationKey: "unit_type.railgun" },
   { type: UnitType.RailgunShot, translationKey: "unit_type.railgun_shot" },
 ];

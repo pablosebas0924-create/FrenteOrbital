@@ -43,6 +43,7 @@ export type Intent =
   | MarkDisconnectedIntent
   | EmbargoAllIntent
   | AlliesOnlyTradeIntent
+  | ResearchIntent
   | UpgradeStructureIntent
   | DeleteUnitIntent
   | KickPlayerIntent
@@ -58,6 +59,7 @@ export type SpawnIntent = z.infer<typeof SpawnIntentSchema>;
 export type BoatAttackIntent = z.infer<typeof BoatAttackIntentSchema>;
 export type EmbargoAllIntent = z.infer<typeof EmbargoAllIntentSchema>;
 export type AlliesOnlyTradeIntent = z.infer<typeof AlliesOnlyTradeIntentSchema>;
+export type ResearchIntent = z.infer<typeof ResearchIntentSchema>;
 export type CancelBoatIntent = z.infer<typeof CancelBoatIntentSchema>;
 export type AllianceRequestIntent = z.infer<typeof AllianceRequestIntentSchema>;
 export type AllianceRejectIntent = z.infer<typeof AllianceRejectIntentSchema>;
@@ -239,6 +241,13 @@ export const RandomEventsConfigSchema = z.object({
   everyMinutes: zb.uint({ min: 1, max: 60 }).optional(),
   stormMinutes: zb.uint({ min: 1, max: 30 }).optional(),
   crisisMinutes: zb.uint({ min: 1, max: 30 }).optional(),
+  // Natural phenomena: how often each rarity comes up (relative weights)
+  // and how strong they are (percent of normal).
+  common: zb.uint({ min: 0, max: 100 }).optional(),
+  uncommon: zb.uint({ min: 0, max: 100 }).optional(),
+  rare: zb.uint({ min: 0, max: 100 }).optional(),
+  veryRare: zb.uint({ min: 0, max: 100 }).optional(),
+  powerPercent: zb.uint({ min: 25, max: 300 }).optional(),
 });
 export type RandomEventsConfig = z.infer<typeof RandomEventsConfigSchema>;
 
@@ -387,6 +396,26 @@ export const GameConfigSchema = z.compile(
     customMap: ScenarioVersionSchema.optional(),
     // Frente Orbital (appended: zbin encodes fields in declaration order).
     randomEvents: RandomEventsConfigSchema.optional(),
+    // Research gates units (see engine-lib TechTree); off unless true.
+    techTree: z.boolean().optional(),
+    alienInvasion: z
+      .object({
+        enabled: z.boolean().optional(),
+        // Chance (percent) that this game gets an invasion.
+        chance: zb.uint({ min: 0, max: 100 }).optional(),
+        strength: zb.uint({ min: 25, max: 300 }).optional(),
+        // Land at this minute instead of a random one halfway through.
+        minute: zb.uint({ min: 1, max: 120 }).optional(),
+      })
+      .optional(),
+    // Day and night (cosmetic, and less vision at night on the client).
+    dayNight: z
+      .object({
+        enabled: z.boolean().optional(),
+        dayMinutes: zb.uint({ min: 1, max: 60 }).optional(),
+        nightMinutes: zb.uint({ min: 1, max: 60 }).optional(),
+      })
+      .optional(),
   }),
 );
 
@@ -519,6 +548,12 @@ export const EmbargoAllIntentSchema = z.object({
 export const AlliesOnlyTradeIntentSchema = z.object({
   type: z.literal("allies_only_trade"),
   enabled: z.boolean(),
+});
+
+// Frente Orbital: research the next level of a tech branch.
+export const ResearchIntentSchema = z.object({
+  type: z.literal("research"),
+  branch: z.enum(["naval", "air", "nuclear", "energy"]),
 });
 
 export const DonateGoldIntentSchema = z.object({
@@ -720,6 +755,7 @@ export const IntentSchema = z.compile(
     SetLobbyScenarioIntentSchema,
     CrowdControlIntentSchema,
     AlliesOnlyTradeIntentSchema,
+    ResearchIntentSchema,
   ]),
 );
 

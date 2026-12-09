@@ -34,6 +34,7 @@ import type {
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
 import { ShellExecution } from "./ShellExecution";
+import { submarineSpotted } from "./SubmarineExecution";
 
 export class WarshipExecution implements Execution {
   private random: PseudoRandom;
@@ -138,7 +139,8 @@ export class WarshipExecution implements Execution {
     // Priority 2: Fight enemy warship if in range
     if (
       this.warship.targetUnit()?.type() === UnitType.Warship ||
-      this.warship.targetUnit()?.type() === UnitType.AircraftCarrier
+      this.warship.targetUnit()?.type() === UnitType.AircraftCarrier ||
+      this.warship.targetUnit()?.type() === UnitType.Submarine
     ) {
       this.shootTarget();
       this.patrol();
@@ -255,6 +257,7 @@ export class WarshipExecution implements Execution {
       UnitType.TransportShip,
       UnitType.Warship,
       UnitType.AircraftCarrier,
+      UnitType.Submarine,
     ]);
   }
 
@@ -264,6 +267,7 @@ export class WarshipExecution implements Execution {
         UnitType.TransportShip,
         UnitType.Warship,
         UnitType.AircraftCarrier,
+        UnitType.Submarine,
         UnitType.TradeShip,
       ],
       true,
@@ -309,7 +313,10 @@ export class WarshipExecution implements Execution {
         !owner.canAttackPlayer(unit.owner(), true) ||
         this.alreadySentShell.has(unit) ||
         (unit.type() === UnitType.Warship &&
-          unit.warshipState().state === "docked")
+          unit.warshipState().state === "docked") ||
+        // Frente Orbital: a submerged submarine is only spotted up close.
+        (unit.type() === UnitType.Submarine &&
+          !submarineSpotted(mg, unit, distSquared))
       ) {
         continue;
       }

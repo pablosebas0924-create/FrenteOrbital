@@ -3,11 +3,13 @@ import {
   FrenteEventUpdate,
   GameUpdateType,
 } from "@openfront/engine-api/game/GameUpdates";
+import { renderNumber } from "@openfront/engine-lib/Format";
 import { assetUrl } from "@openfront/shared/AssetUrls";
 import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { Controller } from "../../Controller";
-import { frenteFx, ShieldPulseKind } from "../../render/FrenteFx";
+import { currentNight, hiddenUnitIds } from "../../FrenteVision";
+import { frenteFx, ShieldPulseKind, ShockKind } from "../../render/FrenteFx";
 import { translateText } from "../../Utils";
 import { GameView, PlayerView } from "../../view";
 
@@ -24,8 +26,10 @@ interface FeedLine {
   /** Game time, "mm:ss". */
   clock: string;
   icon: string;
-  tone: "red" | "orange" | "cyan" | "green" | "grey" | "violet";
+  tone: "red" | "orange" | "cyan" | "green" | "grey" | "violet" | "blue";
   body: TemplateResult;
+  /** Natural phenomena: how rare it is (colours the line). */
+  rarity?: Rarity;
 }
 
 const TONES: Record<FeedLine["tone"], string> = {
@@ -35,7 +39,19 @@ const TONES: Record<FeedLine["tone"], string> = {
   green: "border-emerald-400/70",
   grey: "border-white/30",
   violet: "border-violet-400/70",
+  blue: "border-sky-400/70",
 };
+
+type Rarity = "common" | "uncommon" | "rare" | "very_rare";
+/** Rarity colours: grey common, green uncommon, blue rare, purple very rare. */
+const RARITY: Record<Rarity, { tone: FeedLine["tone"]; chip: string }> = {
+  common: { tone: "grey", chip: "bg-slate-500/80" },
+  uncommon: { tone: "green", chip: "bg-emerald-600/90" },
+  rare: { tone: "blue", chip: "bg-sky-600/90" },
+  very_rare: { tone: "violet", chip: "bg-violet-600/90" },
+};
+const isRarity = (x: string | null): x is Rarity =>
+  x === "common" || x === "uncommon" || x === "rare" || x === "very_rare";
 
 /**
  * Frente Orbital — battle feed. Everything big that happens (nukes and
@@ -78,10 +94,16 @@ export class FrenteBattleFeed extends LitElement implements Controller {
     if (weather !== undefined && weather.length > 0) {
       const w = weather[weather.length - 1];
       frenteFx.storms = w.storms.map((s) => ({ ...s }));
+      frenteFx.fires = (w.fires ?? []).map((s) => ({ ...s }));
+      frenteFx.hurricanes = (w.hurricanes ?? []).map((s) => ({ ...s }));
+      frenteFx.ash = (w.ash ?? []).map((s) => ({ ...s }));
     }
     for (const e of updates[GameUpdateType.FrenteEvent] ?? []) {
       this.onEvent(e);
     }
+    // Day and night, and what the dark and the sea hide.
+    frenteFx.night = currentNight(this.game);
+    frenteFx.hidden = hiddenUnitIds(this.game);
   }
 
   private player(id: number | null): PlayerView | null {
@@ -209,8 +231,131 @@ export class FrenteBattleFeed extends LitElement implements Controller {
           body: html`${A} ${t("crisis_end")}`,
         };
         break;
+      case "fire_start":
+        line = { icon: "🔥", tone: "orange", body: html`${t("fire_start")}` };
+        break;
+      case "fire_end":
+        line = { icon: "🌱", tone: "grey", body: html`${t("fire_end")}` };
+        break;
+      case "quake": {
+        this.shock(e, "quake", 0);
+        const hit = e.points?.[1] ?? 0;
+        line = {
+          icon: "🏚️",
+          tone: "orange",
+          body: html`${t("quake")}
+          ${
+            hit > 0
+              ? html`<span class="text-orange-300"
+                  >(${hit} ${t("structures_hit")})</span
+                >`
+              : nothing
+          }`,
+        };
+        break;
+      }
+      case "tsunami": {
+        this.shock(e, "tsunami", 0);
+        const hit = e.points?.[1] ?? 0;
+        line = {
+          icon: "🌊",
+          tone: "blue",
+          body: html`${t("tsunami")}
+          ${
+            hit > 0
+              ? html`<span class="text-sky-300"
+                  >(${hit} ${t("units_lost")})</span
+                >`
+              : nothing
+          }`,
+        };
+        break;
+      }
+      case "hurricane_start":
+        line = {
+          icon: "🌀",
+          tone: "blue",
+          body: html`${t("hurricane_start")}`,
+        };
+        break;
+      case "hurricane_landfall":
+        frenteFx.shakeUntil = performance.now() + 600;
+        line = {
+          icon: "🌪️",
+          tone: "orange",
+          body: html`${t("hurricane_landfall")}`,
+        };
+        break;
+      case "hurricane_end":
+        line = { icon: "🌤️", tone: "grey", body: html`${t("hurricane_end")}` };
+        break;
+      case "volcano":
+        this.shock(e, "volcano", 0);
+        line = { icon: "🌋", tone: "red", body: html`${t("volcano")}` };
+        break;
+      case "ash_end":
+        line = { icon: "✈️", tone: "grey", body: html`${t("ash_end")}` };
+        break;
+      case "shield_up":
+        this.pulse(e, "up");
+        break;
+      case "sub_sunk":
+        line = {
+          icon: "🫧",
+          tone: "orange",
+          body: b
+            ? html`${B} ${t("sank_sub_of")} ${A}`
+            : html`${t("sub_lost")} ${A}`,
+        };
+        break;
+      case "alien_start":
+        this.shock(e, "alien", 30);
+        frenteFx.shakeUntil = performance.now() + 900;
+        line = {
+          icon: "👽",
+          tone: "violet",
+          body: html`<b class="text-lime-300">${t("alien_start")}</b>
+            ${t("alien_start_hint")}`,
+        };
+        break;
+      case "alien_end":
+        line = {
+          icon: "🛸",
+          tone: "green",
+          body: html`${t(e.label === "defeated" ? "alien_defeated" : "alien_left")}`,
+        };
+        break;
+      case "alien_bounty":
+        line = {
+          icon: "🛸",
+          tone: "green",
+          body: html`${A} ${t("alien_bounty")}
+            <span class="text-amber-300"
+              >(+${renderNumber(Number(e.label ?? 0))} 💰)</span
+            >`,
+        };
+        break;
+      case "research_done": {
+        // Only your own research (and your allies') makes the feed.
+        const me = this.game.myPlayer();
+        if (a === null || me === null || (a !== me && !me.isFriendly(a))) break;
+        line = {
+          icon: "🔬",
+          tone: "cyan",
+          body: html`${A} ${t("research_done")}
+            <b
+              >${translateText(`frente.tech.branch_${e.label}`)}
+              ${e.points?.[0] ?? ""}</b
+            >`,
+        };
+        break;
+      }
     }
     if (line === null) return;
+    if (isRarity(e.label) && line.rarity === undefined) {
+      line.rarity = e.label;
+      line.tone = RARITY[e.label].tone;
+    }
     this.lines = [
       ...this.lines,
       { ...line, id: this.nextId++, at: Date.now(), clock: this.clock() },
@@ -226,13 +371,51 @@ export class FrenteBattleFeed extends LitElement implements Controller {
         .units(UnitType.PulseShield)
         .find((u) => u.tile() === e.tile)
         ?.level() ?? 1;
+    const pts = e.points ?? [];
+    const at = (i: number) =>
+      pts[i] !== undefined && g.isValidRef(pts[i])
+        ? { x: g.x(pts[i]) + 0.5, y: g.y(pts[i]) + 0.5 }
+        : null;
+    const hit = at(1);
+    const to = at(2);
     frenteFx.pulses.push({
       x: g.x(e.tile) + 0.5,
       y: g.y(e.tile) + 0.5,
-      radius: g.config().pulseShieldRange(level),
+      radius: pts[0] ?? g.config().pulseShieldRange(level),
+      kind,
+      hitX: hit?.x,
+      hitY: hit?.y,
+      toX: to?.x,
+      toY: to?.y,
+      at: performance.now(),
+    });
+  }
+
+  private shock(e: FrenteEventUpdate, kind: ShockKind, fallback: number) {
+    if (e.tile === null) return;
+    const g = this.game;
+    const radius = e.points?.[0] ?? fallback;
+    frenteFx.shocks.push({
+      x: g.x(e.tile) + 0.5,
+      y: g.y(e.tile) + 0.5,
+      radius: Math.max(6, radius),
       kind,
       at: performance.now(),
     });
+    if (kind === "quake" || kind === "volcano") {
+      frenteFx.shakeUntil =
+        performance.now() + (kind === "volcano" ? 1200 : 900);
+    }
+  }
+
+  private chip(l: FeedLine) {
+    if (l.rarity === undefined) return nothing;
+    return html`<span
+      class="mr-1 rounded px-1 py-[1px] text-[10px] font-bold uppercase tracking-wide text-white ${
+        RARITY[l.rarity].chip
+      }"
+      >${translateText(`frente.rarity.${l.rarity}`)}</span
+    >`;
   }
 
   render() {
@@ -261,7 +444,7 @@ export class FrenteBattleFeed extends LitElement implements Controller {
               fading ? "opacity-0" : "opacity-100"
             }"
           >
-            <span class="mr-1">${l.icon}</span>${l.body}
+            <span class="mr-1">${l.icon}</span>${this.chip(l)}${l.body}
           </div>`;
         })}
       </div>
@@ -307,7 +490,9 @@ export class FrenteBattleFeed extends LitElement implements Controller {
                       >
                         <span class="mr-2 font-mono text-xs text-white/40"
                           >${l.clock}</span
-                        ><span class="mr-1">${l.icon}</span>${l.body}
+                        ><span class="mr-1">${l.icon}</span>${this.chip(
+                          l,
+                        )}${l.body}
                       </div>`,
                   )
           }

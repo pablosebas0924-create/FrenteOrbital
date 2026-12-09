@@ -41,6 +41,8 @@ test("only Nation and Spawn executions, and the editor, add players", () => {
     "editor/EditorCommands.ts addNation",
     "editor/EditorCommands.ts restoreNation",
     // Fixed names ("Crowd Control", "Rebels"), never read from the record.
+    // Frente Orbital aliens: fixed name ("Invasores") too.
+    "execution/AlienInvasionExecution.ts addNation",
     "execution/CrowdControlExecution.ts addNation",
     "execution/CrowdControlExecution.ts addPlayer",
     "execution/NationExecution.ts addPlayer",

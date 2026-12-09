@@ -42,6 +42,7 @@ const pulseShieldIcon = assetUrl("images/PulseShieldIconWhite.svg");
 const militaryBaseIcon = assetUrl("images/MilitaryBaseIconWhite.svg");
 const fighterIcon = assetUrl("images/FighterIconWhite.svg");
 const carrierIcon = assetUrl("images/AircraftCarrierIconWhite.svg");
+const submarineIcon = assetUrl("images/SubmarineIconWhite.svg");
 const railgunIcon = assetUrl("images/RailgunIconWhite.svg");
 const railgunAmmoIcon = assetUrl("images/RailgunAmmoIconWhite.svg");
 
@@ -135,6 +136,13 @@ const buildTable: BuildItemDisplay[][] = [
       icon: fighterIcon,
       description: "build_menu.desc.fighter",
       key: "unit_type.fighter",
+      countable: true,
+    },
+    {
+      unitType: UnitType.Submarine,
+      icon: submarineIcon,
+      description: "build_menu.desc.submarine",
+      key: "unit_type.submarine",
       countable: true,
     },
     {

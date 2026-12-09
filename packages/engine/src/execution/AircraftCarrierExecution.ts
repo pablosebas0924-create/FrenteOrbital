@@ -41,8 +41,9 @@ const DOCK_DISTANCE = 4;
 /**
  * Frente Orbital — Portaaviones.
  *
- * Up to three per player. Leaves the nearest port, sails to the point it was
- * deployed at and holds there. Its flak shells enemy ships that come close
+ * Up to two per player. Leaves the nearest port, sails to the point it was
+ * deployed at and holds there; its owner can send it to another point,
+ * where it holds again. Its flak shells enemy ships that come close
  * and its missiles hit enemy fighters. It is a home for fighters. When badly
  * damaged it sails to the nearest own port, repairs, then returns to its
  * post.
@@ -90,6 +91,12 @@ export class AircraftCarrierExecution implements Execution {
     if (!carrier.isActive()) {
       this.active = false;
       return;
+    }
+    // Sent elsewhere by its owner (MoveWarshipExecution): that's the new
+    // post. Its fighters orbit the carrier, so they follow.
+    const ordered = carrier.targetTile();
+    if (ordered !== undefined && ordered !== this.holdTile) {
+      this.holdTile = ordered;
     }
 
     this.defend(ticks);
@@ -173,7 +180,7 @@ export class AircraftCarrierExecution implements Execution {
     const carrier = this.carrier!;
     if (ticks - this.lastMissile >= config.carrierShotCooldown()) {
       const jet = this.nearestEnemy(
-        [UnitType.Fighter],
+        [UnitType.Fighter, UnitType.AlienShip],
         config.carrierMissileRange(),
       );
       if (jet !== null) {

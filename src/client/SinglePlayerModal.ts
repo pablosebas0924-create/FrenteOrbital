@@ -82,6 +82,7 @@ import {
 import {
   DEFAULT_RANDOM_EVENTS,
   RandomEventsUi,
+  frenteConfigExtras,
   randomEventsConfig,
   renderRandomEventsCards,
 } from "./frente/RandomEventsSettings";
@@ -1547,6 +1548,7 @@ export class SinglePlayerModal extends BaseModal {
                 }
               : {}),
             randomEvents: randomEventsConfig(this.frenteEvents),
+            ...frenteConfigExtras(this.frenteEvents),
           },
           lobbyCreatedAt: Date.now(), // ms; server should be authoritative in MP
         },

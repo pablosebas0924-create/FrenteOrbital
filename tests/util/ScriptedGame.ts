@@ -90,6 +90,9 @@ export function scriptedGameStart(
       instantBuild: false,
       randomSpawn: false,
       doomsdayClock: { enabled: true, speed: "veryfast" },
+      // Frente Orbital: the aliens land early so their executions get
+      // snapshotted too.
+      alienInvasion: { enabled: true, chance: 100, minute: 1 },
       ...overrides,
     },
     players: SCRIPTED_HUMANS.map((clientID, i) => ({
@@ -378,6 +381,16 @@ function frenteIntent(
   if (rand.chance(8)) {
     return { type: "allies_only_trade", enabled: rand.chance(2) };
   }
+  // Frente Orbital tech tree: research whatever comes next.
+  if (p.research() === null && rand.chance(3)) {
+    const branch = rand.randElement([
+      "naval",
+      "air",
+      "nuclear",
+      "energy",
+    ] as const);
+    if (p.canStartResearch(branch)) return { type: "research", branch };
+  }
   for (const unit of [
     UnitType.Airport,
     UnitType.MilitaryBase,
@@ -402,6 +415,16 @@ function frenteIntent(
   const port = p
     .units(UnitType.Port)
     .find((u) => u.isActive() && !u.isUnderConstruction());
+  if (
+    port !== undefined &&
+    p.units(UnitType.Submarine).length === 0 &&
+    canAfford(game, p, UnitType.Submarine)
+  ) {
+    const water = nearbyWater(game, port.tile(), rand);
+    if (water !== null && p.canBuild(UnitType.Submarine, water) !== false) {
+      return { type: "build_unit", unit: UnitType.Submarine, tile: water };
+    }
+  }
   if (
     port !== undefined &&
     p.units(UnitType.AircraftCarrier).length === 0 &&

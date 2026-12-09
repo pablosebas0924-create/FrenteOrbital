@@ -361,7 +361,11 @@ export class AttackExecution implements Execution {
         .attackLogic(
           this.attackLogicInput(troopCount, tileToConquer, borderSize),
         );
-      tickBudget -= tickFraction;
+      // Frente Orbital: burning land, or land under a hurricane, takes three
+      // times as long to conquer.
+      tickBudget -= this.mg.frenteWeather()?.slowsExpansion(tileToConquer)
+        ? tickFraction * 3
+        : tickFraction;
       troopCount -= attackerTroopLoss;
       this.attack.setTroops(troopCount);
       if (targetPlayer) {

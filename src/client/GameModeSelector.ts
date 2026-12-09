@@ -794,6 +794,16 @@ export class GameModeSelector extends LitElement {
                 ["chat", "frente.new_feed", "frente.new_feed_desc"],
                 ["hourglass", "frente.new_events", "frente.new_events_desc"],
                 ["max", "frente.new_levels", "frente.new_levels_desc"],
+                ["terrain", "frente.new_nature", "frente.new_nature_desc"],
+                [
+                  "submarine",
+                  "frente.new_submarine",
+                  "frente.new_submarine_desc",
+                ],
+                ["alien-ship", "frente.new_aliens", "frente.new_aliens_desc"],
+                ["settings", "frente.new_tech", "frente.new_tech_desc"],
+                ["graphics", "frente.new_daynight", "frente.new_daynight_desc"],
+                ["focus", "frente.new_replay", "frente.new_replay_desc"],
               ] as const
             ).map(
               ([icon, key, descKey]) =>

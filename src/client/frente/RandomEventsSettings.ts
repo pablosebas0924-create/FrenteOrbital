@@ -4,18 +4,61 @@ import "../components/ToggleInputCard";
 import { translateText } from "../Utils";
 
 /**
- * Frente Orbital — lobby settings for random events (storms and economic
- * crises): on/off with the minutes between events, and optional custom
- * lengths. Shared by the host lobby and the singleplayer setup.
+ * Frente Orbital — lobby settings: random events and natural phenomena
+ * (minutes between them, how often each rarity comes up, how strong they
+ * are), the tech tree, the alien invasion and the day/night cycle. Shared by
+ * the host lobby and the singleplayer setup.
  */
 export interface RandomEventsUi {
   enabled: boolean;
   every?: number;
   storm?: number;
   crisis?: number;
+  /** Phenomenon strength, percent of normal. */
+  power?: number;
+  /** Relative weight of each rarity (percent). */
+  common?: number;
+  uncommon?: number;
+  rare?: number;
+  veryRare?: number;
+  techTree: boolean;
+  aliens: boolean;
+  /** Chance (percent) that a game gets an alien invasion. */
+  alienChance?: number;
+  /** Alien strength, percent of normal. */
+  alienStrength?: number;
+  dayNight: boolean;
+  dayMinutes?: number;
+  nightMinutes?: number;
 }
 
-export const DEFAULT_RANDOM_EVENTS: RandomEventsUi = { enabled: true };
+export const DEFAULT_RANDOM_EVENTS: RandomEventsUi = {
+  enabled: true,
+  techTree: true,
+  aliens: true,
+  dayNight: true,
+};
+
+/** The other Frente Orbital game settings (tech tree, aliens, day/night). */
+export function frenteConfigExtras(s: RandomEventsUi): {
+  techTree: boolean;
+  alienInvasion: { enabled: boolean; chance: number; strength: number };
+  dayNight: { enabled: boolean; dayMinutes: number; nightMinutes: number };
+} {
+  return {
+    techTree: s.techTree,
+    alienInvasion: {
+      enabled: s.aliens,
+      chance: s.alienChance ?? 35,
+      strength: s.alienStrength ?? 100,
+    },
+    dayNight: {
+      enabled: s.dayNight,
+      dayMinutes: s.dayMinutes ?? 8,
+      nightMinutes: s.nightMinutes ?? 4,
+    },
+  };
+}
 
 function minutes(value: unknown, max: number): number | undefined {
   const n = typeof value === "number" ? value : Number(value);
@@ -29,6 +72,11 @@ export function randomEventsConfig(s: RandomEventsUi): RandomEventsConfig {
     everyMinutes: s.every ?? 6,
     stormMinutes: s.storm ?? 3,
     crisisMinutes: s.crisis ?? 2,
+    common: s.common ?? 60,
+    uncommon: s.uncommon ?? 25,
+    rare: s.rare ?? 12,
+    veryRare: s.veryRare ?? 3,
+    powerPercent: s.power ?? 100,
   };
 }
 
@@ -90,6 +138,86 @@ export function renderRandomEventsCards(
       30,
       (c, v) => ({ ...s, crisis: c ? (v ?? 2) : undefined }),
       (v) => ({ ...s, crisis: v }),
+    ),
+    card(
+      "frente.events_power",
+      s.power !== undefined,
+      s.power,
+      100,
+      300,
+      (c, v) => ({ ...s, power: c ? Math.max(25, v ?? 100) : undefined }),
+      (v) => ({ ...s, power: Math.max(25, v) }),
+    ),
+    ...(
+      [
+        ["common", 60, "frente.rarity_weight_common"],
+        ["uncommon", 25, "frente.rarity_weight_uncommon"],
+        ["rare", 12, "frente.rarity_weight_rare"],
+        ["veryRare", 3, "frente.rarity_weight_veryRare"],
+      ] as const
+    ).map(([key, def, label]) =>
+      card(
+        label,
+        s[key] !== undefined,
+        s[key],
+        def,
+        100,
+        (c, v) => ({ ...s, [key]: c ? (v ?? def) : undefined }),
+        (v) => ({ ...s, [key]: v }),
+      ),
+    ),
+    html`<button
+      type="button"
+      class="flex min-h-[100px] w-full flex-col items-center justify-center gap-2 rounded-xl border p-3 transition-all ${
+        s.techTree
+          ? "border-blue-400/60 bg-blue-500/20 text-white"
+          : "border-white/10 bg-white/5 text-white/60 hover:bg-white/10"
+      }"
+      @click=${() => onChange({ ...s, techTree: !s.techTree })}
+    >
+      <span class="text-xl">🔬</span>
+      <span class="text-center text-xs font-bold uppercase tracking-wide"
+        >${translateText("frente.tech_tree")}</span
+      >
+    </button>`,
+    card(
+      "frente.aliens",
+      s.aliens,
+      s.alienChance,
+      35,
+      100,
+      (c, v) => ({ ...s, aliens: c, alienChance: v }),
+      (v) => ({ ...s, alienChance: v }),
+    ),
+    card(
+      "frente.alien_strength",
+      s.alienStrength !== undefined,
+      s.alienStrength,
+      100,
+      300,
+      (c, v) => ({
+        ...s,
+        alienStrength: c ? Math.max(25, v ?? 100) : undefined,
+      }),
+      (v) => ({ ...s, alienStrength: Math.max(25, v) }),
+    ),
+    card(
+      "frente.day_minutes",
+      s.dayNight,
+      s.dayMinutes,
+      8,
+      60,
+      (c, v) => ({ ...s, dayNight: c, dayMinutes: v }),
+      (v) => ({ ...s, dayMinutes: v }),
+    ),
+    card(
+      "frente.night_minutes",
+      s.nightMinutes !== undefined,
+      s.nightMinutes,
+      4,
+      60,
+      (c, v) => ({ ...s, nightMinutes: c ? (v ?? 4) : undefined }),
+      (v) => ({ ...s, nightMinutes: v }),
     ),
   ];
 }

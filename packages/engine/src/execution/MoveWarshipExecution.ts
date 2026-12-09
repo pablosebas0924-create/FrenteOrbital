@@ -25,8 +25,11 @@ export class MoveWarshipExecution implements Execution {
     // Get water component of new TargetTile for connectivity check
     const newPatrolTileWaterComponent = mg.getWaterComponent(this.position);
     // Cache warship list and build a lookup map — avoids repeated iteration
+    // Frente Orbital: aircraft carriers and submarines move the same way.
     const warshipMap = new Map(
-      this.owner.units(UnitType.Warship).map((u) => [u.id(), u]),
+      this.owner
+        .units(UnitType.Warship, UnitType.AircraftCarrier, UnitType.Submarine)
+        .map((u) => [u.id(), u]),
     );
     // Deduplicate ids so each warship is only moved once
     for (const unitId of new Set(this.unitIds)) {
@@ -41,6 +44,12 @@ export class MoveWarshipExecution implements Execution {
       }
       // Do not update the warship's patrolTile if it is in a different Water Component
       if (!mg.hasWaterComponent(warship.tile(), newPatrolTileWaterComponent!)) {
+        continue;
+      }
+      if (warship.type() !== UnitType.Warship) {
+        // A carrier sails to the new point and holds it there; a submarine
+        // heads there and patrols around it.
+        warship.setTargetTile(this.position);
         continue;
       }
       warship.updateWarshipState({

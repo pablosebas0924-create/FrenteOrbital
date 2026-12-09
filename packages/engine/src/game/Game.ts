@@ -45,6 +45,10 @@ import {
   ClientID,
   GameID,
 } from "@openfront/engine-api/Schemas";
+import {
+  TechBranch,
+  TechLevels,
+} from "@openfront/engine-lib/configuration/TechTree";
 import { MotionPlanRecord } from "@openfront/engine-lib/game/MotionPlans";
 import type { EngineConfig } from "../configuration/EngineConfig";
 import { AbstractGraph } from "../pathfinding/algorithms/AbstractGraph";
@@ -142,6 +146,13 @@ export interface UnitParamsMap {
 
   [UnitType.AircraftCarrier]: {
     // The sea tile it holds.
+    targetTile?: number;
+  };
+
+  [UnitType.AlienShip]: Record<string, never>;
+
+  [UnitType.Submarine]: {
+    // Where it heads and patrols.
     targetTile?: number;
   };
 
@@ -286,7 +297,8 @@ export interface Unit extends UnitLike {
   targetUnit(): Unit | undefined;
   setTargetedBySAM(targeted: boolean): void;
   targetedBySAM(): boolean;
-  setReachedTarget(): void;
+  /** (Submarines: whether it is surfaced, i.e. visible to everyone.) */
+  setReachedTarget(reached?: boolean): void;
   reachedTarget(): boolean;
   isTargetable(): boolean;
   setTargetable(targetable: boolean): void;
@@ -545,6 +557,20 @@ export interface Player extends PlayerLike {
   /** Frente Orbital end-of-game counters. */
   frenteStats(): FrenteStats;
   addFrenteStat(key: keyof FrenteStats, amount?: number): void;
+  /** Frente Orbital: the alien invaders' faction. */
+  isAlien(): boolean;
+  setAlien(alien: boolean): void;
+  /** Frente Orbital tech tree: researched level of each branch. */
+  techLevels(): TechLevels;
+  /** The research under way, if any. */
+  research(): { branch: TechBranch; startTick: number; endTick: number } | null;
+  /** Pays for and starts researching the next level of `branch`. */
+  startResearch(branch: TechBranch): boolean;
+  canStartResearch(branch: TechBranch): boolean;
+  /** Finishes a research whose time is up; returns its branch. */
+  completeResearch(ticks: number): TechBranch | null;
+  /** Whether the tech tree (when on) lets this player have `type`. */
+  hasTechFor(type: UnitType): boolean;
   recordEmbargoAll(): void;
 
   // Embargo

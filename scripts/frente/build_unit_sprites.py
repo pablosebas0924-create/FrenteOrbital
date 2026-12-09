@@ -105,6 +105,30 @@ RAILGUN_SHOT = [
 ]
 
 
+# Submarine seen from above: a long cigar hull, the sail (C) forward of
+# centre and a cross-shaped stern.
+SUBMARINE = [
+    "D..DDDDDDD...",
+    "DDDLLLLLLLDD.",
+    "DMLLLLCCLLLLD",
+    "DDDLLLLLLLDD.",
+    "D..DDDDDDD...",
+]
+
+# Alien flying saucer: a round hull, a ring of lights (M) and the dome (C).
+ALIEN_SHIP = [
+    "....DDDDD....",
+    "..DDLLLLLDD..",
+    ".DLLMLLLMLLD.",
+    "DLLLLCCCLLLLD",
+    "DLMLLCCCLLMLD",
+    "DLLLLCCCLLLLD",
+    ".DLLMLLLMLLD.",
+    "..DDLLLLLDD..",
+    "....DDDDD....",
+]
+
+
 def stamp(img: Image.Image, col: int, art: list[str]) -> None:
     h = len(art)
     w = len(art[0])
@@ -134,6 +158,8 @@ def main() -> None:
         FIGHTER,
         AIRCRAFT_CARRIER,
         RAILGUN_SHOT,
+        SUBMARINE,
+        ALIEN_SHIP,
     ]
     out = Image.new("RGBA", ((upstream_cols + len(extra)) * CELL, CELL))
     out.paste(src.crop((0, 0, upstream_cols * CELL, CELL)), (0, 0))

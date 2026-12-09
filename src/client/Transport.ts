@@ -192,6 +192,11 @@ export class SendEmbargoAllIntentEvent implements GameEvent {
   constructor(public readonly action: "start" | "stop") {}
 }
 
+/** Frente Orbital: research the next level of a tech-tree branch. */
+export class SendResearchIntentEvent implements GameEvent {
+  constructor(public readonly branch: "naval" | "air" | "nuclear" | "energy") {}
+}
+
 /** Frente Orbital: trade only with allies (and teammates). */
 export class SendAlliesOnlyTradeIntentEvent implements GameEvent {
   constructor(public readonly enabled: boolean) {}
@@ -366,6 +371,9 @@ export class Transport {
     );
     this.subscribe(SendAlliesOnlyTradeIntentEvent, (e) =>
       this.sendIntent({ type: "allies_only_trade", enabled: e.enabled }),
+    );
+    this.subscribe(SendResearchIntentEvent, (e) =>
+      this.sendIntent({ type: "research", branch: e.branch }),
     );
     this.subscribe(BuildUnitIntentEvent, (e) => this.onBuildUnitIntent(e));
 

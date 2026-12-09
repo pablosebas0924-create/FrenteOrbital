@@ -1,3 +1,4 @@
+import { frenteFx } from "../../FrenteFx";
 /**
  * BarPass — instanced health/progress bars and warship veterancy pips.
  *
@@ -171,7 +172,7 @@ export class BarPass {
 
     // --- Progress bars (structures) ---
     for (const unit of structures.values()) {
-      if (!unit.isActive) continue;
+      if (!unit.isActive || frenteFx.hidden.has(unit.id)) continue;
       const progress = this.computeStructureProgress(unit, gameTick);
       if (progress !== null) this.pushProgress(unit, progress);
     }

@@ -33,6 +33,13 @@ import {
 } from "@openfront/engine-api/game/GameUpdates";
 import { ReadonlyTileSet } from "@openfront/engine-api/game/ReadViews";
 import { ClientID } from "@openfront/engine-api/Schemas";
+import {
+  noTech,
+  TECH_TREE,
+  TechBranch,
+  TechLevels,
+  techRequirement,
+} from "@openfront/engine-lib/configuration/TechTree";
 import { andFN, manhattanDistFN } from "@openfront/engine-lib/game/GameMapImpl";
 import {
   isSpawnImmune,
@@ -195,6 +202,13 @@ export class PlayerImpl implements Player {
   private lastDeleteUnitTick: Tick = -1;
   private lastEmbargoAllTick: Tick = -1;
   private _alliesOnlyTrade = false;
+  private _alien = false;
+  private _tech: TechLevels = noTech();
+  private _research: {
+    branch: TechBranch;
+    startTick: number;
+    endTick: number;
+  } | null = null;
   private _frente: FrenteStats = {
     destroyed: 0,
     lost: 0,
@@ -842,6 +856,10 @@ export class PlayerImpl implements Player {
     if (this.mg.config().disableAlliances()) {
       return false;
     }
+    // Frente Orbital: nobody makes deals with the alien invaders.
+    if (this._alien || other.isAlien()) {
+      return false;
+    }
     if (other === this) {
       return false;
     }
@@ -1281,6 +1299,57 @@ export class PlayerImpl implements Player {
     this._alliesOnlyTrade = enabled;
   }
 
+  isAlien(): boolean {
+    return this._alien;
+  }
+
+  setAlien(alien: boolean): void {
+    this._alien = alien;
+  }
+
+  techLevels(): TechLevels {
+    return { ...this._tech };
+  }
+
+  research(): {
+    branch: TechBranch;
+    startTick: number;
+    endTick: number;
+  } | null {
+    return this._research === null ? null : { ...this._research };
+  }
+
+  canStartResearch(branch: TechBranch): boolean {
+    if (!this.mg.config().techTreeEnabled() || this._research !== null) {
+      return false;
+    }
+    const next = TECH_TREE[branch][this._tech[branch]];
+    return next !== undefined && this.gold() >= next.cost;
+  }
+
+  startResearch(branch: TechBranch): boolean {
+    if (!this.canStartResearch(branch)) return false;
+    const next = TECH_TREE[branch][this._tech[branch]];
+    this.removeGold(next.cost);
+    const now = this.mg.ticks();
+    this._research = { branch, startTick: now, endTick: now + next.ticks };
+    return true;
+  }
+
+  completeResearch(ticks: number): TechBranch | null {
+    const r = this._research;
+    if (r === null || ticks < r.endTick) return null;
+    this._tech[r.branch]++;
+    this._research = null;
+    return r.branch;
+  }
+
+  hasTechFor(type: UnitType): boolean {
+    if (!this.mg.config().techTreeEnabled()) return true;
+    const need = techRequirement(type);
+    return need === null || this._tech[need.branch] >= need.level;
+  }
+
   frenteStats(): FrenteStats {
     const tiles = this.numTilesOwned();
     if (tiles > this._frente.maxTiles) this._frente.maxTiles = tiles;
@@ -1522,6 +1591,10 @@ export class PlayerImpl implements Player {
     if (this.mg.config().isUnitDisabled(unitType)) {
       return false;
     }
+    // Frente Orbital: locked until researched (tech tree on).
+    if (!this.hasTechFor(unitType)) {
+      return false;
+    }
     const cost = knownCost ?? this.mg.unitInfo(unitType).cost(this.mg, this);
     if (this._gold < cost) {
       return false;
@@ -1680,6 +1753,8 @@ export class PlayerImpl implements Player {
         return this.portSpawn(targetTile, validTiles);
       case UnitType.Warship:
         return this.warshipSpawn(targetTile);
+      case UnitType.Submarine:
+        return this.submarineSpawn(targetTile);
       case UnitType.Shell:
       case UnitType.SAMMissile:
         return targetTile;
@@ -1702,6 +1777,8 @@ export class PlayerImpl implements Player {
       case UnitType.CargoPlane:
       case UnitType.EMField:
         return targetTile;
+      case UnitType.AlienShip:
+        return this._alien ? targetTile : false;
       case UnitType.Fighter:
         return this.fighterSpawn(targetTile);
       case UnitType.AircraftCarrier:
@@ -1737,6 +1814,8 @@ export class PlayerImpl implements Player {
       () => true,
     );
     if (home === null) return false;
+    // Frente Orbital: no taking off into a volcano's ash cloud.
+    if (this.mg.frenteWeather()?.inAsh(home.tile())) return false;
     // A full carrier takes no more fighters: buy them for another home.
     if (
       home.type() === UnitType.AircraftCarrier &&
@@ -1746,6 +1825,16 @@ export class PlayerImpl implements Player {
       return false;
     }
     return home.tile();
+  }
+
+  /** Leaves from the port nearest the click, up to two per player. */
+  submarineSpawn(tile: TileRef): TileRef | false {
+    if (
+      this.units(UnitType.Submarine).length >= this.mg.config().maxSubmarines()
+    ) {
+      return false;
+    }
+    return this.warshipSpawn(tile);
   }
 
   /** Like a warship (leaves from a port), capped per player. */
@@ -1851,8 +1940,13 @@ export class PlayerImpl implements Player {
       }
     }
 
+    // Frente Orbital: MIRVs only launch from submarines.
+    const launchers =
+      nukeType === UnitType.MIRV
+        ? mg.config().mirvLauncher()
+        : UnitType.MissileSilo;
     // only get missilesilos that are not on cooldown and not under construction
-    const readySilos = this.units(UnitType.MissileSilo).filter(
+    const readySilos = this.units(launchers).filter(
       (silo) =>
         silo.isActive() && !silo.isInCooldown() && !silo.isUnderConstruction(),
     );
@@ -2182,6 +2276,9 @@ export class PlayerImpl implements Player {
       lastEmbargoAllTick: this.lastEmbargoAllTick,
       alliesOnlyTrade: this._alliesOnlyTrade,
       frente: { ...this._frente },
+      alien: this._alien,
+      tech: { ...this._tech },
+      research: this._research === null ? null : { ...this._research },
       incomingAttacks: this._incomingAttacks.map((a) => w.attack(a)),
       outgoingAttacks: this._outgoingAttacks.map((a) => w.attack(a)),
       outgoingLandAttacks: this._outgoingLandAttacks.map((a) => w.attack(a)),
@@ -2264,6 +2361,9 @@ export class PlayerImpl implements Player {
     this._frente = s.frente
       ? { ...s.frente }
       : { destroyed: 0, lost: 0, maxTiles: 0, bombs: 0, railgunShots: 0 };
+    this._alien = s.alien ?? false;
+    this._tech = s.tech ? { ...s.tech } : noTech();
+    this._research = s.research ? { ...s.research } : null;
     this._incomingAttacks = s.incomingAttacks.map((i) => r.attack(i));
     this._outgoingAttacks = s.outgoingAttacks.map((i) => r.attack(i));
     this._outgoingLandAttacks = s.outgoingLandAttacks.map((i) => r.attack(i));
@@ -2347,6 +2447,18 @@ export const PlayerSnapshot = snapshotType({
         bombs: zInt(),
         railgunShots: zInt(),
       })
+      .optional(),
+    alien: z.boolean().optional(),
+    tech: z
+      .object({ naval: zInt(), air: zInt(), nuclear: zInt(), energy: zInt() })
+      .optional(),
+    research: z
+      .object({
+        branch: z.enum(["naval", "air", "nuclear", "energy"]),
+        startTick: zInt(),
+        endTick: zInt(),
+      })
+      .nullable()
       .optional(),
     incomingAttacks: z.array(zRef()),
     outgoingAttacks: z.array(zRef()),

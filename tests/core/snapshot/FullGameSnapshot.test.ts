@@ -23,7 +23,10 @@ const MAP = "world";
 const TICKS = 1500;
 const CHECK_EVERY = 100;
 // Restore at every tick of this window, chaining each restore into the next.
-const WINDOW_START = 700;
+// It must not overlap a water-nuke graph rebuild delay in the water-nukes
+// variant (WaterManager.restoreSnapshot: a restore can't reproduce the stale
+// graph), which with the Frente Orbital scripted units happens at 699-719.
+const WINDOW_START = 900;
 const WINDOW_TICKS = 40;
 const TEST_TIMEOUT = 300_000;
 
@@ -197,7 +200,8 @@ describe.each(VARIANTS)("full game snapshots: %s", (_, overrides) => {
       // Runs during the spawn phase and finishes inside init, so it is never
       // alive at a tick boundary. BasicExecutions.test.ts covers it directly.
       // CrowdControl needs a crowdControl game; CrowdControlExecution.test.ts.
-      const neverStored = new Set(["Pause", "CrowdControl"]);
+      // Research (Frente Orbital) also finishes inside init; FrenteOrbital.test.ts.
+      const neverStored = new Set(["Pause", "CrowdControl", "Research"]);
       const missing = EXECUTION_SNAPSHOT_TYPES.map((t) => t.name).filter(
         (name) => !reference.execTypes.has(name) && !neverStored.has(name),
       );

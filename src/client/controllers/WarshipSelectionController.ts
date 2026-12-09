@@ -32,6 +32,17 @@ const WARSHIP_SELECTION_RADIUS = 10;
  * click controller. The "Controller" pattern: main-thread analog of the
  * worker's Execution (init + tick + event subscriptions).
  */
+/**
+ * Ships you can select and send somewhere at sea. Frente Orbital adds the
+ * aircraft carrier (it sails there and holds the new point, its fighters
+ * following) and the submarine (it patrols there).
+ */
+const MOVABLE_SHIPS = [
+  UnitType.Warship,
+  UnitType.AircraftCarrier,
+  UnitType.Submarine,
+] as const;
+
 export class WarshipSelectionController implements Controller {
   // Currently selected single warship (game-logic readers use this; the
   // visual is drawn by WebGL SelectionBoxPass).
@@ -143,7 +154,7 @@ export class WarshipSelectionController implements Controller {
     const myPlayer = this.game.myPlayer();
     if (!myPlayer) return [];
     return this.game
-      .units(UnitType.Warship)
+      .units(...MOVABLE_SHIPS)
       .filter(
         (unit) =>
           unit.isActive() &&
@@ -262,7 +273,7 @@ export class WarshipSelectionController implements Controller {
     const myPlayer = this.game.myPlayer();
     if (!myPlayer) return;
 
-    const selected = this.game.units(UnitType.Warship).filter((unit) => {
+    const selected = this.game.units(...MOVABLE_SHIPS).filter((unit) => {
       if (!unit.isActive() || unit.owner() !== myPlayer) return false;
       const screen = this.transformHandler.worldToScreenCoordinates(
         new Cell(this.game.x(unit.tile()), this.game.y(unit.tile())),

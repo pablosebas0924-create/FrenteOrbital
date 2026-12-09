@@ -177,6 +177,12 @@ export class NationAllianceBehavior {
       }
       return true;
     }
+    // Frente Orbital: with aliens on the doorstep, a neighbour of theirs
+    // usually joins forces with anyone not hostile (others may exploit the
+    // chaos instead).
+    if (this.facingAliens() && this.random.chance(2)) {
+      return true;
+    }
     // Reject if we already have some alliances, we don't want to ally with the entire map
     if (this.checkAlreadyEnoughAlliances(otherPlayer)) {
       return false;
@@ -187,6 +193,15 @@ export class NationAllianceBehavior {
     }
     // Accept if we are similarly strong
     return this.isAlliancePartnerSimilarlyStrong(otherPlayer);
+  }
+
+  /** Our land borders the alien invaders'. */
+  private facingAliens(): boolean {
+    return this.game
+      .players()
+      .some(
+        (p) => p.isAlien() && p.isAlive() && this.player.sharesBorderWith(p),
+      );
   }
 
   private hasTooManyAlliances(otherPlayer: Player): boolean {

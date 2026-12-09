@@ -53,6 +53,7 @@ import { fetchCosmetics, InsufficientCurrency } from "./Cosmetics";
 import {
   DEFAULT_RANDOM_EVENTS,
   RandomEventsUi,
+  frenteConfigExtras,
   randomEventsConfig,
   renderRandomEventsCards,
 } from "./frente/RandomEventsSettings";
@@ -2294,6 +2295,7 @@ export class HostLobbyModal extends BaseModal {
                 }
               : { enabled: false },
             randomEvents: randomEventsConfig(this.frenteEvents),
+            ...frenteConfigExtras(this.frenteEvents),
             anonymizeNames: this.anonymizeNames,
             disableClanTags:
               (this.lobbyGameMode ?? this.gameMode) === GameMode.Team

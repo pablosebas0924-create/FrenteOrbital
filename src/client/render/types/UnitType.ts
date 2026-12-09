@@ -26,6 +26,8 @@ export const UT_FIGHTER = "Fighter" as const;
 export const UT_AIRCRAFT_CARRIER = "Aircraft Carrier" as const;
 export const UT_RAILGUN_SHOT = "Railgun Shot" as const;
 export const UT_EM_FIELD = "EM Field" as const;
+export const UT_SUBMARINE = "Submarine" as const;
+export const UT_ALIEN_SHIP = "Alien Ship" as const;
 
 // Structures
 export const UT_CITY = "City" as const;

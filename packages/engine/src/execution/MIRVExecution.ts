@@ -185,9 +185,10 @@ export class MirvExecution implements Execution {
         );
       }
 
-      // after sending a nuke set the missilesilo on cooldown
+      // after sending a nuke set the launcher (Frente Orbital: the
+      // submarine) on cooldown
       const silo = this.player
-        .units(UnitType.MissileSilo)
+        .units(UnitType.Submarine, UnitType.MissileSilo)
         .find((silo) => silo.tile() === spawn);
       if (silo) {
         silo.launch();

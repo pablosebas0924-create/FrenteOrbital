@@ -808,6 +808,8 @@ export class GameImpl implements Game {
   }
 
   onUnitMoved(unit: Unit): void {
+    // A deleted unit is out of the grid; moving it must not put it back.
+    if (!unit.isActive()) return;
     this.updateUnitTile(unit);
     this.maybeAddUnitUpdate(unit);
   }

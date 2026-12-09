@@ -39,6 +39,7 @@
 
 import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { assetUrl } from "@openfront/shared/AssetUrls";
+import { frenteFx } from "../../FrenteFx";
 import type { RendererConfig, UnitState } from "../../types";
 import {
   SMOOTHED_NUKE_TYPES,
@@ -51,6 +52,8 @@ import {
   UT_MIRV,
   UT_MIRV_WARHEAD,
   UT_RAILGUN_SHOT,
+  UT_ALIEN_SHIP,
+  UT_SUBMARINE,
   UT_SAM_MISSILE,
   UT_SHELL,
   UT_TRADE_SHIP,
@@ -98,6 +101,8 @@ const UNIT_ORDER = [
   UT_FIGHTER,
   UT_AIRCRAFT_CARRIER,
   UT_RAILGUN_SHOT,
+  UT_SUBMARINE,
+  UT_ALIEN_SHIP,
 ] as const;
 
 const ATLAS_COLS = UNIT_ORDER.length;
@@ -125,6 +130,7 @@ const ROTATING_TYPES: ReadonlySet<string> = new Set([
   UT_FIGHTER,
   UT_AIRCRAFT_CARRIER,
   UT_RAILGUN_SHOT,
+  UT_SUBMARINE,
 ]);
 
 /** Tiles a unit must travel before its heading is re-aimed. Larger = steadier. */
@@ -538,8 +544,11 @@ export class UnitPass {
       if (u === undefined || !u.isActive) this.headings.delete(id);
     }
 
+    const hidden = frenteFx.hidden;
     for (const unit of units.values()) {
       if (!unit.isActive || unit.waitTicks > 0) continue;
+      // Frente Orbital fog of war: submerged enemy subs, enemies in the dark.
+      if (hidden.has(unit.id)) continue;
 
       let atlasIdx = this.typeToAtlasCol.get(unit.unitType);
 
@@ -598,6 +607,9 @@ export class UnitPass {
         flags = FLAG_RETREATING;
       } else if (isAngryWarship) {
         flags = FLAG_ANGRY;
+      } else if (unit.unitType === UT_SUBMARINE && !unit.reachedTarget) {
+        // Your own submarine, submerged: drawn faded.
+        flags = FLAG_FLICKER_UNTARGETABLE;
       } else if (isFlicker) {
         // Untargetable nukes render dimmed so players can tell SAMs can't hit them
         flags = unit.targetable ? FLAG_FLICKER : FLAG_FLICKER_UNTARGETABLE;

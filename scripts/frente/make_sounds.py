@@ -177,7 +177,125 @@ save("railgun-impact", room(b + buzz))
 # --- MIRV warhead: short, sharp blast (many of these land in a row) ---
 save("mirv-hit", room(boom(1.4, 110, 0.25, 0.35, 0.03, 40)))
 
+# ===================== Frente Orbital 4 =====================
+
+# --- Explosion variants, so a barrage doesn't repeat one sample ---
+save("atom-hit-2", room(boom(3.0, 85, 0.7, 0.9, 0.04, 90)))
+save("atom-hit-3", room(boom(2.8, 120, 0.55, 0.8, 0.035, 70)))
+save("hydrogen-hit-2", room(boom(5.0, 55, 1.3, 1.8, 0.06, 200)))
+save("hydrogen-hit-3", room(boom(5.5, 45, 1.5, 2.1, 0.07, 240)))
+save("mirv-hit-2", room(boom(1.3, 140, 0.22, 0.3, 0.025, 35)))
+save("mirv-hit-3", room(boom(1.5, 95, 0.28, 0.4, 0.035, 50)))
+
+# --- Mass alarm: several launches at once — a longer, layered, more intense
+# siren (rising and falling wail over a fast klaxon) ---
+T = 7.0
+t = times(T)
+ph = (t % 1.75) / 1.75
+f = 380 + 820 * np.where(ph < 0.5, (ph / 0.5) ** 0.7, (1 - (ph - 0.5) / 0.5) ** 1.2)
+wail = siren(t, f, rotors=((1.0, 0.0), (1.009, 0.5), (1.5, 0.2)))
+klax = np.sign(np.sin(2 * np.pi * 440 * t)) * ((t * 5) % 1 < 0.5) * 0.35
+save("siren-mass", room(wail + klax) * fade(t, T, 0.1, 0.8), 0.95)
+
+# --- Wildfire: crackling and a low roar ---
+T = 3.5
+t = times(T)
+noise = rng.standard_normal(len(t))
+roar = lowpass(noise, 60) * 5
+pops = (rng.random(len(t)) < 0.002).astype(float)
+crackle = np.convolve(pops, np.exp(-np.arange(400) / 40), "same") * noise * 2
+save("fire-crackle", room(roar + crackle) * fade(t, T, 0.4, 1.0), 0.7)
+
+# --- Earthquake: deep rumble that swells and rattles ---
+T = 4.5
+t = times(T)
+noise = rng.standard_normal(len(t))
+rumble = lowpass(noise, 400) * 12
+shake = tone(28 + 6 * np.sin(2 * np.pi * 3 * t)) * 0.8
+rattle = lowpass(noise, 8) * ((t * 17) % 1 < 0.3) * 0.6
+env = np.sin(np.pi * np.minimum(1, t / T)) ** 0.7
+save("quake-rumble", room(rumble + shake + rattle) * env, 0.9)
+
+# --- Tsunami: a wave rolling in and crashing ---
+T = 5.0
+t = times(T)
+noise = rng.standard_normal(len(t))
+swell = lowpass(noise, 30) * 5 * np.minimum(1, (t / 3) ** 2)
+crash = noise * np.exp(-np.maximum(0, t - 3.0) / 0.5) * (t >= 3.0) * 1.2
+save("tsunami-wave", room(swell + crash) * fade(t, T, 0.2, 0.9), 0.85)
+
+# --- Hurricane: howling wind with gusts ---
+T = 5.0
+t = times(T)
+noise = rng.standard_normal(len(t))
+gust = 0.5 + 0.5 * np.sin(2 * np.pi * 0.6 * t) ** 2
+howl = tone(260 + 140 * np.sin(2 * np.pi * 0.35 * t)) * 0.25 * gust
+wind = lowpass(noise, 15) * 4 * gust
+save("hurricane-wind", room(wind + howl) * fade(t, T, 0.6, 1.2), 0.8)
+
+# --- Volcano: a huge blast, then a long roaring rumble ---
+T = 6.0
+t = times(T)
+b = boom(6.0, 50, 1.6, 2.6, 0.08, 300)
+roar = lowpass(rng.standard_normal(len(t)), 90) * 4 * np.exp(-t / 3)
+save("volcano-erupt", room(b + roar), 0.95)
+
+# --- Alien invasion: an otherworldly alarm — warbling theremin over pulses ---
+T = 6.0
+t = times(T)
+warble = tone(600 + 350 * np.sin(2 * np.pi * 0.8 * t) + 60 * np.sin(2 * np.pi * 7 * t))
+pulse = tone(np.full_like(t, 110.0)) * ((t * 3) % 1 < 0.25) * 0.8
+chirps = tone(1800 + 1200 * ((t * 6) % 1)) * ((t * 6) % 1 < 0.15) * 0.3
+save("alien-alarm", room(warble * 0.7 + pulse + chirps) * fade(t, T, 0.1, 0.8), 0.85)
+
+# --- Shield sounds: raised, deflect, stop, fail ---
+T = 1.4
+t = times(T)
+up = tone(220 + 600 * (t / T) ** 0.6) * np.exp(-t / 0.8) + tone(np.full_like(t, 880.0)) * 0.2 * np.exp(-t / 0.5)
+save("shield-up", room(up) * fade(t, T, 0.05, 0.4), 0.6)
+T = 1.2
+t = times(T)
+ping = tone(np.full_like(t, 1320.0)) * np.exp(-t / 0.25) + tone(2600 * np.exp(-t / 0.2) + 300) * np.exp(-t / 0.15) * 0.6
+save("shield-deflect", room(ping) * fade(t, T, 0.005, 0.3), 0.7)
+T = 1.6
+t = times(T)
+noise = rng.standard_normal(len(t))
+fizz = noise * np.exp(-t / 0.35) * 0.6 + tone(900 * np.exp(-t / 0.3) + 60) * np.exp(-t / 0.4)
+save("shield-stop", room(fizz) * fade(t, T, 0.005, 0.3), 0.75)
+T = 1.8
+t = times(T)
+noise = rng.standard_normal(len(t))
+stutter = (np.sin(2 * np.pi * 14 * t) > 0) * np.exp(-t / 0.6)
+shatter = noise * stutter + tone(400 * np.exp(-t / 0.5) + 50) * np.exp(-t / 0.5)
+save("shield-fail", room(shatter) * fade(t, T, 0.005, 0.3), 0.8)
+
+# --- Submarine dives: sonar ping and bubbles ---
+T = 2.5
+t = times(T)
+ping = tone(np.full_like(t, 1150.0)) * np.exp(-t / 0.5) * 0.7
+bub = (rng.random(len(t)) < 0.003).astype(float)
+bubbles = np.convolve(bub, np.exp(-np.arange(600) / 80) * np.sin(np.arange(600) / 6), "same")
+save("sub-dive", room(ping + bubbles * 0.6, ((0.2, 0.5), (0.45, 0.3), (0.9, 0.15))) * fade(t, T, 0.01, 0.5), 0.7)
+
 for name in [
+    "atom-hit-2",
+    "atom-hit-3",
+    "hydrogen-hit-2",
+    "hydrogen-hit-3",
+    "mirv-hit-2",
+    "mirv-hit-3",
+    "siren-mass",
+    "fire-crackle",
+    "quake-rumble",
+    "tsunami-wave",
+    "hurricane-wind",
+    "volcano-erupt",
+    "alien-alarm",
+    "shield-up",
+    "shield-deflect",
+    "shield-stop",
+    "shield-fail",
+    "sub-dive",
     "siren-atom",
     "siren-hydrogen",
     "siren-mirv",

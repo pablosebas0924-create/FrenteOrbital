@@ -76,6 +76,8 @@ export const OF_ICONS = {
   "military-base": { file: "MilitaryBaseIconWhite.svg" },
   fighter: { file: "FighterIconWhite.svg" },
   "aircraft-carrier": { file: "AircraftCarrierIconWhite.svg" },
+  submarine: { file: "SubmarineIconWhite.svg" },
+  "alien-ship": { file: "AlienShipIconWhite.svg" },
   railgun: { file: "RailgunIconWhite.svg" },
   "railgun-ammo": { file: "RailgunAmmoIconWhite.svg" },
 } as const satisfies Record<string, IconFile>;

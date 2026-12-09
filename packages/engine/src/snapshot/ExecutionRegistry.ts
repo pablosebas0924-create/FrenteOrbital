@@ -1,6 +1,10 @@
 // Every entry is `<ClassName>Snapshot`, exported next to its class.
 import { AircraftCarrierExecutionSnapshot } from "../execution/AircraftCarrierExecution";
 import { AirportExecutionSnapshot } from "../execution/AirportExecution";
+import {
+  AlienInvasionExecutionSnapshot,
+  AlienShipExecutionSnapshot,
+} from "../execution/AlienInvasionExecution";
 import { AllianceExtensionExecutionSnapshot } from "../execution/alliance/AllianceExtensionExecution";
 import { AllianceRejectExecutionSnapshot } from "../execution/alliance/AllianceRejectExecution";
 import { AllianceRequestExecutionSnapshot } from "../execution/alliance/AllianceRequestExecution";
@@ -39,13 +43,16 @@ import { RailgunExecutionSnapshot } from "../execution/RailgunExecution";
 import { RailgunShotExecutionSnapshot } from "../execution/RailgunShotExecution";
 import { RandomEventsExecutionSnapshot } from "../execution/RandomEventsExecution";
 import { RecomputeRailClusterExecutionSnapshot } from "../execution/RecomputeRailClusterExecution";
+import { ResearchExecutionSnapshot } from "../execution/ResearchExecution";
 import { RetreatExecutionSnapshot } from "../execution/RetreatExecution";
 import { SAMLauncherExecutionSnapshot } from "../execution/SAMLauncherExecution";
 import { SAMMissileExecutionSnapshot } from "../execution/SAMMissileExecution";
 import { ShellExecutionSnapshot } from "../execution/ShellExecution";
 import { SpawnExecutionSnapshot } from "../execution/SpawnExecution";
 import { SpawnTimerExecutionSnapshot } from "../execution/SpawnTimerExecution";
+import { SubmarineExecutionSnapshot } from "../execution/SubmarineExecution";
 import { TargetPlayerExecutionSnapshot } from "../execution/TargetPlayerExecution";
+import { TechTreeExecutionSnapshot } from "../execution/TechTreeExecution";
 import { TradeShipExecutionSnapshot } from "../execution/TradeShipExecution";
 import { TrainExecutionSnapshot } from "../execution/TrainExecution";
 import { TrainStationExecutionSnapshot } from "../execution/TrainStationExecution";
@@ -117,6 +124,11 @@ export const EXECUTION_SNAPSHOT_TYPES = [
   AlliesOnlyTradeExecutionSnapshot,
   FighterExecutionSnapshot,
   AircraftCarrierExecutionSnapshot,
+  SubmarineExecutionSnapshot,
+  ResearchExecutionSnapshot,
+  TechTreeExecutionSnapshot,
+  AlienInvasionExecutionSnapshot,
+  AlienShipExecutionSnapshot,
   RailgunExecutionSnapshot,
   RailgunShotExecutionSnapshot,
   EMFieldExecutionSnapshot,

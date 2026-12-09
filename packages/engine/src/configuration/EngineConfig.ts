@@ -427,6 +427,12 @@ export class EngineConfig extends Config {
           (numUnits: number) => (numUnits + 1) * 2_500_000,
           UnitType.AircraftCarrier,
         );
+      // - submarine: hidden, torpedoes ships and is the only MIRV launcher.
+      case UnitType.Submarine:
+        return this.costWrapper(
+          (numUnits: number) => (numUnits + 1) * 1_500_000,
+          UnitType.Submarine,
+        );
       // - railgun: fires a 75 % hydrogen bomb nobody can intercept, but only
       //   every 20 min and pulse shields can turn it away (a MIRV is 25M);
       case UnitType.Railgun:
@@ -436,6 +442,7 @@ export class EngineConfig extends Config {
         return this.costWrapper(() => 4_000_000, UnitType.RailgunShot);
       case UnitType.CargoPlane:
       case UnitType.EMField:
+      case UnitType.AlienShip:
         return () => 0n;
       case UnitType.TransportShip:
       case UnitType.Shell:

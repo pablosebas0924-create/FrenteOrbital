@@ -41,6 +41,7 @@ import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import { simpleHash } from "@openfront/engine-lib/Util";
 import { EngineConfig } from "./configuration/EngineConfig";
 import { applyEditorCommand } from "./editor/EditorCommands";
+import { AlienInvasionExecution } from "./execution/AlienInvasionExecution";
 import { structureExecution } from "./execution/ConstructionExecution";
 import { DoomsdayClockExecution } from "./execution/DoomsdayClockExecution";
 import { Executor } from "./execution/ExecutionManager";
@@ -48,6 +49,7 @@ import { PlayerExecution } from "./execution/PlayerExecution";
 import { RandomEventsExecution } from "./execution/RandomEventsExecution";
 import { RecomputeRailClusterExecution } from "./execution/RecomputeRailClusterExecution";
 import { SpawnTimerExecution } from "./execution/SpawnTimerExecution";
+import { TechTreeExecution } from "./execution/TechTreeExecution";
 import { WarshipExecution } from "./execution/WarshipExecution";
 import { WinCheckExecution } from "./execution/WinCheckExecution";
 import { renameNationsForFrente } from "./game/FrenteNationNames";
@@ -303,6 +305,15 @@ export class GameRunner {
     ) {
       this.game.addExecution(new RandomEventsExecution());
     }
+    // Frente Orbital: maybe an alien invasion halfway through.
+    if (
+      this.game.config().alienInvasion().enabled &&
+      this.game.config().gameConfig().tutorial !== true
+    ) {
+      this.game.addExecution(new AlienInvasionExecution());
+    }
+    // Frente Orbital: finishes research (idle when the tech tree is off).
+    this.game.addExecution(new TechTreeExecution());
     if (this.game.config().doomsdayClockConfig().enabled) {
       this.game.addExecution(new DoomsdayClockExecution());
     }

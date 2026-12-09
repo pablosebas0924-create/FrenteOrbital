@@ -37,6 +37,7 @@ import { UnitGrid } from "@openfront/engine-lib/game/UnitGrid";
 import {
   frenteDesignKey,
   frenteFlagDataUrl,
+  type FrenteNation,
   generatedFrenteDesign,
 } from "@openfront/shared/FrenteNation";
 import type { PlayerCard } from "@openfront/shared/PlayerCardSchemas";
@@ -77,7 +78,23 @@ export class GameView implements GameLike {
   /** Frente Orbital: flags already in use, so generated ones never repeat. */
   private _takenDesigns = new Set<string>();
 
-  private generatedNationCosmetics(smallID: number): PlayerCosmetics {
+  private generatedNationCosmetics(
+    smallID: number,
+    id?: string,
+  ): PlayerCosmetics {
+    // The alien invaders: toxic green, a black field and a ring "eye".
+    if (id?.startsWith("ALIENS")) {
+      const alien: FrenteNation = {
+        colors: ["#39ff14", "#0b0f0b", "#b4ff9a"],
+        layout: "border",
+        emblem: "ring",
+      };
+      return {
+        frente: alien,
+        flag: frenteFlagDataUrl(alien),
+        color: { color: alien.colors[0] },
+      };
+    }
     const frente = generatedFrenteDesign(smallID * 31 + 7, this._takenDesigns);
     this._takenDesigns.add(frenteDesignKey(frente));
     return {
@@ -395,7 +412,7 @@ export class GameView implements GameLike {
             // their own, different from everyone else's.
             (pu.playerType === PlayerType.Nation ||
             pu.playerType === PlayerType.Bot
-              ? this.generatedNationCosmetics(pu.smallID ?? 0)
+              ? this.generatedNationCosmetics(pu.smallID ?? 0, pu.id)
               : undefined) ??
             {},
         );

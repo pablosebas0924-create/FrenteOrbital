@@ -173,6 +173,7 @@ export class UnitDisplay extends LitElement implements Controller {
   private _militaryBases = 0;
   private _fighters = 0;
   private _carriers = 0;
+  private _submarines = 0;
   private _railguns = 0;
   private allDisabled = false;
   private enabledUnitCount = 0;
@@ -733,6 +734,7 @@ export class UnitDisplay extends LitElement implements Controller {
     this._militaryBases = player.totalUnitLevels(UnitType.MilitaryBase);
     this._fighters = player.totalUnitLevels(UnitType.Fighter);
     this._carriers = player.totalUnitLevels(UnitType.AircraftCarrier);
+    this._submarines = player.totalUnitLevels(UnitType.Submarine);
     this._railguns = player.totalUnitLevels(UnitType.Railgun);
     this.requestUpdate();
   }
@@ -856,6 +858,14 @@ export class UnitDisplay extends LitElement implements Controller {
               UnitType.Fighter,
               "fighter",
               this.getHotkey("buildFighter", "KeyV"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "submarine",
+              this._submarines,
+              UnitType.Submarine,
+              "submarine",
+              this.getHotkey("buildSubmarine", "Shift+KeyU"),
               needs,
             )}
             ${this.renderUnitItem(

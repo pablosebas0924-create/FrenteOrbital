@@ -9,6 +9,7 @@
  * multiplication by ~1.0 — so the pass runs continuously with no threshold.
  */
 
+import { frenteFx } from "../../FrenteFx";
 import type { RenderSettings } from "../RenderSettings";
 import { createFullscreenQuad, createProgram } from "../utils/GlUtils";
 
@@ -52,7 +53,9 @@ export class NightCompositePass {
   // -------------------------------------------------------------------------
 
   getAmbient(): number {
-    return this.settings.lighting.ambient;
+    // Frente Orbital day/night cycle: darkens toward 0.38 at deep night.
+    const cycle = 1 - 0.62 * frenteFx.night;
+    return Math.min(this.settings.lighting.ambient, cycle);
   }
 
   // -------------------------------------------------------------------------

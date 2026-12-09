@@ -33,6 +33,8 @@ import { ControlPanel } from "./layers/ControlPanel";
 import { EmojiTable } from "./layers/EmojiTable";
 import { EventsDisplay } from "./layers/EventsDisplay";
 import { FrenteBattleFeed } from "./layers/FrenteBattleFeed";
+import { FrenteReplay } from "./layers/FrenteReplay";
+import { FrenteTechTree } from "./layers/FrenteTechTree";
 import { GameLeftSidebar } from "./layers/GameLeftSidebar";
 import { GameRightSidebar } from "./layers/GameRightSidebar";
 import { HeadsUpMessage } from "./layers/HeadsUpMessage";
@@ -285,6 +287,19 @@ export function createRenderer(
   }
   battleFeed.game = game;
 
+  const techTree = document.querySelector("frente-tech-tree") as FrenteTechTree;
+  if (!(techTree instanceof FrenteTechTree)) {
+    console.error("tech tree not found");
+  }
+  techTree.game = game;
+  techTree.eventBus = eventBus;
+
+  const frenteReplay = document.querySelector("frente-replay") as FrenteReplay;
+  if (!(frenteReplay instanceof FrenteReplay)) {
+    console.error("replay not found");
+  }
+  frenteReplay.game = game;
+
   const performanceOverlay = document.querySelector(
     "performance-overlay",
   ) as PerformanceOverlay;
@@ -392,6 +407,8 @@ export function createRenderer(
     playerPanel,
     headsUpMessage,
     battleFeed,
+    techTree,
+    frenteReplay,
     multiTabModal,
     inGamePromo,
     tutorialPanel,
@@ -420,6 +437,8 @@ export function createRenderer(
     playerPanel,
     headsUpMessage,
     battleFeed,
+    techTree,
+    frenteReplay,
     multiTabModal,
     inGamePromo,
     tutorialPanel,

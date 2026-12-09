@@ -6,9 +6,11 @@
  */
 
 import type { Config } from "@openfront/engine-lib/configuration/Config";
+import { frenteFx } from "../../FrenteFx";
 import type { RendererConfig, UnitState } from "../../types";
 import {
   SMOOTHED_NUKE_TYPES,
+  UT_ALIEN_SHIP,
   UT_ATOM_BOMB,
   UT_CITY,
   UT_DEFENSE_POST,
@@ -60,6 +62,8 @@ const LIGHT_CONFIGS: Record<string, LightConfig> = {
   // lights blend additively — keep per-unit intensity low (~a trade ship's
   // brightness ÷ car count) so the train corridor doesn't blow out.
   [UT_TRAIN]: { r: 1.0, g: 0.85, b: 0.5, radius: 6, intensity: 0.5 },
+  // Frente Orbital: alien saucers glow at night.
+  [UT_ALIEN_SHIP]: { r: 0.4, g: 1.0, b: 0.35, radius: 16, intensity: 1.4 },
 };
 
 const FLOATS_PER_LIGHT = 6;
@@ -189,6 +193,7 @@ export class PointLightPass {
 
     for (const unit of units.values()) {
       if (!unit.isActive || unit.waitTicks > 0) continue;
+      if (frenteFx.hidden.has(unit.id)) continue;
       const typeIdx = this.typeToIdx.get(unit.unitType);
       if (typeIdx === undefined) continue;
       const cfg = this.typeConfigs[typeIdx];

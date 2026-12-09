@@ -20,6 +20,7 @@ import { damageUnit, flyToward, isEnemyOf, spawnBlastFx } from "./StrikeUtil";
 
 /** What a fighter will engage, most wanted first. */
 const TARGETS: readonly UnitType[] = [
+  UnitType.AlienShip,
   UnitType.Fighter,
   UnitType.CargoPlane,
   UnitType.TransportShip,
@@ -29,6 +30,11 @@ const TARGETS: readonly UnitType[] = [
 
 /** Health fraction below which a fighter flies home to repair. */
 const REPAIR_BELOW = 0.4;
+/** Frente Orbital tech tree: the owner researched "Mk II" fighters. */
+function mk2(p: Player): boolean {
+  return p.techLevels().air >= 3;
+}
+
 /** Damage one enemy SAM shot deals to a fighter. */
 const SAM_SHOT_DAMAGE = 450;
 /**
@@ -262,7 +268,13 @@ export class FighterExecution implements Execution {
       mg.euclideanDistSquared(fighter.tile(), target.tile()) <= gun * gun
     ) {
       this.lastShot = ticks;
-      damageUnit(target, this.random.nextInt(250, 401), this.player);
+      // Tech tree "Mk II" fighters (air level 3) hit half as hard again.
+      const hit = this.random.nextInt(250, 401);
+      damageUnit(
+        target,
+        mk2(this.player) ? hit + (hit >> 1) : hit,
+        this.player,
+      );
       spawnBlastFx(mg, this.player, [target.tile()], 1, ticks + fighter.id());
       if (!target.isActive()) {
         this.target = null;
@@ -342,7 +354,11 @@ export class FighterExecution implements Execution {
     sams.sort((a, b) => a.distSquared - b.distSquared);
     const sam = sams[0].unit;
     sam.launch();
-    fighter.modifyHealth(-SAM_SHOT_DAMAGE, sam.owner());
+    // Mk II airframes shrug off a third of a SAM hit.
+    const dmg = mk2(fighter.owner())
+      ? SAM_SHOT_DAMAGE - Math.floor(SAM_SHOT_DAMAGE / 3)
+      : SAM_SHOT_DAMAGE;
+    fighter.modifyHealth(-dmg, sam.owner());
   }
 
   owner(): Player {

@@ -79,8 +79,10 @@ export class WinCheckExecution implements Execution {
 
   checkWinnerFFA(): void {
     if (this.mg === null) throw new Error("Not initialized");
+    // Frente Orbital: the alien invaders can't win.
     const sorted = this.mg
       .players()
+      .filter((p) => !p.isAlien())
       .sort((a, b) => b.numTilesOwned() - a.numTilesOwned());
     if (sorted.length === 0) {
       return;
@@ -189,7 +191,7 @@ export class WinCheckExecution implements Execution {
     for (const player of this.mg.players()) {
       const team = player.team();
       // Sanity check, team should not be null here
-      if (team === null) continue;
+      if (team === null || player.isAlien()) continue;
       teamToTiles.set(
         team,
         (teamToTiles.get(team) ?? 0) + player.numTilesOwned(),

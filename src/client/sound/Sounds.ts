@@ -36,6 +36,24 @@ export type SoundEffect =
   | "siren-railgun"
   | "pulse-shield"
   | "storm-thunder"
+  | "atom-hit-2"
+  | "atom-hit-3"
+  | "hydrogen-hit-2"
+  | "hydrogen-hit-3"
+  | "mirv-hit-2"
+  | "mirv-hit-3"
+  | "siren-mass"
+  | "fire-crackle"
+  | "quake-rumble"
+  | "tsunami-wave"
+  | "hurricane-wind"
+  | "volcano-erupt"
+  | "alien-alarm"
+  | "shield-up"
+  | "shield-deflect"
+  | "shield-stop"
+  | "shield-fail"
+  | "sub-dive"
   | "railgun-shot"
   | "railgun-charge"
   | "railgun-impact"
@@ -82,6 +100,24 @@ export const soundEffectUrls: ReadonlyMap<SoundEffect, string> = new Map([
   ["siren-railgun", assetUrl("sounds/effects/siren-railgun.mp3")],
   ["pulse-shield", assetUrl("sounds/effects/pulse-shield.mp3")],
   ["storm-thunder", assetUrl("sounds/effects/storm-thunder.mp3")],
+  ["atom-hit-2", assetUrl("sounds/effects/atom-hit-2.mp3")],
+  ["atom-hit-3", assetUrl("sounds/effects/atom-hit-3.mp3")],
+  ["hydrogen-hit-2", assetUrl("sounds/effects/hydrogen-hit-2.mp3")],
+  ["hydrogen-hit-3", assetUrl("sounds/effects/hydrogen-hit-3.mp3")],
+  ["mirv-hit-2", assetUrl("sounds/effects/mirv-hit-2.mp3")],
+  ["mirv-hit-3", assetUrl("sounds/effects/mirv-hit-3.mp3")],
+  ["siren-mass", assetUrl("sounds/effects/siren-mass.mp3")],
+  ["fire-crackle", assetUrl("sounds/effects/fire-crackle.mp3")],
+  ["quake-rumble", assetUrl("sounds/effects/quake-rumble.mp3")],
+  ["tsunami-wave", assetUrl("sounds/effects/tsunami-wave.mp3")],
+  ["hurricane-wind", assetUrl("sounds/effects/hurricane-wind.mp3")],
+  ["volcano-erupt", assetUrl("sounds/effects/volcano-erupt.mp3")],
+  ["alien-alarm", assetUrl("sounds/effects/alien-alarm.mp3")],
+  ["shield-up", assetUrl("sounds/effects/shield-up.mp3")],
+  ["shield-deflect", assetUrl("sounds/effects/shield-deflect.mp3")],
+  ["shield-stop", assetUrl("sounds/effects/shield-stop.mp3")],
+  ["shield-fail", assetUrl("sounds/effects/shield-fail.mp3")],
+  ["sub-dive", assetUrl("sounds/effects/sub-dive.mp3")],
   ["railgun-shot", assetUrl("sounds/effects/railgun-shot.mp3")],
   ["railgun-charge", assetUrl("sounds/effects/railgun-charge.mp3")],
   ["railgun-impact", assetUrl("sounds/effects/railgun-impact.mp3")],
@@ -102,7 +138,11 @@ export const ambienceUrls: ReadonlyMap<AmbienceTrack, string> = new Map([
 ]);
 
 export class PlaySoundEffectEvent implements GameEvent {
-  constructor(public readonly effect: SoundEffect) {}
+  constructor(
+    public readonly effect: SoundEffect,
+    /** Frente Orbital: 0–1, lower for far-away or off-screen events. */
+    public readonly gain: number = 1,
+  ) {}
 }
 
 /**
@@ -129,6 +169,24 @@ const CUE_CATEGORY: Record<SoundEffect, Exclude<CueCategory, "ambience">> = {
   "siren-railgun": "alerts",
   "pulse-shield": "effects",
   "storm-thunder": "effects",
+  "atom-hit-2": "effects",
+  "atom-hit-3": "effects",
+  "hydrogen-hit-2": "effects",
+  "hydrogen-hit-3": "effects",
+  "mirv-hit-2": "effects",
+  "mirv-hit-3": "effects",
+  "siren-mass": "alerts",
+  "fire-crackle": "effects",
+  "quake-rumble": "effects",
+  "tsunami-wave": "effects",
+  "hurricane-wind": "effects",
+  "volcano-erupt": "effects",
+  "alien-alarm": "alerts",
+  "shield-up": "effects",
+  "shield-deflect": "effects",
+  "shield-stop": "effects",
+  "shield-fail": "effects",
+  "sub-dive": "effects",
   "alliance-suggested": "alerts",
   "alliance-accepted": "alerts",
   "alliance-declined": "alerts",

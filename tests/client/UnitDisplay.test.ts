@@ -127,8 +127,8 @@ describe("mobile UnitDisplay layout", () => {
       expect(grid?.classList.contains("lg:auto-cols-max")).toBe(true);
       expect(grid?.classList.contains("side-bar:grid-flow-row")).toBe(true);
       expect(grid?.classList.contains("side-bar:grid-cols-1")).toBe(true);
-      // Frente Orbital: 17 units, ordered economy → defence → forces → strategic.
-      expect(grid?.children).toHaveLength(17);
+      // Frente Orbital: 18 units, ordered economy → defence → forces → strategic.
+      expect(grid?.children).toHaveLength(18);
     } finally {
       display.remove();
     }

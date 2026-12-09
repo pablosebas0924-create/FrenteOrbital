@@ -127,6 +127,7 @@ export enum GameUpdateType {
   // Frente Orbital
   FrenteEvent,
   FrenteWeather,
+  FrenteTech,
 }
 
 export type GameUpdate =
@@ -154,7 +155,8 @@ export type GameUpdate =
   | GamePausedUpdate
   | DonateEventUpdate
   | FrenteEventUpdate
-  | FrenteWeatherUpdate;
+  | FrenteWeatherUpdate
+  | FrenteTechUpdate;
 
 export interface BonusEventUpdate {
   type: GameUpdateType.BonusEvent;
@@ -208,7 +210,25 @@ export type FrenteEventKind =
   | "storm_start"
   | "storm_end"
   | "crisis_start"
-  | "crisis_end";
+  | "crisis_end"
+  // Natural phenomena (label: the rarity — common, uncommon, rare, very_rare)
+  | "fire_start"
+  | "fire_end"
+  | "quake"
+  | "tsunami"
+  | "hurricane_start"
+  | "hurricane_landfall"
+  | "hurricane_end"
+  | "volcano"
+  | "ash_end"
+  // Pulse shield raised (cosmetic: the dome shows for a moment)
+  | "shield_up"
+  // Submarines and aliens
+  | "sub_sunk"
+  | "alien_start"
+  | "alien_end"
+  | "alien_bounty"
+  | "research_done";
 
 export interface FrenteEventUpdate {
   type: GameUpdateType.FrenteEvent;
@@ -217,14 +237,46 @@ export interface FrenteEventUpdate {
   other: number | null;
   tile: TileRef | null;
   label: string | null;
+  /**
+   * Extra tiles for effects: for a shield, where the slug met the dome and
+   * (deflected) where it flies off to; for a quake or tsunami, the radius.
+   */
+  points?: number[];
 }
 
-/** Frente Orbital: every storm on the map (sent while there is weather). */
+/**
+ * Frente Orbital: every ongoing phenomenon on the map (sent while there is
+ * weather, and once more when it all clears).
+ */
 export interface FrenteWeatherUpdate {
   type: GameUpdateType.FrenteWeather;
   storms: { id: number; x: number; y: number; radius: number }[];
+  fires?: { id: number; x: number; y: number; radius: number }[];
+  hurricanes?: {
+    id: number;
+    x: number;
+    y: number;
+    radius: number;
+    strength: number;
+  }[];
+  ash?: { id: number; x: number; y: number; radius: number }[];
   /** Small IDs of nations in an economic crisis. */
   crisis: number[];
+}
+
+/**
+ * Frente Orbital tech tree: every nation's researched levels (naval, air,
+ * nuclear, energy) and the research under way.
+ */
+export interface FrenteTechUpdate {
+  type: GameUpdateType.FrenteTech;
+  players: {
+    player: number;
+    levels: number[];
+    branch: string | null;
+    startTick: number;
+    endTick: number;
+  }[];
 }
 
 export interface DonateEventUpdate {

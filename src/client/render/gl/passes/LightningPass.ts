@@ -102,13 +102,7 @@ export class LightningPass {
   }
 
   draw(cameraMatrix: Float32Array, zoom: number): void {
-    if (
-      this.shots.size === 0 &&
-      frenteFx.storms.length === 0 &&
-      frenteFx.pulses.length === 0
-    ) {
-      return;
-    }
+    if (this.shots.size === 0 && !frenteFx.hasAnything()) return;
     const now = performance.now();
     if (now - this.lastRoll > REROLL_MS) {
       this.lastRoll = now;
@@ -141,6 +135,10 @@ export class LightningPass {
       }
     }
     this.drawStorms(now, px);
+    this.drawFires(now, px);
+    this.drawHurricanes(now, px);
+    this.drawAsh(now, px);
+    this.drawShocks(now, px);
     this.drawPulses(now, px);
     if (this.count === 0) return;
 
@@ -208,38 +206,299 @@ export class LightningPass {
     }
   }
 
-  /** Pulse-shield activations: an expanding hexagonal ring. */
-  private drawPulses(now: number, px: number): void {
-    const DUR = 1700;
-    frenteFx.pulses = frenteFx.pulses.filter((p) => now - p.at < DUR);
-    for (const p of frenteFx.pulses) {
-      const t = (now - p.at) / DUR;
-      const r = p.radius * (0.45 + 0.55 * Math.sqrt(t));
-      const alpha = 1 - t;
-      const mode = p.kind === "fail" ? 6 : 4;
-      const sides = 6;
-      for (let i = 0; i < sides; i++) {
-        // A failing shield flickers with gaps in its ring.
-        if (p.kind === "fail" && (i + Math.floor(now / 90)) % 3 === 0) continue;
-        const a0 = (i / sides) * Math.PI * 2 + Math.PI / 6;
-        const a1 = ((i + 1) / sides) * Math.PI * 2 + Math.PI / 6;
-        const x0 = p.x + Math.cos(a0) * r;
-        const y0 = p.y + Math.sin(a0) * r;
-        const x1 = p.x + Math.cos(a1) * r;
-        const y1 = p.y + Math.sin(a1) * r;
-        this.segment(x0, y0, x1, y1, 14 * px, alpha * 0.35, mode);
-        this.segment(x0, y0, x1, y1, 3 * px, alpha, mode + 1);
+  /** Wildfires: flickering flame tongues over the burning ground. */
+  private drawFires(now: number, px: number): void {
+    const FIRE = 8;
+    for (const f of frenteFx.fires) {
+      const n = Math.max(8, Math.floor(f.radius * 2.2));
+      const rand = mulberry(f.id * 101 + 7);
+      for (let i = 0; i < n; i++) {
+        const ang = rand() * Math.PI * 2;
+        const d = Math.sqrt(rand()) * f.radius;
+        const x = f.x + Math.cos(ang) * d;
+        const y = f.y + Math.sin(ang) * d;
+        const flick = 0.5 + 0.5 * Math.sin(now / 90 + i * 1.7 + f.id);
+        const h = (1.2 + rand() * 1.6) * (0.6 + 0.4 * flick);
+        const sway = Math.sin(now / 260 + i) * 0.4;
+        this.segment(x, y, x + sway, y - h, 6 * px, 0.35 * flick, FIRE);
+        this.segment(x, y, x + sway * 0.6, y - h * 0.6, 2 * px, 0.8, FIRE + 1);
       }
-      if (p.kind === "stop" && t < 0.6) {
+      // A ring of embers marks the front.
+      const dashes = 28;
+      for (let i = 0; i < dashes; i += 2) {
+        const a0 = (i / dashes) * Math.PI * 2 + now / 3000;
+        const a1 = ((i + 1) / dashes) * Math.PI * 2 + now / 3000;
+        this.segment(
+          f.x + Math.cos(a0) * f.radius,
+          f.y + Math.sin(a0) * f.radius,
+          f.x + Math.cos(a1) * f.radius,
+          f.y + Math.sin(a1) * f.radius,
+          2 * px,
+          0.45,
+          FIRE,
+        );
+      }
+    }
+  }
+
+  /** Hurricanes: a big spiral with an eye, its size and speed set by strength. */
+  private drawHurricanes(now: number, px: number): void {
+    const WIND = 2;
+    const RAIN = 10;
+    for (const h of frenteFx.hurricanes) {
+      // Engine strength runs 0–100; 0.3–2.5 here.
+      const s = Math.max(0.3, Math.min(2.5, h.strength / 40));
+      const spin = -(now / 1000) * (0.8 + s * 0.5) + h.id;
+      const arms = 4;
+      for (let k = 0; k < arms; k++) {
+        let x0 = h.x;
+        let y0 = h.y;
+        for (let i = 1; i <= 20; i++) {
+          const t = i / 20;
+          const ang = spin + (k * Math.PI * 2) / arms + t * 4.2;
+          const r = h.radius * (0.15 + 0.85 * t);
+          const x = h.x + Math.cos(ang) * r;
+          const y = h.y + Math.sin(ang) * r;
+          const a = (0.25 + s * 0.12) * Math.sin(Math.PI * t);
+          this.segment(x0, y0, x, y, 14 * px, a * 0.45, WIND);
+          this.segment(x0, y0, x, y, 3 * px, a, k % 2 === 0 ? WIND + 1 : RAIN);
+          x0 = x;
+          y0 = y;
+        }
+      }
+      // The eye.
+      const eye = h.radius * 0.12;
+      for (let i = 0; i < 12; i++) {
+        const a0 = (i / 12) * Math.PI * 2;
+        const a1 = ((i + 1) / 12) * Math.PI * 2;
+        this.segment(
+          h.x + Math.cos(a0) * eye,
+          h.y + Math.sin(a0) * eye,
+          h.x + Math.cos(a1) * eye,
+          h.y + Math.sin(a1) * eye,
+          3 * px,
+          0.7,
+          WIND + 1,
+        );
+      }
+      const beat = Math.floor(now / 120) + h.id * 13;
+      if (beat % 11 === 0) {
+        const rand = mulberry(beat * 17 + h.id);
         this.sparks(
-          p.x,
-          p.y,
-          10,
-          p.radius * 0.3,
-          Math.floor(now / 60),
+          h.x + (rand() - 0.5) * h.radius,
+          h.y + (rand() - 0.5) * h.radius,
+          4,
+          h.radius * 0.2,
+          beat,
+          0.9,
+          px,
+        );
+      }
+    }
+  }
+
+  /** Volcanic ash: slow dark puffs drifting over the no-fly zone. */
+  private drawAsh(now: number, px: number): void {
+    const ASH = 14;
+    for (const c of frenteFx.ash) {
+      const rand = mulberry(c.id * 37 + 3);
+      const n = Math.max(10, Math.floor(c.radius * 1.5));
+      for (let i = 0; i < n; i++) {
+        const ang = rand() * Math.PI * 2 + now / 9000;
+        const d = Math.sqrt(rand()) * c.radius;
+        const x = c.x + Math.cos(ang) * d;
+        const y = c.y + Math.sin(ang) * d;
+        const r = 1.5 + rand() * 3;
+        const a = 0.18 + 0.08 * Math.sin(now / 700 + i);
+        this.segment(x - r, y, x + r, y, r * 1.6, a, ASH + 1);
+      }
+      const dashes = 30;
+      for (let i = 0; i < dashes; i += 2) {
+        const a0 = (i / dashes) * Math.PI * 2;
+        const a1 = ((i + 1) / dashes) * Math.PI * 2;
+        this.segment(
+          c.x + Math.cos(a0) * c.radius,
+          c.y + Math.sin(a0) * c.radius,
+          c.x + Math.cos(a1) * c.radius,
+          c.y + Math.sin(a1) * c.radius,
+          2 * px,
+          0.5,
+          ASH,
+        );
+      }
+    }
+  }
+
+  /** Earthquakes, tsunamis, eruptions and alien landings: short shock rings. */
+  private drawShocks(now: number, px: number): void {
+    const DUR: Record<string, number> = {
+      quake: 2600,
+      tsunami: 3200,
+      volcano: 4000,
+      alien: 3000,
+    };
+    frenteFx.shocks = frenteFx.shocks.filter(
+      (s) => now - s.at < (DUR[s.kind] ?? 3000),
+    );
+    for (const s of frenteFx.shocks) {
+      const dur = DUR[s.kind] ?? 3000;
+      const t = (now - s.at) / dur;
+      const alpha = 1 - t;
+      const mode =
+        s.kind === "quake"
+          ? 12
+          : s.kind === "tsunami"
+            ? 10
+            : s.kind === "volcano"
+              ? 8
+              : 16;
+      const rings = s.kind === "tsunami" ? 4 : 3;
+      for (let k = 0; k < rings; k++) {
+        const tt = t * 1.4 - k * 0.18;
+        if (tt <= 0 || tt >= 1) continue;
+        const r = s.radius * tt;
+        const segs = 40;
+        const rand = mulberry(Math.floor(now / 80) + k * 7);
+        let prevX = 0;
+        let prevY = 0;
+        for (let i = 0; i <= segs; i++) {
+          const ang = (i / segs) * Math.PI * 2;
+          // Quakes crack (jagged), waves ripple, the rest are clean rings.
+          const jag =
+            s.kind === "quake"
+              ? (rand() - 0.5) * 1.6
+              : s.kind === "tsunami"
+                ? Math.sin(ang * 8 + now / 120) * 0.8
+                : 0;
+          const x = s.x + Math.cos(ang) * (r + jag);
+          const y = s.y + Math.sin(ang) * (r + jag);
+          if (i > 0) {
+            this.segment(prevX, prevY, x, y, 10 * px, alpha * 0.3, mode);
+            this.segment(prevX, prevY, x, y, 2.5 * px, alpha, mode + 1);
+          }
+          prevX = x;
+          prevY = y;
+        }
+      }
+      if (s.kind === "volcano" && t < 0.7) {
+        // Lava bombs flung out of the crater.
+        const rand = mulberry(s.x * 31 + s.y);
+        for (let i = 0; i < 14; i++) {
+          const ang = rand() * Math.PI * 2;
+          const reach = s.radius * (0.3 + rand() * 0.7) * Math.min(1, t * 2);
+          const x = s.x + Math.cos(ang) * reach;
+          const y = s.y + Math.sin(ang) * reach - Math.sin(t * Math.PI) * 4;
+          this.segment(s.x, s.y, x, y, 2 * px, alpha * 0.6, 8);
+          this.segment(x - 0.4, y, x + 0.4, y, 3 * px, alpha, 9);
+        }
+      }
+      if (s.kind === "quake" && t < 0.5) {
+        // Ground cracks radiating from the epicentre.
+        this.sparks(s.x, s.y, 7, s.radius * 0.35, s.x + s.y, alpha, px);
+      }
+    }
+  }
+
+  /**
+   * Pulse-shield domes. Raised: the dome shows for a moment and fades out.
+   * Hit by a railgun slug: deflect (the dome lights up and the slug bounces
+   * off to another point), stop (the slug disintegrates against it) or fail
+   * (the dome flickers, cracks and the slug goes through).
+   */
+  private drawPulses(now: number, px: number): void {
+    const durOf = (k: string) => (k === "up" ? 2600 : 1900);
+    frenteFx.pulses = frenteFx.pulses.filter((p) => now - p.at < durOf(p.kind));
+    for (const p of frenteFx.pulses) {
+      const dur = durOf(p.kind);
+      const t = (now - p.at) / dur;
+      const mode = p.kind === "fail" ? 6 : 4;
+      let alpha = 1 - t;
+      let r = p.radius;
+      if (p.kind === "up") {
+        // Grows out of the generator, holds, then fades to invisible.
+        r = p.radius * Math.min(1, t * 3);
+        alpha = t < 0.6 ? 0.9 : (1 - t) / 0.4;
+      } else if (p.kind === "fail") {
+        // Flickers on and off as it breaks.
+        alpha *= Math.floor(now / 70) % 2 === 0 ? 1 : 0.25;
+      }
+      this.dome(p.x, p.y, r, alpha, mode, now, p.kind === "fail", px);
+      const hasHit = p.hitX !== undefined && p.hitY !== undefined;
+      if (!hasHit || p.kind === "up") continue;
+      const hx = p.hitX!;
+      const hy = p.hitY!;
+      if (p.kind === "deflect" && p.toX !== undefined && p.toY !== undefined) {
+        // The slug glances off: a bright bolt from the impact point outward.
+        const k = Math.min(1, t * 2.5);
+        const ex = hx + (p.toX - hx) * k;
+        const ey = hy + (p.toY - hy) * k;
+        this.segment(hx, hy, ex, ey, 7 * px, alpha * 0.45, 0);
+        this.segment(hx, hy, ex, ey, 2.2 * px, alpha, 1);
+        this.sparks(hx, hy, 6, 3, Math.floor(now / 60), alpha, px);
+      } else if (p.kind === "stop") {
+        // The slug shatters: a burst of sparks spreading on the dome.
+        const reach = 2 + t * 6;
+        this.sparks(hx, hy, 12, reach, Math.floor(now / 50), alpha, px);
+        this.sparks(
+          hx,
+          hy,
+          6,
+          reach * 0.5,
+          Math.floor(now / 50) + 3,
           alpha,
           px,
         );
+      } else if (
+        p.kind === "fail" &&
+        p.toX !== undefined &&
+        p.toY !== undefined
+      ) {
+        // A crack where it broke, and the slug carrying on through.
+        const k = Math.min(1, t * 2);
+        this.segment(
+          hx,
+          hy,
+          hx + (p.toX - hx) * k,
+          hy + (p.toY - hy) * k,
+          3 * px,
+          alpha,
+          7,
+        );
+        this.sparks(hx, hy, 8, 4, Math.floor(now / 80), alpha, px);
+      }
+    }
+  }
+
+  /** A hexagon-tiled dome outline with an inner ring. */
+  private dome(
+    cx: number,
+    cy: number,
+    r: number,
+    alpha: number,
+    mode: number,
+    now: number,
+    broken: boolean,
+    px: number,
+  ): void {
+    if (r <= 0 || alpha <= 0) return;
+    const sides = 6;
+    for (const scale of [1, 0.62, 0.3]) {
+      const rr = r * scale;
+      const a = alpha * (scale === 1 ? 1 : 0.5);
+      for (let i = 0; i < sides; i++) {
+        if (broken && (i + Math.floor(now / 90)) % 3 === 0) continue;
+        const a0 = (i / sides) * Math.PI * 2 + Math.PI / 6;
+        const a1 = ((i + 1) / sides) * Math.PI * 2 + Math.PI / 6;
+        const x0 = cx + Math.cos(a0) * rr;
+        const y0 = cy + Math.sin(a0) * rr;
+        const x1 = cx + Math.cos(a1) * rr;
+        const y1 = cy + Math.sin(a1) * rr;
+        this.segment(x0, y0, x1, y1, 14 * px, a * 0.3, mode);
+        this.segment(x0, y0, x1, y1, 3 * px, a, mode + 1);
+        if (scale === 1) {
+          // Spokes give the honeycomb look.
+          this.segment(cx, cy, x0, y0, 1.2 * px, a * 0.25, mode);
+        }
       }
     }
   }

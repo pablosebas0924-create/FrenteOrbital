@@ -508,6 +508,14 @@ export class WinModal extends LitElement implements Controller {
     const fmt = (n: number) => renderNumber(n);
     const w = this.frenteWinner;
     return html`<section class="mb-3">
+      <div class="mb-2 flex justify-center">
+        <button
+          class="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-bold text-white shadow hover:bg-cyan-500"
+          @click=${() => window.dispatchEvent(new Event("frente-open-replay"))}
+        >
+          🎞️ ${translateText("frente.replay.button")}
+        </button>
+      </div>
       ${
         w
           ? html`<div class="flex flex-col items-center gap-2 py-2">

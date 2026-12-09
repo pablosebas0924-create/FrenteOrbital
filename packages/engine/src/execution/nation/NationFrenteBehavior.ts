@@ -6,10 +6,15 @@ import {
   Structures,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import {
+  TECH_TREE,
+  TechBranch,
+} from "@openfront/engine-lib/configuration/TechTree";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import { Game, Player, Unit } from "../../game/Game";
 import { ConstructionExecution } from "../ConstructionExecution";
 import { fightersOn } from "../FighterExecution";
+import { ResearchExecution } from "../ResearchExecution";
 import { shieldOver } from "../StrikeUtil";
 import type { NationStructureBehavior } from "./NationStructureBehavior";
 import { runawayLeaderToNuke } from "./NationUtils";
@@ -58,6 +63,14 @@ const THREAT_RANGE = 110;
 /** Grid step (tiles) when checking the blast for friendly land. */
 const LAND_SAMPLE_STEP = 5;
 
+/** Submarines each difficulty keeps (they carry the MIRVs). */
+const SUBMARINES: Record<Difficulty, number> = {
+  [Difficulty.Easy]: 0,
+  [Difficulty.Medium]: 1,
+  [Difficulty.Hard]: 2,
+  [Difficulty.Impossible]: 2,
+};
+
 /** Candidate railgun aim points sampled per decision. */
 const RAILGUN_CANDIDATES = 40;
 
@@ -80,10 +93,87 @@ export class NationFrenteBehavior {
   /** At most one action per call. */
   act(): boolean {
     return (
+      this.maybeResearch() ||
       this.maybeFireRailgun() ||
       this.maybeSendFighter() ||
-      this.maybeDeployCarrier()
+      this.maybeDeployCarrier() ||
+      this.maybeDeploySubmarine()
     );
+  }
+
+  // ---------------------------------------------------------------------
+  // Tech tree
+  // ---------------------------------------------------------------------
+
+  /**
+   * Researches in a sensible order: the basics of each branch first, then
+   * what its difficulty makes it want (submarines before MIRVs), with pulse
+   * shields moved up as soon as a rival owns a railgun.
+   */
+  private maybeResearch(): boolean {
+    const game = this.game;
+    if (!game.config().techTreeEnabled() || this.player.research() !== null) {
+      return false;
+    }
+    const levels = this.player.techLevels();
+    const order: [TechBranch, number][] = [
+      ["naval", 1],
+      ["nuclear", 1],
+      ["air", 1],
+      ["air", 2],
+      ["naval", 2],
+      ["nuclear", 2],
+      ["energy", 1],
+      ["naval", 3],
+      ["nuclear", 3],
+      ["energy", 2],
+      ["air", 3],
+    ];
+    const railgunThreat = game
+      .players()
+      .some(
+        (p) =>
+          p !== this.player &&
+          this.isEnemy(p) &&
+          p.units(UnitType.Railgun).length > 0,
+      );
+    if (railgunThreat) order.unshift(["energy", 1]);
+    // Easy nations only learn the first steps.
+    const maxLevel = this.difficulty() === Difficulty.Easy ? 1 : 3;
+    for (const [branch, level] of order) {
+      if (level > maxLevel || levels[branch] >= level) continue;
+      if (levels[branch] !== level - 1) continue;
+      const next = TECH_TREE[branch][level - 1];
+      if (next === undefined) continue;
+      const need = (next.cost * 13n) / 10n;
+      if (this.structures.frenteSpendableGold() < need) return false;
+      game.addExecution(new ResearchExecution(this.player, branch));
+      return true;
+    }
+    return false;
+  }
+
+  // ---------------------------------------------------------------------
+  // Submarines (the only MIRV launchers)
+  // ---------------------------------------------------------------------
+
+  private maybeDeploySubmarine(): boolean {
+    const wanted = SUBMARINES[this.difficulty()];
+    if (
+      wanted === 0 ||
+      this.player.units(UnitType.Submarine).length >= wanted ||
+      this.player.unitsOwned(UnitType.City) < 5 ||
+      !this.canAfford(UnitType.Submarine, 1.5)
+    ) {
+      return false;
+    }
+    const ports = this.player
+      .units(UnitType.Port)
+      .filter((p) => p.isActive() && !p.isUnderConstruction());
+    if (ports.length === 0) return false;
+    const port = this.random.randElement(ports);
+    const spot = this.seaSpotNear(port.tile(), UnitType.Submarine);
+    return spot !== null && this.build(UnitType.Submarine, spot);
   }
 
   private difficulty(): Difficulty {
@@ -298,7 +388,10 @@ export class NationFrenteBehavior {
   }
 
   /** Open water 12-30 tiles off a port, toward the nearest enemy if any. */
-  private seaSpotNear(portTile: TileRef): TileRef | null {
+  private seaSpotNear(
+    portTile: TileRef,
+    type: UnitType = UnitType.AircraftCarrier,
+  ): TileRef | null {
     const game = this.game;
     const px = game.x(portTile);
     const py = game.y(portTile);
@@ -311,7 +404,7 @@ export class NationFrenteBehavior {
       if (!game.isValidCoord(x, y)) continue;
       const t = game.ref(x, y);
       if (!game.isWater(t) || game.isShore(t)) continue;
-      if (this.player.canBuild(UnitType.AircraftCarrier, t) === false) continue;
+      if (this.player.canBuild(type, t) === false) continue;
       return t;
     }
     return null;

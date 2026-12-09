@@ -58,6 +58,8 @@ export class AirportExecution implements Execution {
       return;
     }
     this.lastDeparture = ticks;
+    // Frente Orbital: grounded under a volcano's ash cloud.
+    if (this.mg.frenteWeather()?.inAsh(this.airport.tile())) return;
     const dest = this.pickDestination();
     if (dest !== null) {
       this.mg.addExecution(new CargoPlaneExecution(this.airport, dest));

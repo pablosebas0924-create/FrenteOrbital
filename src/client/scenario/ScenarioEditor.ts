@@ -179,6 +179,7 @@ const DISABLEABLE_UNITS: [UnitType, string][] = [
   [UnitType.MilitaryBase, "unit_type.military_base"],
   [UnitType.Fighter, "unit_type.fighter"],
   [UnitType.AircraftCarrier, "unit_type.aircraft_carrier"],
+  [UnitType.Submarine, "unit_type.submarine"],
   [UnitType.Railgun, "unit_type.railgun"],
   [UnitType.RailgunShot, "unit_type.railgun_shot"],
 ];

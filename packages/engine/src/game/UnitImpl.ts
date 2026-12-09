@@ -363,6 +363,29 @@ export class UnitImpl implements Unit {
     this._owner.addFrenteStat("lost");
     if (destroyer !== undefined && destroyer !== this._owner) {
       destroyer.addFrenteStat("destroyed");
+      // Frente Orbital: a bounty for every alien ship shot down.
+      if (this._type === UnitType.AlienShip && !destroyer.isAlien()) {
+        const bounty = this.mg.config().alienBounty();
+        destroyer.addGold(bounty, this._tile);
+        this.mg.addUpdate({
+          type: GameUpdateType.FrenteEvent,
+          kind: "alien_bounty",
+          player: destroyer.smallID(),
+          other: this._owner.smallID(),
+          tile: this._tile,
+          label: String(bounty),
+        });
+      }
+    }
+    if (this._type === UnitType.Submarine) {
+      this.mg.addUpdate({
+        type: GameUpdateType.FrenteEvent,
+        kind: "sub_sunk",
+        player: this._owner.smallID(),
+        other: destroyer?.smallID() ?? null,
+        tile: this._tile,
+        label: null,
+      });
     }
     if (this._type === UnitType.AircraftCarrier) {
       this.mg.addUpdate({
@@ -667,8 +690,14 @@ export class UnitImpl implements Unit {
     return this._nukeState!.targetedBySam;
   }
 
-  setReachedTarget(): void {
-    this._reachedTarget = true;
+  setReachedTarget(reached = true): void {
+    if (this._reachedTarget === reached) return;
+    this._reachedTarget = reached;
+    // Frente Orbital: a submarine surfacing or diving changes what clients
+    // draw.
+    if (this._type === UnitType.Submarine) {
+      this.mg.addUpdate(this.toUpdate());
+    }
   }
 
   reachedTarget(): boolean {

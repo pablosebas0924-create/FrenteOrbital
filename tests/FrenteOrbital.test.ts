@@ -8,19 +8,29 @@ import {
   GameUpdate,
   GameUpdateType,
 } from "@openfront/engine-api/game/GameUpdates";
+import { Config } from "@openfront/engine-lib/configuration/Config";
+import {
+  AlienInvasionExecution,
+  ALIEN_NAME,
+} from "@openfront/engine/execution/AlienInvasionExecution";
 import { AlliesOnlyTradeExecution } from "@openfront/engine/execution/AlliesOnlyTradeExecution";
 import { AttackExecution } from "@openfront/engine/execution/AttackExecution";
+import { MoveWarshipExecution } from "@openfront/engine/execution/MoveWarshipExecution";
 import { PlayerExecution } from "@openfront/engine/execution/PlayerExecution";
 import { RandomEventsExecution } from "@openfront/engine/execution/RandomEventsExecution";
+import { ResearchExecution } from "@openfront/engine/execution/ResearchExecution";
 import {
   alliedTradeGold,
   emFieldRadius,
   flyToward,
 } from "@openfront/engine/execution/StrikeUtil";
+import { submarineVisibleTo } from "@openfront/engine/execution/SubmarineExecution";
+import { TechTreeExecution } from "@openfront/engine/execution/TechTreeExecution";
 import { UpgradeStructureExecution } from "@openfront/engine/execution/UpgradeStructureExecution";
 import { WarshipExecution } from "@openfront/engine/execution/WarshipExecution";
 import { Game, Player } from "@openfront/engine/game/Game";
 import { setup } from "./util/Setup";
+import { TestConfig } from "./util/TestConfig";
 import { constructionExecution, executeTicks } from "./util/utils";
 
 // Frente Orbital: aviones comerciales, base militar, cazas, portaaviones,
@@ -238,7 +248,7 @@ describe("Frente Orbital — aircraft carriers", () => {
     executeTicks(game, 50);
   });
 
-  test("carriers need a port, hold their point and are capped at 3", () => {
+  test("carriers need a port, hold their point, move on orders and are capped at 2", () => {
     constructionExecution(game, p1, 12, 3, UnitType.AircraftCarrier);
     expect(p1.units(UnitType.AircraftCarrier)).toHaveLength(0);
 
@@ -247,11 +257,53 @@ describe("Frente Orbital — aircraft carriers", () => {
       constructionExecution(game, p1, 12, 3 + i, UnitType.AircraftCarrier);
     }
     const carriers = p1.units(UnitType.AircraftCarrier);
-    expect(carriers).toHaveLength(3);
+    expect(carriers).toHaveLength(2);
     executeTicks(game, 30);
     expect(carriers[0].tile()).toBe(game.ref(12, 3));
     executeTicks(game, 10);
     expect(carriers[0].tile()).toBe(game.ref(12, 3));
+
+    // Sent elsewhere: it sails there and holds the new point.
+    game.addExecution(
+      new MoveWarshipExecution(p1, [carriers[0].id()], game.ref(14, 12)),
+    );
+    executeTicks(game, 40);
+    expect(carriers[0].tile()).toBe(game.ref(14, 12));
+    executeTicks(game, 10);
+    expect(carriers[0].tile()).toBe(game.ref(14, 12));
+  });
+
+  test("submarines leave a port, dive, stay hidden and launch the MIRVs", () => {
+    constructionExecution(game, p1, coastX, 3, UnitType.Port);
+    (game.config() as TestConfig).setMirvLauncher(UnitType.Submarine);
+    // Real games use submarines; TestConfig keeps silos for the older tests.
+    expect(Config.prototype.mirvLauncher.call(game.config())).toBe(
+      UnitType.Submarine,
+    );
+    constructionExecution(game, p1, coastX, 5, UnitType.MissileSilo);
+    // A MIRV can't leave a silo any more.
+    expect(p1.canBuild(UnitType.MIRV, game.ref(2, 12))).toBe(false);
+
+    for (let i = 0; i < 3; i++) {
+      constructionExecution(game, p1, 13, 3 + i, UnitType.Submarine);
+    }
+    const subs = p1.units(UnitType.Submarine);
+    expect(subs).toHaveLength(2);
+    const sub = subs[0];
+    executeTicks(game, 2);
+    expect(sub.reachedTarget()).toBe(true); // surfaced on launch
+    executeTicks(game, game.config().submarineSurfaceTicks() + 5);
+    expect(sub.reachedTarget()).toBe(false); // dived
+    expect(submarineVisibleTo(game, sub, p2)).toBe(false);
+    expect(submarineVisibleTo(game, sub, p1)).toBe(true);
+
+    // The MIRV leaves from the submarine, which surfaces.
+    const from = p1.canBuild(UnitType.MIRV, game.ref(2, 12));
+    expect(from).toBe(sub.tile());
+    sub.launch(); // what MIRVExecution does to its launcher
+    executeTicks(game, 1);
+    expect(sub.isInCooldown()).toBe(true);
+    expect(sub.reachedTarget()).toBe(true);
   });
 
   test("carriers host fighters and a railgun, shoot ships and repair", () => {
@@ -413,10 +465,193 @@ describe("Frente Orbital — pulse shield, levels and random events", () => {
     weather.crises = [];
 
     // Left alone, events keep happening.
+    const kinds: string[] = [];
+    const add = game.addUpdate.bind(game);
+    game.addUpdate = (u: GameUpdate) => {
+      if (u.type === GameUpdateType.FrenteEvent) {
+        kinds.push((u as FrenteEventUpdate).kind);
+      }
+      add(u);
+    };
     executeTicks(
       game,
       Math.ceil(game.config().randomEvents().everyTicks * 1.4),
     );
-    expect(weather.storms.length + weather.crises.length).toBeGreaterThan(0);
+    expect(kinds.length).toBeGreaterThan(0);
+  });
+});
+
+describe("Frente Orbital — natural phenomena", () => {
+  beforeEach(landGame);
+
+  function events(): RandomEventsExecution {
+    const exec = new RandomEventsExecution();
+    game.addExecution(exec);
+    executeTicks(game, 1);
+    return exec;
+  }
+
+  test("an earthquake breaks structures, most near the epicentre", () => {
+    const exec = events();
+    for (let i = 0; i < 6; i++) {
+      constructionExecution(game, defender, 160 + i * 3, 170, UnitType.City);
+    }
+    const before = defender
+      .units(UnitType.City)
+      .reduce((s, c) => s + c.level(), 0);
+    exec.quake(game.ref(168, 170), game.ticks());
+    const after = defender
+      .units(UnitType.City)
+      .reduce((s, c) => s + c.level(), 0);
+    expect(after).toBeLessThan(before);
+  });
+
+  test("a volcano wipes out what's around it and grounds planes in its ash", () => {
+    const exec = events();
+    constructionExecution(game, defender, 175, 175, UnitType.City);
+    exec.erupt(game.ref(175, 175), game.ticks(), 600);
+    expect(defender.units(UnitType.City)).toHaveLength(0);
+    expect(game.hasFallout(game.ref(175, 175))).toBe(true);
+    expect(game.frenteWeather()!.ash).toHaveLength(1);
+    // A fighter can't take off from a base under the ash.
+    constructionExecution(game, defender, 160, 190, UnitType.MilitaryBase);
+    constructionExecution(game, defender, 160, 190, UnitType.Fighter);
+    expect(defender.units(UnitType.Fighter)).toHaveLength(0);
+  });
+
+  test("wildfires burn vegetation and slow conquest; rarity draws follow the weights", () => {
+    const exec = events();
+    const weather = game.frenteWeather()!;
+    exec.startPhenomenon(game.ticks(), "common", "wildfire");
+    expect(weather.fires).toHaveLength(1);
+    const f = weather.fires[0];
+    expect(weather.burning(game.ref(f.x, f.y))).toBe(true);
+    expect(weather.slowsExpansion(game.ref(f.x, f.y))).toBe(true);
+    executeTicks(game, 60);
+    expect(weather.fires[0].radius).toBeGreaterThan(2);
+
+    // Only very rare allowed: always a volcano (or a quake without mountains).
+    game.config().gameConfig().randomEvents = {
+      common: 0,
+      uncommon: 0,
+      rare: 0,
+      veryRare: 100,
+    };
+    const kinds: string[] = [];
+    const add = game.addUpdate.bind(game);
+    game.addUpdate = (u: GameUpdate) => {
+      if (u.type === GameUpdateType.FrenteEvent) {
+        kinds.push((u as FrenteEventUpdate).kind);
+      }
+      add(u);
+    };
+    exec.startPhenomenon(game.ticks(), "very_rare");
+    expect(["volcano", "quake"]).toContain(kinds[kinds.length - 1]);
+  });
+});
+
+describe("Frente Orbital — sea phenomena", () => {
+  let p1: Player;
+  beforeEach(async () => {
+    game = await setup("half_land_half_ocean", { instantBuild: true }, [
+      new PlayerInfo("p1", PlayerType.Human, null, "p1"),
+    ]);
+    p1 = game.player("p1");
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x <= 7; x++) p1.conquer(game.ref(x, y));
+    }
+    p1.addGold(500_000_000n);
+    executeTicks(game, 20);
+  });
+
+  test("a tsunami wrecks ports and docked ships; a hurricane batters warships", () => {
+    const exec = new RandomEventsExecution();
+    game.addExecution(exec);
+    executeTicks(game, 1);
+    constructionExecution(game, p1, 7, 3, UnitType.Port);
+    constructionExecution(game, p1, 9, 10, UnitType.Warship);
+    const warship = p1.units(UnitType.Warship)[0];
+    const health = warship.health();
+    exec.startPhenomenon(game.ticks(), "rare", "hurricane");
+    const h = game.frenteWeather()!.hurricanes[0];
+    h.x = game.x(warship.tile());
+    h.y = game.y(warship.tile());
+    h.dx = 0;
+    h.dy = 0;
+    executeTicks(game, 12);
+    expect(warship.health()).toBeLessThan(health);
+
+    exec.tsunami(12, 3);
+    expect(p1.units(UnitType.Port)).toHaveLength(0);
+  });
+});
+
+describe("Frente Orbital — tech tree and aliens", () => {
+  test("with the tech tree on, units wait for their research", async () => {
+    game = await setup("big_plains", { instantBuild: true, techTree: true }, [
+      new PlayerInfo("attacker", PlayerType.Human, null, "attacker"),
+    ]);
+    attacker = game.player("attacker");
+    claimSquare(attacker, 0, 0, 40);
+    attacker.addGold(500_000_000n);
+    game.addExecution(new TechTreeExecution());
+    expect(attacker.hasTechFor(UnitType.AtomBomb)).toBe(false);
+    expect(attacker.hasTechFor(UnitType.City)).toBe(true);
+    constructionExecution(game, attacker, 10, 10, UnitType.MissileSilo);
+    expect(attacker.units(UnitType.MissileSilo)).toHaveLength(0);
+
+    const gold = attacker.gold();
+    game.addExecution(new ResearchExecution(attacker, "nuclear"));
+    executeTicks(game, 2);
+    expect(attacker.research()?.branch).toBe("nuclear");
+    expect(attacker.gold()).toBeLessThan(gold);
+    // One research at a time.
+    game.addExecution(new ResearchExecution(attacker, "naval"));
+    executeTicks(game, 2);
+    expect(attacker.research()?.branch).toBe("nuclear");
+
+    executeTicks(game, 600);
+    expect(attacker.techLevels().nuclear).toBe(1);
+    constructionExecution(game, attacker, 10, 10, UnitType.MissileSilo);
+    expect(attacker.units(UnitType.MissileSilo)).toHaveLength(1);
+    expect(attacker.hasTechFor(UnitType.HydrogenBomb)).toBe(false);
+  });
+
+  test("the air branch goes up to Mk II fighters, one level at a time", async () => {
+    game = await setup("big_plains", { instantBuild: true, techTree: true }, [
+      new PlayerInfo("attacker", PlayerType.Human, null, "attacker"),
+    ]);
+    attacker = game.player("attacker");
+    claimSquare(attacker, 0, 0, 40);
+    attacker.addGold(500_000_000n);
+    game.addExecution(new TechTreeExecution());
+    expect(attacker.hasTechFor(UnitType.Fighter)).toBe(false);
+    for (const wait of [400, 800, 1200]) {
+      game.addExecution(new ResearchExecution(attacker, "air"));
+      executeTicks(game, wait + 3);
+    }
+    expect(attacker.techLevels().air).toBe(3);
+    expect(attacker.hasTechFor(UnitType.Fighter)).toBe(true);
+    // Nothing past the last level.
+    expect(attacker.canStartResearch("air")).toBe(false);
+  });
+
+  test("aliens land, attack, can't be allied, and pay a bounty per ship", async () => {
+    await landGame();
+    game.addExecution(new PlayerExecution(attacker));
+    game.addExecution(new PlayerExecution(defender));
+    game.addExecution(new AlienInvasionExecution(true));
+    executeTicks(game, 3);
+    const alien = game.players().find((p) => p.isAlien());
+    expect(alien).toBeDefined();
+    expect(alien!.name()).toBe(ALIEN_NAME);
+    expect(alien!.numTilesOwned()).toBeGreaterThan(0);
+    const ships = alien!.units(UnitType.AlienShip);
+    expect(ships.length).toBeGreaterThan(0);
+    expect(attacker.canSendAllianceRequest(alien!)).toBe(false);
+
+    const gold = attacker.gold();
+    ships[0].modifyHealth(-100_000, attacker);
+    expect(attacker.gold() - gold).toBe(game.config().alienBounty());
   });
 });

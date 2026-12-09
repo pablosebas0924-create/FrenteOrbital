@@ -45,6 +45,7 @@ export function getDefaultKeybinds(isMac: boolean): Record<string, string> {
     buildMilitaryBase: "Shift+KeyN",
     buildPulseShield: "Shift+KeyZ",
     buildAircraftCarrier: "Shift+KeyC",
+    buildSubmarine: "Shift+KeyU",
     buildRailgun: "Shift+KeyG",
     buildRailgunShot: "Shift+KeyX",
     attackRatioDown: "KeyT",

@@ -215,8 +215,30 @@ export class Config {
   dockedRepairPerTick(): number {
     return 25;
   }
+  /** Frente Orbital: what MIRVs launch from (only submarines). */
+  mirvLauncher(): UnitType.Submarine | UnitType.MissileSilo {
+    return UnitType.Submarine;
+  }
+  /** Submarines a player may have at once. */
+  maxSubmarines(): number {
+    return 2;
+  }
+  /** An enemy warship, carrier or SAM radar this close spots a submarine. */
+  submarineSpotRange(): number {
+    return 10;
+  }
+  /** Ticks a submarine stays surfaced after launching or firing. */
+  submarineSurfaceTicks(): number {
+    return 50;
+  }
+  submarineTorpedoRange(): number {
+    return 25;
+  }
+  submarineTorpedoCooldown(): number {
+    return 25;
+  }
   maxAircraftCarriers(): number {
-    return 3;
+    return 2;
   }
   /** Flak range (tiles) of a carrier against enemy ships. */
   carrierFlakRange(): number {
@@ -269,6 +291,15 @@ export class Config {
     everyTicks: number;
     stormTicks: number;
     crisisTicks: number;
+    /** Relative weights of each rarity (see FRENTE_PHENOMENA). */
+    rarity: {
+      common: number;
+      uncommon: number;
+      rare: number;
+      veryRare: number;
+    };
+    /** Strength of natural phenomena, percent of normal. */
+    powerPercent: number;
   } {
     const c = this.gameConfig().randomEvents ?? {};
     return {
@@ -276,7 +307,44 @@ export class Config {
       everyTicks: (c.everyMinutes ?? 6) * 600,
       stormTicks: (c.stormMinutes ?? 3) * 600,
       crisisTicks: (c.crisisMinutes ?? 2) * 600,
+      rarity: {
+        common: c.common ?? 60,
+        uncommon: c.uncommon ?? 25,
+        rare: c.rare ?? 12,
+        veryRare: c.veryRare ?? 3,
+      },
+      powerPercent: c.powerPercent ?? 100,
     };
+  }
+  /** Frente Orbital tech tree (GameConfig.techTree, off unless set). */
+  techTreeEnabled(): boolean {
+    return this.gameConfig().techTree === true;
+  }
+  /**
+   * Alien invasion: whether one can happen, the chance it does (percent,
+   * decided once per game) and how strong it is (percent of normal).
+   */
+  alienInvasion(): {
+    enabled: boolean;
+    chance: number;
+    strength: number;
+    minute: number | null;
+  } {
+    const c = this.gameConfig().alienInvasion ?? {};
+    return {
+      enabled: c.enabled ?? true,
+      chance: c.chance ?? 35,
+      strength: c.strength ?? 100,
+      minute: c.minute ?? null,
+    };
+  }
+  /** Gold for shooting down an alien ship. */
+  alienBounty(): bigint {
+    return 400_000n;
+  }
+  /** How long an invasion lasts before the aliens leave (ticks). */
+  alienInvasionTicks(): number {
+    return 10 * 60 * 10;
   }
   /** Percent of normal income a nation in an economic crisis earns. */
   crisisIncomePercent(): number {
@@ -406,6 +474,12 @@ export class Config {
         break;
       case UnitType.AircraftCarrier:
         info = { maxHealth: 6000 };
+        break;
+      case UnitType.Submarine:
+        info = { maxHealth: 1200 };
+        break;
+      case UnitType.AlienShip:
+        info = { maxHealth: 2500 };
         break;
       case UnitType.EMField:
         // Health tracks how much of the zone is left (1000 = full size).
