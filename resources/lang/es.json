@@ -885,7 +885,7 @@
     "new_cargo_planes": "Aeropuertos y aviones comerciales",
     "new_cargo_planes_desc": "Los aviones vuelan a otros aeropuertos y traen oro, como los barcos mercantes",
     "new_carrier": "Portaaviones",
-    "new_carrier_desc": "Hasta 3. Se quedan en un punto del mar: flak contra barcos y misiles contra cazas",
+    "new_carrier_desc": "Hasta 2. Se quedan en un punto del mar (selecciónalos para moverlos): flak contra barcos y misiles contra cazas",
     "new_daynight": "Día y noche",
     "new_daynight_desc": "De noche el mapa se oscurece, las ciudades se iluminan y ves menos",
     "new_em_zone": "Zona electromagnética",

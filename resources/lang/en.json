@@ -1529,7 +1529,7 @@
     "new_cargo_planes": "Airports and airliners",
     "new_cargo_planes_desc": "Cargo planes fly to other airports and bring gold, like trade ships",
     "new_carrier": "Aircraft Carriers",
-    "new_carrier_desc": "Up to 3. Hold a sea point, flak against ships and missiles against fighters",
+    "new_carrier_desc": "Up to 2. Hold a sea point (select one to move it), flak against ships and missiles against fighters",
     "new_daynight": "Day and night",
     "new_daynight_desc": "The map darkens at night, cities light up and you see less",
     "new_em_zone": "Electromagnetic zone",
