@@ -54,7 +54,7 @@ export class ResearchExecution implements Execution {
 
 const ResearchStateSchema = z.object({
   player: zPlayerRef(),
-  branch: z.enum(["naval", "air", "nuclear", "energy"]),
+  branch: z.enum(["naval", "air", "nuclear", "energy", "civil"]),
 });
 type ResearchState = z.infer<typeof ResearchStateSchema>;
 

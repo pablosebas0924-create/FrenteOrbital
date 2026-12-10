@@ -45,7 +45,8 @@ describe("BuildMenu.cost", () => {
 describe("BuildMenu hold-to-build availability", () => {
   it("uses the effective action for rendered buttons as the hold changes", async () => {
     const menu = makeMenu();
-    menu.game = { myPlayer: () => ({}) } as any;
+    // gold(): a disabled button's tooltip says whether money is the reason.
+    menu.game = { myPlayer: () => ({ gold: () => 0n }) } as any;
     menu.uiState = { preventStacking: true } as any;
     menu.playerBuildables = [
       { type: UnitType.City, canBuild: false, canUpgrade: 7, cost: 1n },

@@ -128,6 +128,15 @@ export class NationFrenteBehavior {
       ["energy", 2],
       ["air", 3],
     ];
+    // Civil defence only matters with natural phenomena and crises on; a
+    // nation in a crisis wants the relief first.
+    if (game.config().randomEvents().enabled) {
+      order.splice(4, 0, ["civil", 1]);
+      order.splice(9, 0, ["civil", 2]);
+      if (game.frenteWeather()?.inCrisis(this.player.smallID())) {
+        order.unshift(["civil", 1], ["civil", 2]);
+      }
+    }
     const railgunThreat = game
       .players()
       .some(

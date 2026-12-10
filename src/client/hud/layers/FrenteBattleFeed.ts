@@ -9,6 +9,7 @@ import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { Controller } from "../../Controller";
 import { currentNight, hiddenUnitIds } from "../../FrenteVision";
+import { isWarning, warningHitsMe } from "../../FrenteWarnings";
 import { frenteFx, ShieldPulseKind, ShockKind } from "../../render/FrenteFx";
 import { translateText } from "../../Utils";
 import { GameView, PlayerView } from "../../view";
@@ -52,6 +53,21 @@ const RARITY: Record<Rarity, { tone: FeedLine["tone"]; chip: string }> = {
 };
 const isRarity = (x: string | null): x is Rarity =>
   x === "common" || x === "uncommon" || x === "rare" || x === "very_rare";
+
+type TipKey = "railgun" | "nuke" | "crisis" | "alien" | "submarine" | "warning";
+const TIPS_STORAGE = "frente.tipsSeen";
+/** Hints already shown in this browser (see FrenteBattleFeed.tip). */
+const tipsSeen: Set<string> = (() => {
+  try {
+    const raw = localStorage.getItem(TIPS_STORAGE);
+    const list: unknown = raw === null ? [] : JSON.parse(raw);
+    return new Set(
+      Array.isArray(list) ? list.filter((k) => typeof k === "string") : [],
+    );
+  } catch {
+    return new Set<string>();
+  }
+})();
 
 /**
  * Frente Orbital — battle feed. Everything big that happens (nukes and
@@ -335,6 +351,40 @@ export class FrenteBattleFeed extends LitElement implements Controller {
             >`,
         };
         break;
+      case "quake_warning":
+      case "volcano_warning":
+      case "tsunami_warning":
+      case "hurricane_warning": {
+        const hitsMe = warningHitsMe(this.game, e);
+        const ticks = e.points?.[1] ?? 100;
+        if (e.tile !== null) {
+          frenteFx.shocks.push({
+            x: this.game.x(e.tile) + 0.5,
+            y: this.game.y(e.tile) + 0.5,
+            radius: Math.max(4, e.points?.[0] ?? 10),
+            kind: "warning",
+            at: performance.now(),
+            dur: ticks * 100,
+          });
+        }
+        line = {
+          icon: "⚠️",
+          tone: hitsMe ? "red" : "orange",
+          rarity: isRarity(e.label) ? e.label : undefined,
+          body: html`${t(e.kind)}
+            <span class="text-white/60"
+              >(${translateText("frente.feed.in_seconds", {
+                s: Math.max(1, Math.round(ticks / 10)),
+              })})</span
+            >
+            ${
+              hitsMe
+                ? html`<b class="text-red-300">${t("in_your_land")}</b>`
+                : nothing
+            }`,
+        };
+        break;
+      }
       case "research_done": {
         // Only your own research (and your allies') makes the feed.
         const me = this.game.myPlayer();
@@ -356,11 +406,50 @@ export class FrenteBattleFeed extends LitElement implements Controller {
       line.rarity = e.label;
       line.tone = RARITY[e.label].tone;
     }
+    this.push(line);
+    this.tipsFor(e);
+  }
+
+  private push(line: Omit<FeedLine, "id" | "at" | "clock">) {
     this.lines = [
       ...this.lines,
       { ...line, id: this.nextId++, at: Date.now(), clock: this.clock() },
     ].slice(-MAX_HISTORY);
     this.now = Date.now();
+  }
+
+  /** First-time hints for what just happened to the local player. */
+  private tipsFor(e: FrenteEventUpdate) {
+    const me = this.game.myPlayer()?.smallID();
+    if (me === undefined) return;
+    if (e.kind === "railgun_fire" && e.other === me) this.tip("railgun");
+    if (e.kind === "nuke_launch" && e.other === me) this.tip("nuke");
+    if (e.kind === "crisis_start" && e.player === me) this.tip("crisis");
+    if (e.kind === "alien_start") this.tip("alien");
+    if (e.kind === "sub_sunk" && e.player === me) this.tip("submarine");
+    if (isWarning(e) && warningHitsMe(this.game, e)) this.tip("warning");
+  }
+
+  /**
+   * Frente Orbital: a short hint the first time something happens to you
+   * (a railgun aimed at you, a crisis, a phenomenon heading your way…),
+   * shown once per browser.
+   */
+  private tip(key: TipKey) {
+    if (tipsSeen.has(key)) return;
+    tipsSeen.add(key);
+    try {
+      localStorage.setItem(TIPS_STORAGE, JSON.stringify([...tipsSeen]));
+    } catch {
+      // Private mode or full storage: the hint may show again next time.
+    }
+    this.push({
+      icon: "💡",
+      tone: "cyan",
+      body: html`<span class="text-cyan-100"
+        >${translateText(`frente.tips.${key}`)}</span
+      >`,
+    });
   }
 
   private pulse(e: FrenteEventUpdate, kind: ShieldPulseKind) {

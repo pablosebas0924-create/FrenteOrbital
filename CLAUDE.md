@@ -95,7 +95,9 @@ The game server only serves `index.html` and the WebSocket. All other assets (JS
 
 ## UI Text / i18n
 
-All user-visible text must go through `translateText()` and have a corresponding entry added to `resources/lang/en.json`. Translations are managed via Crowdin. DO NOT modify any other translation files.
+All user-visible text must go through `translateText()` and have a corresponding entry added to `resources/lang/en.json`. Translations are managed via Crowdin. DO NOT modify any other translation files, except `resources/lang/es.json`.
+
+Frente Orbital exception: the game is played in Spanish, so new or changed text also gets its Spanish entry in `resources/lang/es.json` (see `LEEME-FRENTE-ORBITAL.md`). Only add or update the keys you touch; leave the rest of the file as it is.
 
 ## Testing Patterns
 

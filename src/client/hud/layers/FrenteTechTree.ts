@@ -37,6 +37,7 @@ const BRANCH_ICON: Record<TechBranch, string> = {
   air: "✈️",
   nuclear: "☢️",
   energy: "⚡",
+  civil: "🏗️",
 };
 
 const BRANCH_COLOR: Record<TechBranch, string> = {
@@ -44,6 +45,7 @@ const BRANCH_COLOR: Record<TechBranch, string> = {
   air: "from-indigo-500/40",
   nuclear: "from-amber-600/40",
   energy: "from-cyan-500/40",
+  civil: "from-emerald-600/40",
 };
 
 interface MyTech {
@@ -54,8 +56,8 @@ interface MyTech {
 }
 
 /**
- * Frente Orbital — the technology tree screen. Four branches (naval, air,
- * nuclear, energy); each level shows what it unlocks, its cost and research
+ * Frente Orbital — the technology tree screen. Five branches (naval, air,
+ * nuclear, energy, civil defence); each level shows what it unlocks, its cost and research
  * time. One research at a time; it costs gold up front. Only shown in games
  * with the tech tree on.
  */
@@ -66,7 +68,7 @@ export class FrenteTechTree extends LitElement implements Controller {
 
   @state() private open = false;
   @state() private mine: MyTech = {
-    levels: [0, 0, 0, 0],
+    levels: TECH_BRANCHES.map(() => 0),
     branch: null,
     startTick: 0,
     endTick: 0,
@@ -156,7 +158,7 @@ export class FrenteTechTree extends LitElement implements Controller {
       }}
     >
       <div
-        class="flex max-h-[90vh] w-full max-w-5xl flex-col rounded-xl border border-white/15 bg-slate-900/95 text-white shadow-2xl"
+        class="flex max-h-[90vh] w-full max-w-6xl flex-col rounded-xl border border-white/15 bg-slate-900/95 text-white shadow-2xl"
       >
         <div
           class="flex items-center justify-between border-b border-white/10 px-4 py-2"
@@ -178,7 +180,7 @@ export class FrenteTechTree extends LitElement implements Controller {
           ${translateText("frente.tech.hint")}
         </p>
         <div
-          class="grid flex-1 grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 lg:grid-cols-4"
+          class="grid flex-1 grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 lg:grid-cols-5"
         >
           ${TECH_BRANCHES.map((b, bi) =>
             this.renderBranch(b, bi, gold, researching, progress),

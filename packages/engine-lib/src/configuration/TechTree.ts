@@ -1,20 +1,30 @@
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
 
 /**
- * Frente Orbital — the technology tree. Gold buys research in four branches;
+ * Frente Orbital — the technology tree. Gold buys research in five branches;
  * each level takes a while and unlocks what it lists. With the tree on
  * (GameConfig.techTree), the strongest weapons aren't there from the start.
  * Shared by the engine (rules) and the client (the tree screen). MIRVs are
  * not researched: owning a submarine (naval level 2) unlocks them.
  */
-export type TechBranch = "naval" | "air" | "nuclear" | "energy";
+export type TechBranch = "naval" | "air" | "nuclear" | "energy" | "civil";
 
 export const TECH_BRANCHES: readonly TechBranch[] = [
   "naval",
   "air",
   "nuclear",
   "energy",
+  "civil",
 ];
+
+/**
+ * Improvements a level brings instead of new units:
+ *  - fighter_mk2: fighters hit harder and last longer;
+ *  - seismic: earthquakes, hurricanes and tsunamis do half the damage to
+ *    your structures and ports;
+ *  - relief: economic crises cut half as much of your income.
+ */
+export type TechUpgrade = "fighter_mk2" | "seismic" | "relief";
 
 export interface TechLevel {
   /** Translation key suffix of the level (frente.tech.<key>). */
@@ -25,7 +35,7 @@ export interface TechLevel {
   /** Units this level unlocks (empty: an upgrade, see `upgrade`). */
   unlocks: readonly UnitType[];
   /** An improvement rather than new units. */
-  upgrade?: "fighter_mk2";
+  upgrade?: TechUpgrade;
 }
 
 export const TECH_TREE: Record<TechBranch, readonly TechLevel[]> = {
@@ -93,6 +103,23 @@ export const TECH_TREE: Record<TechBranch, readonly TechLevel[]> = {
       unlocks: [UnitType.Railgun, UnitType.RailgunShot],
     },
   ],
+  // Civil defence: the answer to natural phenomena and economic crises.
+  civil: [
+    {
+      key: "civil_1",
+      cost: 400_000n,
+      ticks: 500,
+      unlocks: [],
+      upgrade: "seismic",
+    },
+    {
+      key: "civil_2",
+      cost: 1_000_000n,
+      ticks: 800,
+      unlocks: [],
+      upgrade: "relief",
+    },
+  ],
 };
 
 /** The branch and level (1-based) that unlocks `type`, if it is locked. */
@@ -113,5 +140,17 @@ export function techRequirement(
 export type TechLevels = Record<TechBranch, number>;
 
 export function noTech(): TechLevels {
-  return { naval: 0, air: 0, nuclear: 0, energy: 0 };
+  return { naval: 0, air: 0, nuclear: 0, energy: 0, civil: 0 };
+}
+
+/** Whether a nation with these `levels` has researched `upgrade`. */
+export function hasTechUpgrade(
+  levels: TechLevels,
+  upgrade: TechUpgrade,
+): boolean {
+  for (const branch of TECH_BRANCHES) {
+    const i = TECH_TREE[branch].findIndex((l) => l.upgrade === upgrade);
+    if (i >= 0) return levels[branch] > i;
+  }
+  return false;
 }

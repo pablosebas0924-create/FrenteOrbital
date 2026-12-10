@@ -34,7 +34,8 @@ export interface FxShieldPulse {
   at: number;
 }
 
-export type ShockKind = "quake" | "tsunami" | "volcano" | "alien";
+/** "warning": a phenomenon announced there, about to strike. */
+export type ShockKind = "quake" | "tsunami" | "volcano" | "alien" | "warning";
 
 export interface FxShock {
   x: number;
@@ -42,6 +43,8 @@ export interface FxShock {
   radius: number;
   kind: ShockKind;
   at: number;
+  /** How long it shows (ms); each kind has its own default. */
+  dur?: number;
 }
 
 export const frenteFx = {

@@ -221,6 +221,12 @@ export type FrenteEventKind =
   | "hurricane_end"
   | "volcano"
   | "ash_end"
+  // Warnings before a phenomenon strikes (tile: where; points: [radius,
+  // ticks until it strikes]).
+  | "quake_warning"
+  | "volcano_warning"
+  | "tsunami_warning"
+  | "hurricane_warning"
   // Pulse shield raised (cosmetic: the dome shows for a moment)
   | "shield_up"
   // Submarines and aliens

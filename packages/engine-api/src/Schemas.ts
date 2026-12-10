@@ -553,7 +553,7 @@ export const AlliesOnlyTradeIntentSchema = z.object({
 // Frente Orbital: research the next level of a tech branch.
 export const ResearchIntentSchema = z.object({
   type: z.literal("research"),
-  branch: z.enum(["naval", "air", "nuclear", "energy"]),
+  branch: z.enum(["naval", "air", "nuclear", "energy", "civil"]),
 });
 
 export const DonateGoldIntentSchema = z.object({

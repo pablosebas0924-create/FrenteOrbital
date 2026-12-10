@@ -1,3 +1,7 @@
+import {
+  TECH_BRANCHES,
+  TECH_TREE,
+} from "@openfront/engine-lib/configuration/TechTree";
 import { assetUrl } from "@openfront/shared/AssetUrls";
 import { html } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
@@ -8,6 +12,26 @@ import {
   TUTORIAL_VIDEO_URL,
 } from "../client/Utils";
 import { BaseModal } from "./components/BaseModal";
+import {
+  branchName,
+  GUIDE,
+  GUIDE_GROUPS,
+  guideText,
+  researchNeeded,
+} from "./FrenteGuide";
+
+/** Natural phenomena and events in the encyclopedia, with their icon. */
+const PHENOMENA: readonly [string, string][] = [
+  ["storm", "🌀"],
+  ["wildfire", "🔥"],
+  ["crisis", "📉"],
+  ["quake", "🏚️"],
+  ["tsunami", "🌊"],
+  ["hurricane", "🌪️"],
+  ["volcano", "🌋"],
+  ["alien", "👽"],
+  ["night", "🌙"],
+];
 import "./components/Difficulties";
 import { modalHeader } from "./components/ui/ModalHeader";
 import { KeyboardLayoutController } from "./KeyboardLayout";
@@ -101,6 +125,104 @@ export class HelpModal extends BaseModal {
     >`;
   }
 
+  /**
+   * Frente Orbital — the encyclopedia: every unit (what it does, what it
+   * needs, what beats it and the research that unlocks it), the natural
+   * phenomena and how to get ready for them, and the tech tree.
+   */
+  private renderFrenteGuide() {
+    const heading = (key: string) =>
+      html`<div class="flex items-center gap-3 mb-4 mt-6">
+        <h3
+          class="!my-0 text-lg font-bold uppercase tracking-widest text-white/90"
+        >
+          ${translateText(key)}
+        </h3>
+        <div
+          class="flex-1 h-px bg-gradient-to-r from-cyan-500/50 to-transparent"
+        ></div>
+      </div>`;
+    return html`<section
+      class="mb-8 rounded-xl border border-cyan-400/20 bg-cyan-950/20 px-5 py-4"
+    >
+      <h2 class="!mt-0">🛰️ ${translateText("frente.guide.title")}</h2>
+      <p>${translateText("frente.guide.intro")}</p>
+      ${GUIDE_GROUPS.map(
+        (group) => html`
+          ${heading(`frente.guide.group_${group}`)}
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+            ${GUIDE.filter((g) => g.group === group).map((g) => {
+              const text = guideText(g.id);
+              const research = researchNeeded(g.type);
+              return html`<div
+                class="rounded-lg border border-white/10 bg-black/25 p-3 text-sm"
+              >
+                <div class="mb-1 flex items-center gap-2 font-bold text-white">
+                  <img
+                    src=${assetUrl(g.icon)}
+                    alt=""
+                    class="h-6 w-6 !m-0"
+                  />${translateText(`unit_type.${g.id}`)}
+                </div>
+                <div class="text-gray-300">${text.what}</div>
+                <div class="mt-1 text-gray-300">
+                  <b class="text-sky-300"
+                    >${translateText("frente.guide.needs")}</b
+                  >
+                  ${text.needs}
+                </div>
+                <div class="mt-1 text-gray-300">
+                  <b class="text-sky-300"
+                    >${translateText("frente.guide.counter")}</b
+                  >
+                  ${text.counter}
+                </div>
+                ${
+                  research === null
+                    ? ""
+                    : html`<div class="mt-1 text-xs text-cyan-300">
+                        🔬
+                        ${translateText("frente.guide.research_with_tree", {
+                          research,
+                        })}
+                      </div>`
+                }
+              </div>`;
+            })}
+          </div>
+        `,
+      )}
+      ${heading("frente.guide.phenomena_title")}
+      <p>${translateText("frente.guide.phenomena_intro")}</p>
+      <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
+        ${PHENOMENA.map(
+          ([id, icon]) =>
+            html`<div
+              class="rounded-lg border border-white/10 bg-black/25 p-3 text-sm text-gray-300"
+            >
+              <b class="text-white"
+                >${icon} ${translateText(`frente.guide.ph_${id}`)}</b
+              >
+              — ${translateText(`frente.guide.ph_${id}_desc`)}
+            </div>`,
+        )}
+      </div>
+      ${heading("frente.guide.tech_title")}
+      <p>${translateText("frente.guide.tech_intro")}</p>
+      <ul>
+        ${TECH_BRANCHES.map(
+          (b) =>
+            html`<li>
+              <b>${branchName(b)}</b>:
+              ${TECH_TREE[b]
+                .map((l) => translateText(`frente.tech.${l.key}`))
+                .join(" → ")}
+            </li>`,
+        )}
+      </ul>
+    </section>`;
+  }
+
   protected renderHeaderSlot() {
     return modalHeader({
       title: translateText("main.help"),
@@ -148,6 +270,8 @@ export class HelpModal extends BaseModal {
               ${translateText("help_modal.in_game_tutorial_start")}
             </button>
           </section>
+
+          ${this.renderFrenteGuide()}
 
           <!-- Video Tutorial Section -->
           <div class="flex items-center gap-3 mb-3">

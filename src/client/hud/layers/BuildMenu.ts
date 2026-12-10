@@ -13,6 +13,7 @@ import { css, html, LitElement } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { translateText } from "../../../client/Utils";
 import { Controller } from "../../Controller";
+import { guideEntry, guideText, researchNeeded } from "../../FrenteGuide";
 import {
   CloseViewEvent,
   MouseDownEvent,
@@ -367,6 +368,60 @@ export class BuildMenu extends LitElement implements Controller {
       font-weight: bold;
       font-size: 14px;
     }
+    /* Frente Orbital: the unit card under the grid. */
+    .unit-card {
+      /* Stays in view at the bottom while the grid scrolls, and is never
+         squeezed by the menu's max-height. */
+      position: sticky;
+      bottom: -15px;
+      flex-shrink: 0;
+      z-index: 1;
+      box-shadow: 0 -6px 12px rgba(0, 0, 0, 0.5);
+      width: 100%;
+      max-width: 620px;
+      min-height: 92px;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border: 1px solid #3a3a3a;
+      border-radius: 10px;
+      background: #262626;
+      color: #ddd;
+      font-size: 12px;
+      line-height: 1.4;
+      box-sizing: border-box;
+    }
+    .unit-card-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: bold;
+      font-size: 14px;
+      color: white;
+      margin-bottom: 4px;
+    }
+    .unit-card-row {
+      margin-top: 3px;
+    }
+    .unit-card-label {
+      color: #9ad;
+      font-weight: bold;
+      margin-right: 4px;
+    }
+    .unit-card-lock {
+      margin-top: 4px;
+      color: #6ee7f9;
+      font-weight: bold;
+    }
+    .unit-card-why {
+      margin-top: 4px;
+      color: #ff7a7a;
+      font-weight: bold;
+    }
+    .unit-card-empty {
+      color: #888;
+      text-align: center;
+      padding-top: 26px;
+    }
 
     @media (max-width: 768px) {
       .build-menu {
@@ -443,6 +498,10 @@ export class BuildMenu extends LitElement implements Controller {
   @state()
   private _hidden = true;
 
+  /** The unit whose card shows under the grid. */
+  @state()
+  private hovered: UnitType | null = null;
+
   public canBuildOrUpgrade(item: BuildItemDisplay): boolean {
     if (this.game?.myPlayer() === null || this.playerBuildables === null) {
       return false;
@@ -513,12 +572,10 @@ export class BuildMenu extends LitElement implements Controller {
                     class="build-button"
                     @click=${() =>
                       this.sendBuildOrUpgrade(buildableUnit, this.clickedTile)}
+                    @mouseenter=${() => (this.hovered = item.unitType)}
+                    @focus=${() => (this.hovered = item.unitType)}
                     ?disabled=${!enabled}
-                    title=${
-                      !enabled
-                        ? translateText("build_menu.not_enough_money")
-                        : ""
-                    }
+                    title=${enabled ? "" : this.whyNot(buildableUnit)}
                   >
                     <img
                       src=${item.icon}
@@ -559,8 +616,66 @@ export class BuildMenu extends LitElement implements Controller {
             </div>
           `,
         )}
+        ${this.renderCard()}
       </div>
     `;
+  }
+
+  /** Why a unit can't be built here and now. */
+  private whyNot(bu: BuildableUnit): string {
+    if (bu.techLocked) {
+      const research = researchNeeded(bu.type);
+      return research === null
+        ? translateText("frente.tech.needs_research")
+        : translateText("frente.guide.locked", { research });
+    }
+    const gold = this.game?.myPlayer()?.gold() ?? 0n;
+    if (gold < bu.cost) return translateText("build_menu.not_enough_money");
+    return translateText("frente.guide.cant_here");
+  }
+
+  /**
+   * Frente Orbital: the card of the hovered unit — what it does, what it
+   * needs and what beats it, plus why it can't be built right now.
+   */
+  private renderCard() {
+    const entry = this.hovered === null ? undefined : guideEntry(this.hovered);
+    if (entry === undefined) {
+      return html`<div class="unit-card unit-card-empty">
+        ${translateText("frente.guide.hover_hint")}
+      </div>`;
+    }
+    const text = guideText(entry.id);
+    const bu = this.playerBuildables?.find((b) => b.type === entry.type);
+    const enabled =
+      bu !== undefined &&
+      this.canBuildOrUpgrade({ unitType: bu.type, icon: entry.icon });
+    return html`<div class="unit-card">
+      <div class="unit-card-head">
+        <img src=${assetUrl(entry.icon)} alt="" width="22" height="22" />
+        ${translateText(`unit_type.${entry.id}`)}
+      </div>
+      <div>${text.what}</div>
+      <div class="unit-card-row">
+        <span class="unit-card-label"
+          >${translateText("frente.guide.needs")}</span
+        >${text.needs}
+      </div>
+      <div class="unit-card-row">
+        <span class="unit-card-label"
+          >${translateText("frente.guide.counter")}</span
+        >${text.counter}
+      </div>
+      ${
+        bu !== undefined && !enabled
+          ? html`<div
+              class=${bu.techLocked ? "unit-card-lock" : "unit-card-why"}
+            >
+              ${bu.techLocked ? "🔬 " : "⛔ "}${this.whyNot(bu)}
+            </div>`
+          : ""
+      }
+    </div>`;
   }
 
   hideMenu() {
@@ -571,6 +686,7 @@ export class BuildMenu extends LitElement implements Controller {
   showMenu(clickedTile: TileRef) {
     this.clickedTile = clickedTile;
     this._hidden = false;
+    this.hovered = null;
     void this.refresh();
   }
 

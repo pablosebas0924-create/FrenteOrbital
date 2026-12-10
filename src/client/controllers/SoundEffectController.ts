@@ -6,6 +6,7 @@ import {
 import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import { EventBus } from "@openfront/shared/EventBus";
 import { Controller } from "../Controller";
+import { isWarning, warningHitsMe } from "../FrenteWarnings";
 import { frenteFx } from "../render/FrenteFx";
 import { PlaySoundEffectEvent, SoundEffect } from "../sound/Sounds";
 import { SendSpawnIntentEvent } from "../Transport";
@@ -133,6 +134,11 @@ export class SoundEffectController implements Controller {
       }
       if (e.kind === "alien_bounty") {
         if (e.player === this.game.myPlayer()?.smallID()) this.emit("ka-ching");
+        continue;
+      }
+      // A phenomenon about to hit your land: a short alert.
+      if (isWarning(e)) {
+        if (warningHitsMe(this.game, e)) this.emit("message");
         continue;
       }
       const sound = EVENT_SOUNDS[e.kind];

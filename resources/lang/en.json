@@ -220,7 +220,7 @@
   },
   "build_menu": {
     "desc": {
-      "aircraft_carrier": "Max 3. Holds a sea point. Flak against ships, missiles against fighters",
+      "aircraft_carrier": "Max 2. Holds a sea point. Flak against ships, missiles against fighters",
       "airport": "Sends cargo planes to other airports. Both sides earn gold when they land",
       "atom_bomb": "Small explosion",
       "city": "Increases max population",
@@ -1477,9 +1477,13 @@
       "hurricane_end": "The hurricane dies out",
       "hurricane_landfall": "The hurricane reaches land!",
       "hurricane_start": "A hurricane forms at sea",
+      "hurricane_warning": "Forecast: the hurricane will make landfall",
+      "in_seconds": "in {s} s",
+      "in_your_land": "In your territory!",
       "launched": "launched",
       "mirv": "a MIRV",
       "quake": "Earthquake!",
+      "quake_warning": "Earthquake coming",
       "railgun": "fired the railgun",
       "railgun_at": "fired the railgun at",
       "research_done": "researched",
@@ -1493,8 +1497,137 @@
       "structures_hit": "structures hit",
       "sub_lost": "Submarine lost:",
       "tsunami": "Tsunami hits the coast!",
+      "tsunami_warning": "A tsunami is heading for the coast",
       "units_lost": "lost",
-      "volcano": "Volcanic eruption! The ash grounds planes"
+      "volcano": "Volcanic eruption! The ash grounds planes",
+      "volcano_warning": "A volcano is about to erupt"
+    },
+    "guide": {
+      "aircraft_carrier": {
+        "counter": "Submarines and hurricanes.",
+        "needs": "A port.",
+        "what": "Holds a point at sea with up to 4 fighters; flak against ships, missiles against fighters. It can carry the railgun. Max 2."
+      },
+      "airport": {
+        "counter": "Enemy fighters shoot down cargo planes; ash clouds ground them.",
+        "needs": "Your own land.",
+        "what": "Sends cargo planes to other airports; both owners earn gold when they land."
+      },
+      "atom_bomb": {
+        "counter": "SAM launchers.",
+        "needs": "A missile silo.",
+        "what": "A small explosion that destroys land and structures."
+      },
+      "cant_here": "It can't be built here (check what it needs)",
+      "city": {
+        "counter": "Bombs, the railgun and earthquakes.",
+        "needs": "Your own land.",
+        "what": "Raises your maximum population by 250,000 per level: a bigger army that also regrows faster."
+      },
+      "counter": "Weak against:",
+      "defense_post": {
+        "counter": "Bombs and the railgun.",
+        "needs": "Land near the border you want to hold.",
+        "what": "Makes the nearby border much harder to take."
+      },
+      "factory": {
+        "counter": "Losing the land the railroads run through.",
+        "needs": "Your own land; worth more with many cities and ports nearby.",
+        "what": "Builds railroads between your structures and sends trains that earn gold."
+      },
+      "fighter": {
+        "counter": "SAMs, carrier missiles, enemy fighters and ash clouds.",
+        "needs": "A military base or an aircraft carrier with room.",
+        "what": "Circles its base or carrier and attacks enemy planes, fighters and ships nearby."
+      },
+      "group_defence": "Defence",
+      "group_economy": "Economy",
+      "group_forces": "Armed forces",
+      "group_strategic": "Strategic weapons",
+      "hover_hint": "Hover over a unit to see what it does, what it needs and what beats it.",
+      "hydrogen_bomb": {
+        "counter": "SAM launchers.",
+        "needs": "A missile silo.",
+        "what": "A large explosion over a wide area."
+      },
+      "intro": "Everything Frente Orbital adds to the game. In a match, hover over a unit in the build menu to see its card.",
+      "locked": "Research first: {research}",
+      "military_base": {
+        "counter": "If it falls, its fighters with nowhere to land crash.",
+        "needs": "Your own land.",
+        "what": "Home of your fighters: they take off, patrol and repair here."
+      },
+      "mirv": {
+        "counter": "Hunting the submarines before they launch.",
+        "needs": "A submarine (only they launch MIRVs).",
+        "what": "Splits into many warheads over a huge area of a single nation."
+      },
+      "missile_silo": {
+        "counter": "Bombs and conquest: protect it with SAMs.",
+        "needs": "Your own land.",
+        "what": "Launches atom and hydrogen bombs."
+      },
+      "needs": "Needs:",
+      "ph_alien": "Alien invasion",
+      "ph_alien_desc": "A neutral faction lands and attacks everyone. It can't be allied; each saucer shot down pays gold.",
+      "ph_crisis": "Economic crisis",
+      "ph_crisis_desc": "Halves the income of one or two of the strongest nations for a while. Economic relief (Civil defence 2) softens it.",
+      "ph_hurricane": "Hurricane",
+      "ph_hurricane_desc": "Born at sea, it drifts, grows and fades. It pushes and damages ships and planes; its landfall is forecast in advance.",
+      "ph_night": "Day and night",
+      "ph_night_desc": "At night you only see enemy ships and planes close to your land and units.",
+      "ph_quake": "Earthquake",
+      "ph_quake_desc": "Announced 10 s before. Structures near the epicentre lose levels or collapse. Quake-proof building (Civil defence 1) halves the damage.",
+      "ph_storm": "Storm",
+      "ph_storm_desc": "Ships and planes inside move at half speed.",
+      "ph_tsunami": "Tsunami",
+      "ph_tsunami_desc": "After a quake at sea. Wrecks ports and docked ships along the nearby coasts; quake-proof ports only lose a level.",
+      "ph_volcano": "Volcanic eruption",
+      "ph_volcano_desc": "Announced 15 s before, in the mountains. Destroys everything around and leaves an ash cloud where no plane can fly.",
+      "ph_wildfire": "Wildfire",
+      "ph_wildfire_desc": "Spreads through the vegetation and slows the conquest of burning land.",
+      "phenomena_intro": "They are the same for every player. Quakes, eruptions, tsunamis and a hurricane's landfall are announced a few seconds before they strike, with a red ring on the map. Rarer ones hit harder.",
+      "phenomena_title": "Natural phenomena and events",
+      "port": {
+        "counter": "Enemy warships capture its trade ships; tsunamis and embargoes.",
+        "needs": "Land on the coast.",
+        "what": "Sends trade ships for gold. Warships, submarines and carriers leave from here."
+      },
+      "pulse_shield": {
+        "counter": "Bombs: it only stops railgun shots.",
+        "needs": "Your own land; build it next to a SAM to mount it on it.",
+        "what": "Guards a zone against the railgun: deflects (50 %), stops (20 %) or fails (30 %)."
+      },
+      "railgun": {
+        "counter": "Pulse shields, and losing the carrier it sits on.",
+        "needs": "Your own land or one of your aircraft carriers, and electromagnetic ammo for each shot.",
+        "what": "The strongest weapon: fires in a straight line anywhere on the map. Only 1 per player."
+      },
+      "railgun_shot": {
+        "counter": "Pulse shields in the target zone.",
+        "needs": "A railgun.",
+        "what": "Charges 10 s and fires: 75 % of a hydrogen bomb and an EM zone where nobody can conquer or build for 5 minutes. 20 min reload."
+      },
+      "research_level": "{branch} · level {level}",
+      "research_with_tree": "With the tech tree on, research {research}",
+      "sam_launcher": {
+        "counter": "Several bombs at once, MIRVs and the railgun (which can't be intercepted).",
+        "needs": "Your own land, near what you want to protect.",
+        "what": "Intercepts atom and hydrogen bombs in its range, shoots enemy fighters and its radar spots submarines."
+      },
+      "submarine": {
+        "counter": "Warships, carriers and SAM radars that spot it up close.",
+        "needs": "A port.",
+        "what": "Dives and stays hidden from enemies; fires torpedoes at ships and is the only MIRV launcher. Max 2."
+      },
+      "tech_intro": "When the room turns it on, the strongest units must be researched with gold (🔬 Research button). One research at a time.",
+      "tech_title": "Tech tree",
+      "title": "Frente Orbital guide",
+      "warship": {
+        "counter": "Submarine torpedoes, carrier flak and fighters.",
+        "needs": "A port.",
+        "what": "Patrols the sea, captures trade ships and sinks enemy boats and warships."
+      }
     },
     "how_to_play": "How do you want to play?",
     "how_to_play_sub": "Pick a mode. To play with friends, one creates the room and shares the code.",
@@ -1600,10 +1733,13 @@
       "air_2": "Military bases and fighters",
       "air_3": "Fighter Mk II",
       "branch_air": "Air",
+      "branch_civil": "Civil defence",
       "branch_energy": "Energy",
       "branch_naval": "Naval",
       "branch_nuclear": "Nuclear",
       "button": "Research",
+      "civil_1": "Quake-proof building",
+      "civil_2": "Economic relief",
       "energy_1": "Pulse shield",
       "energy_2": "Railgun",
       "fighter_mk2": "Fighters +50% damage, tougher",
@@ -1615,10 +1751,20 @@
       "needs_research": "Research it first in the tech tree",
       "nuclear_1": "Atom bomb",
       "nuclear_2": "Hydrogen bomb",
+      "relief": "Economic crises cut half as much of your income",
       "research": "Research",
+      "seismic": "Quakes, hurricanes and tsunamis do half the damage to your structures",
       "title": "Tech tree"
     },
-    "tech_tree": "Tech tree"
+    "tech_tree": "Tech tree",
+    "tips": {
+      "alien": "Every saucer shot down pays gold. The aliens attack everyone: a good moment to make allies.",
+      "crisis": "Crises hit the strongest nations. The Economic relief research (Civil defence 2) halves them.",
+      "nuke": "A bomb is on its way. SAM launchers intercept atom and hydrogen bombs inside their range.",
+      "railgun": "A railgun is aimed at you. A pulse shield (Energy branch) can deflect or stop shots that land in its zone.",
+      "submarine": "Submarines are spotted near warships, carriers and SAM radars. Keep yours away from them.",
+      "warning": "A phenomenon is about to hit your land. Move ships and planes out of the marked zone; Quake-proof building (Civil defence 1) halves the damage."
+    }
   },
   "friends": {
     "accept": "Accept",
