@@ -157,7 +157,7 @@
   },
   "build_menu": {
     "desc": {
-      "aircraft_carrier": "Máx. 3. Se queda fijo en el mar. Flak contra barcos y misiles contra cazas",
+      "aircraft_carrier": "Máx. 2. Se queda fijo en el mar. Flak contra barcos y misiles contra cazas",
       "airport": "Manda aviones comerciales a otros aeropuertos. Los dos ganan oro al aterrizar",
       "atom_bomb": "Explosión Pequeña",
       "city": "Aumenta la población máxima",
@@ -833,9 +833,13 @@
       "hurricane_end": "El huracán se disipa",
       "hurricane_landfall": "¡El huracán toca tierra!",
       "hurricane_start": "Se forma un huracán en el mar",
+      "hurricane_warning": "Previsión: el huracán tocará tierra",
+      "in_seconds": "en {s} s",
+      "in_your_land": "¡En tu territorio!",
       "launched": "lanzó",
       "mirv": "un MIRV",
       "quake": "¡Terremoto!",
+      "quake_warning": "Terremoto inminente",
       "railgun": "disparó el cañón de rieles",
       "railgun_at": "disparó el cañón de rieles contra",
       "research_done": "investigó",
@@ -849,8 +853,137 @@
       "structures_hit": "estructuras dañadas",
       "sub_lost": "Submarino perdido:",
       "tsunami": "¡Un tsunami golpea la costa!",
+      "tsunami_warning": "Un tsunami avanza hacia la costa",
       "units_lost": "perdidos",
-      "volcano": "¡Erupción volcánica! La ceniza deja los aviones en tierra"
+      "volcano": "¡Erupción volcánica! La ceniza deja los aviones en tierra",
+      "volcano_warning": "Un volcán está a punto de entrar en erupción"
+    },
+    "guide": {
+      "aircraft_carrier": {
+        "counter": "Submarinos y huracanes.",
+        "needs": "Un puerto.",
+        "what": "Se queda fijo en un punto del mar con hasta 4 cazas; flak contra barcos y misiles contra cazas. Puede llevar el cañón de rieles. Máximo 2."
+      },
+      "airport": {
+        "counter": "Los cazas enemigos derriban los aviones; la ceniza volcánica los deja en tierra.",
+        "needs": "Territorio propio.",
+        "what": "Manda aviones comerciales a otros aeropuertos; los dos dueños ganan oro al aterrizar."
+      },
+      "atom_bomb": {
+        "counter": "Lanzadores SAM.",
+        "needs": "Un silo de misiles.",
+        "what": "Explosión pequeña que destruye terreno y estructuras."
+      },
+      "cant_here": "No se puede construir aquí (mira lo que necesita)",
+      "city": {
+        "counter": "Bombas, el cañón de rieles y los terremotos.",
+        "needs": "Territorio propio.",
+        "what": "Sube tu población máxima en 250.000 por nivel: un ejército mayor que además se repone más rápido."
+      },
+      "counter": "Débil ante:",
+      "defense_post": {
+        "counter": "Bombas y el cañón de rieles.",
+        "needs": "Terreno cerca de la frontera que quieres aguantar.",
+        "what": "Hace mucho más difícil conquistar la frontera cercana."
+      },
+      "factory": {
+        "counter": "Perder el terreno por el que pasan las vías.",
+        "needs": "Territorio propio; rinde más con muchas ciudades y puertos cerca.",
+        "what": "Construye vías entre tus estructuras y manda trenes que dan oro."
+      },
+      "fighter": {
+        "counter": "SAM, misiles de portaaviones, cazas enemigos y nubes de ceniza.",
+        "needs": "Una base militar o un portaaviones con sitio.",
+        "what": "Da vueltas alrededor de su base o portaaviones y ataca aviones, cazas y barcos enemigos cercanos."
+      },
+      "group_defence": "Defensa",
+      "group_economy": "Economía",
+      "group_forces": "Fuerzas armadas",
+      "group_strategic": "Armas estratégicas",
+      "hover_hint": "Pasa el ratón por una unidad para ver qué hace, qué necesita y qué la frena.",
+      "hydrogen_bomb": {
+        "counter": "Lanzadores SAM.",
+        "needs": "Un silo de misiles.",
+        "what": "Explosión grande sobre una zona amplia."
+      },
+      "intro": "Todo lo que Frente Orbital añade al juego. En partida, pasa el ratón por una unidad del menú de construcción para ver su ficha.",
+      "locked": "Investiga primero: {research}",
+      "military_base": {
+        "counter": "Si cae, sus cazas sin dónde aterrizar se estrellan.",
+        "needs": "Territorio propio.",
+        "what": "Casa de tus cazas: despegan, patrullan y se reparan aquí."
+      },
+      "mirv": {
+        "counter": "Cazar los submarinos antes de que lancen.",
+        "needs": "Un submarino (solo ellos lanzan MIRV).",
+        "what": "Se divide en muchas cabezas sobre una zona enorme de una sola nación."
+      },
+      "missile_silo": {
+        "counter": "Bombas y conquista: protégelo con SAM.",
+        "needs": "Territorio propio.",
+        "what": "Lanza bombas atómicas y de hidrógeno."
+      },
+      "needs": "Necesita:",
+      "ph_alien": "Invasión alienígena",
+      "ph_alien_desc": "Una facción neutral aterriza y ataca a todos. No admite alianzas; cada platillo derribado da oro.",
+      "ph_crisis": "Crisis económica",
+      "ph_crisis_desc": "Reduce a la mitad los ingresos de una o dos de las naciones más fuertes durante un tiempo. Socorro económico (Defensa civil 2) la suaviza.",
+      "ph_hurricane": "Huracán",
+      "ph_hurricane_desc": "Nace en el mar, se mueve, crece y se debilita. Arrastra y daña barcos y aviones; su llegada a tierra se avisa con antelación.",
+      "ph_night": "Día y noche",
+      "ph_night_desc": "De noche solo ves los barcos y aviones enemigos cerca de tu territorio y tus unidades.",
+      "ph_quake": "Terremoto",
+      "ph_quake_desc": "Se avisa 10 s antes. Las estructuras cerca del epicentro pierden niveles o se derrumban. Construcción antisísmica (Defensa civil 1) reduce los daños a la mitad.",
+      "ph_storm": "Tormenta",
+      "ph_storm_desc": "Los barcos y aviones dentro van a mitad de velocidad.",
+      "ph_tsunami": "Tsunami",
+      "ph_tsunami_desc": "Tras un terremoto en el mar. Destruye puertos y barcos atracados en las costas cercanas; los puertos antisísmicos solo pierden un nivel.",
+      "ph_volcano": "Erupción volcánica",
+      "ph_volcano_desc": "Se avisa 15 s antes, en las montañas. Arrasa todo alrededor y deja una nube de ceniza donde no vuela ningún avión.",
+      "ph_wildfire": "Incendio forestal",
+      "ph_wildfire_desc": "Se extiende por la vegetación y frena la conquista del terreno que arde.",
+      "phenomena_intro": "Son iguales para todos los jugadores. Terremotos, erupciones, tsunamis y la llegada a tierra de un huracán se avisan unos segundos antes, con un anillo rojo en el mapa. Los más raros golpean más fuerte.",
+      "phenomena_title": "Fenómenos naturales y eventos",
+      "port": {
+        "counter": "Los buques de guerra enemigos capturan sus mercantes; tsunamis y embargos.",
+        "needs": "Terreno en la costa.",
+        "what": "Manda barcos mercantes que dan oro. De aquí salen buques de guerra, submarinos y portaaviones."
+      },
+      "pulse_shield": {
+        "counter": "Las bombas: solo para disparos del cañón.",
+        "needs": "Territorio propio; constrúyelo pegado a un SAM para montarlo en él.",
+        "what": "Protege una zona del cañón de rieles: desvía (50 %), detiene (20 %) o falla (30 %)."
+      },
+      "railgun": {
+        "counter": "Escudos de pulso, y perder el portaaviones que lo lleva.",
+        "needs": "Territorio propio o uno de tus portaaviones, y munición electromagnética para cada disparo.",
+        "what": "El arma más fuerte: dispara en línea recta a cualquier punto del mapa. Solo 1 por jugador."
+      },
+      "railgun_shot": {
+        "counter": "Escudos de pulso en la zona del objetivo.",
+        "needs": "Un cañón de rieles.",
+        "what": "Carga 10 s y dispara: 75 % de una bomba de hidrógeno y una zona EM donde nadie conquista ni construye durante 5 minutos. Recarga de 20 min."
+      },
+      "research_level": "{branch} · nivel {level}",
+      "research_with_tree": "Con el árbol tecnológico activado, investiga {research}",
+      "sam_launcher": {
+        "counter": "Varias bombas a la vez, los MIRV y el cañón de rieles (que no se puede interceptar).",
+        "needs": "Territorio propio, cerca de lo que quieres proteger.",
+        "what": "Intercepta bombas atómicas y de hidrógeno en su alcance, dispara a cazas enemigos y su radar detecta submarinos."
+      },
+      "submarine": {
+        "counter": "Buques de guerra, portaaviones y radares SAM que lo detectan de cerca.",
+        "needs": "Un puerto.",
+        "what": "Se sumerge y queda oculto al enemigo; lanza torpedos a barcos y es el único que lanza MIRV. Máximo 2."
+      },
+      "tech_intro": "Si la sala lo activa, las unidades más fuertes se investigan con oro (botón 🔬 Investigar). Una investigación a la vez.",
+      "tech_title": "Árbol tecnológico",
+      "title": "Guía de Frente Orbital",
+      "warship": {
+        "counter": "Torpedos de submarino, flak de portaaviones y cazas.",
+        "needs": "Un puerto.",
+        "what": "Patrulla el mar, captura mercantes y hunde barcos y buques enemigos."
+      }
     },
     "how_to_play": "¿Cómo quieres jugar?",
     "how_to_play_sub": "Elige un modo. Para jugar con amigos, uno crea la sala y comparte el código.",
@@ -956,10 +1089,13 @@
       "air_2": "Bases militares y cazas",
       "air_3": "Cazas Mk II",
       "branch_air": "Aérea",
+      "branch_civil": "Defensa civil",
       "branch_energy": "Energía",
       "branch_naval": "Naval",
       "branch_nuclear": "Nuclear",
       "button": "Investigar",
+      "civil_1": "Construcción antisísmica",
+      "civil_2": "Socorro económico",
       "energy_1": "Escudo de pulso",
       "energy_2": "Railgun",
       "fighter_mk2": "Cazas +50% de daño, más resistentes",
@@ -971,10 +1107,20 @@
       "needs_research": "Primero hay que investigarlo en el árbol tecnológico",
       "nuclear_1": "Bomba atómica",
       "nuclear_2": "Bomba de hidrógeno",
+      "relief": "Las crisis económicas te recortan la mitad de ingresos",
       "research": "Investigar",
+      "seismic": "Terremotos, huracanes y tsunamis hacen la mitad de daño a tus estructuras",
       "title": "Árbol tecnológico"
     },
-    "tech_tree": "Árbol tecnológico"
+    "tech_tree": "Árbol tecnológico",
+    "tips": {
+      "alien": "Cada platillo derribado da oro. Los aliens atacan a todos: buen momento para buscar aliados.",
+      "crisis": "Las crisis golpean a las naciones más fuertes. La investigación Socorro económico (Defensa civil 2) las reduce a la mitad.",
+      "nuke": "Viene una bomba. Los lanzadores SAM interceptan bombas atómicas y de hidrógeno dentro de su alcance.",
+      "railgun": "Te apuntan con un cañón de rieles. Un escudo de pulso (rama Energía) puede desviar o detener los disparos que caigan en su zona.",
+      "submarine": "Los submarinos se detectan cerca de buques de guerra, portaaviones y radares SAM. Mantén los tuyos lejos de ellos.",
+      "warning": "Un fenómeno va a golpear tu territorio. Saca barcos y aviones de la zona marcada; Construcción antisísmica (Defensa civil 1) reduce los daños a la mitad."
+    }
   },
   "friends": {
     "accept": "Aceptar",

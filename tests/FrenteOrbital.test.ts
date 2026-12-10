@@ -572,7 +572,211 @@ describe("Frente Orbital — natural phenomena", () => {
       add(u);
     };
     exec.startPhenomenon(game.ticks(), "very_rare");
-    expect(["volcano", "quake"]).toContain(kinds[kinds.length - 1]);
+    // Announced first (or a quake on a map without mountains).
+    expect(["volcano_warning", "quake_warning"]).toContain(
+      kinds[kinds.length - 1],
+    );
+  });
+});
+
+describe("Frente Orbital — warnings, civil defence and crises", () => {
+  /** Records the Frente events from now on. */
+  function recordEvents(): FrenteEventUpdate[] {
+    const seen: FrenteEventUpdate[] = [];
+    const add = game.addUpdate.bind(game);
+    game.addUpdate = (u: GameUpdate) => {
+      if (u.type === GameUpdateType.FrenteEvent) {
+        seen.push(u as FrenteEventUpdate);
+      }
+      add(u);
+    };
+    return seen;
+  }
+
+  function events(seed = 0): RandomEventsExecution {
+    const exec = new RandomEventsExecution(seed);
+    game.addExecution(exec);
+    executeTicks(game, 1);
+    return exec;
+  }
+
+  /** Researches the next levels of `branch`, waiting for each. */
+  function research(p: Player, branch: "civil", levels: number) {
+    game.addExecution(new TechTreeExecution());
+    for (let i = 0; i < levels; i++) {
+      game.addExecution(new ResearchExecution(p, branch));
+      executeTicks(game, 1803);
+    }
+  }
+
+  async function techGame() {
+    game = await setup("big_plains", { instantBuild: true, techTree: true }, [
+      new PlayerInfo("attacker", PlayerType.Human, null, "attacker"),
+      new PlayerInfo("defender", PlayerType.Human, null, "defender"),
+    ]);
+    attacker = game.player("attacker");
+    defender = game.player("defender");
+    claimSquare(attacker, 0, 0, 40);
+    claimSquare(defender, 150, 150, 50);
+    attacker.addGold(500_000_000n);
+    defender.addGold(500_000_000n);
+  }
+
+  test("a quake is announced where it will strike, and strikes later", async () => {
+    await landGame();
+    const exec = events();
+    const seen = recordEvents();
+    exec.startPhenomenon(game.ticks(), "uncommon", "quake");
+    const warning = seen.find((e) => e.kind === "quake_warning");
+    expect(warning).toBeDefined();
+    const delay = game.config().quakeWarningTicks();
+    expect(warning!.points?.[1]).toBe(delay);
+    expect(seen.some((e) => e.kind === "quake")).toBe(false);
+
+    executeTicks(game, delay + 1);
+    const quake = seen.find((e) => e.kind === "quake");
+    expect(quake).toBeDefined();
+    expect(quake!.tile).toBe(warning!.tile);
+    expect(quake!.points?.[0]).toBe(warning!.points?.[0]);
+  });
+
+  test("a volcano is announced before it erupts", async () => {
+    await landGame();
+    const exec = events();
+    const seen = recordEvents();
+    exec.startPhenomenon(game.ticks(), "very_rare", "volcano");
+    const warning = seen.find(
+      (e) => e.kind === "volcano_warning" || e.kind === "quake_warning",
+    );
+    expect(warning).toBeDefined();
+    const strikes = warning!.kind === "volcano_warning" ? "volcano" : "quake";
+    expect(seen.some((e) => e.kind === strikes)).toBe(false);
+    executeTicks(game, warning!.points![1] + 1);
+    expect(seen.find((e) => e.kind === strikes)?.tile).toBe(warning!.tile);
+  });
+
+  test("a hurricane heading for land forecasts its landfall", async () => {
+    game = await setup("half_land_half_ocean", { instantBuild: true }, [
+      new PlayerInfo("p1", PlayerType.Human, null, "p1"),
+    ]);
+    const exec = events();
+    exec.startPhenomenon(game.ticks(), "rare", "hurricane");
+    const h = game.frenteWeather()!.hurricanes[0];
+    expect(h).toBeDefined();
+    // Put it at sea a little way off the coast, sailing straight at it.
+    const y = 5;
+    let coast = 0;
+    while (coast < game.width() && game.isLand(game.ref(coast, y))) coast++;
+    const landOnLeft = coast > 0 && coast < game.width();
+    h.y = y;
+    h.dy = 0;
+    if (landOnLeft) {
+      h.x = Math.min(game.width() - 1, coast + 20);
+      h.dx = -1;
+    } else {
+      let sea = 0;
+      while (game.isLand(game.ref(sea, y)) === false) sea++;
+      h.x = Math.max(0, sea - 20);
+      h.dx = 1;
+    }
+    h.warned = false;
+    h.landfall = false;
+    const seen = recordEvents();
+    executeTicks(game, 2);
+    const warning = seen.find((e) => e.kind === "hurricane_warning");
+    expect(warning).toBeDefined();
+    expect(game.isLand(warning!.tile!)).toBe(true);
+    // Only once per heading.
+    executeTicks(game, 5);
+    expect(seen.filter((e) => e.kind === "hurricane_warning")).toHaveLength(1);
+  });
+
+  test("quake-proof building (civil defence 1) halves quake damage", async () => {
+    // The same quake on the same cities, with and without the research.
+    async function levelsLost(seismic: boolean): Promise<number> {
+      await techGame();
+      if (seismic) research(defender, "civil", 1);
+      expect(defender.techLevels().civil).toBe(seismic ? 1 : 0);
+      for (let i = 0; i < 12; i++) {
+        for (let j = 0; j < 3; j++) {
+          constructionExecution(
+            game,
+            defender,
+            156 + i * 3,
+            165 + j * 6,
+            UnitType.City,
+          );
+        }
+      }
+      const total = () =>
+        defender.units(UnitType.City).reduce((s, c) => s + c.level(), 0);
+      const before = total();
+      const exec = events(4242);
+      for (let k = 0; k < 4; k++) {
+        exec.quake(game.ref(173, 171), game.ticks(), 14);
+      }
+      return before - total();
+    }
+    const normal = await levelsLost(false);
+    const proof = await levelsLost(true);
+    expect(normal).toBeGreaterThan(0);
+    expect(proof).toBeLessThan(normal);
+  });
+
+  test("quake-proof harbours survive a tsunami with one level less", async () => {
+    game = await setup(
+      "half_land_half_ocean",
+      { instantBuild: true, techTree: true },
+      [new PlayerInfo("p1", PlayerType.Human, null, "p1")],
+    );
+    const p1 = game.player("p1");
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x <= 7; x++) p1.conquer(game.ref(x, y));
+    }
+    p1.addGold(500_000_000n);
+    research(p1, "civil", 1);
+    const exec = events();
+    constructionExecution(game, p1, 7, 3, UnitType.Port);
+    const port = p1.units(UnitType.Port)[0];
+    port.increaseLevel();
+    expect(port.level()).toBe(2);
+    exec.tsunami(12, 3);
+    expect(p1.units(UnitType.Port)).toHaveLength(1);
+    expect(port.level()).toBe(1);
+  });
+
+  test("crises hit the strongest nation, and relief (civil defence 2) softens them", async () => {
+    await techGame();
+    // The defender holds more land: the crisis goes for it.
+    expect(defender.numTilesOwned()).toBeGreaterThan(attacker.numTilesOwned());
+    const exec = events();
+    exec.startPhenomenon(game.ticks(), "common", "crisis");
+    const weather = game.frenteWeather()!;
+    expect(weather.crises.map((c) => c.player)).toEqual([defender.smallID()]);
+    weather.crises = [];
+
+    const config = game.config();
+    expect(config.crisisIncomePercent(true)).toBeGreaterThan(
+      config.crisisIncomePercent(false),
+    );
+    research(attacker, "civil", 2);
+    expect(attacker.techLevels().civil).toBe(2);
+    game.addExecution(new PlayerExecution(attacker));
+    executeTicks(game, 2);
+    const gain = () => {
+      const before = attacker.gold();
+      executeTicks(game, 10);
+      return Number(attacker.gold() - before);
+    };
+    const normal = gain();
+    weather.crises.push({
+      player: attacker.smallID(),
+      endTick: game.ticks() + 1000,
+    });
+    const inCrisis = gain();
+    // Relief: 75 % of the income instead of 50 %.
+    expect(inCrisis).toBeGreaterThan(normal * 0.6);
+    expect(inCrisis).toBeLessThan(normal * 0.9);
   });
 });
 

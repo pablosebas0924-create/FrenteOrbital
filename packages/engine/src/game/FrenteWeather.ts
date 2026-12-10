@@ -51,6 +51,8 @@ export interface Hurricane {
   endTick: number;
   /** Already announced reaching land. */
   landfall: boolean;
+  /** Its landfall on the current heading has been forecast. */
+  warned?: boolean;
 }
 
 /** A volcano's ash cloud: no plane can fly inside it. */

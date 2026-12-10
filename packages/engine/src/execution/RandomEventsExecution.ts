@@ -9,10 +9,11 @@ import {
   FrenteEventKind,
   GameUpdateType,
 } from "@openfront/engine-api/game/GameUpdates";
+import { hasTechUpgrade } from "@openfront/engine-lib/configuration/TechTree";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import { zInt, zRandom } from "@openfront/engine-lib/snapshot/SnapshotType";
 import { z } from "zod";
-import { FrenteWeather } from "../game/FrenteWeather";
+import { FrenteWeather, Hurricane } from "../game/FrenteWeather";
 import { Execution, Game, Player, Unit } from "../game/Game";
 import { execSnapshotType } from "../snapshot/ExecutionSnapshot";
 import type {
@@ -83,6 +84,18 @@ const NOT_DESTROYED: ReadonlySet<UnitType> = new Set([
 
 type Mover = { x: number; y: number; dx: number; dy: number };
 
+/** A quake or eruption that has been announced and strikes at `tick`. */
+interface PendingStrike {
+  kind: "quake" | "volcano";
+  x: number;
+  y: number;
+  tick: number;
+  /** The quake's radius or the eruption's blast radius. */
+  radius: number;
+  /** How long the eruption's ash cloud lasts (volcanoes only). */
+  ashTicks: number;
+}
+
 /**
  * Frente Orbital — random events, announced in the battle feed with the
  * colour of their rarity:
@@ -97,6 +110,11 @@ type Mover = { x: number; y: number; dx: number; dy: number };
  *  - very rare: volcanic eruptions in the mountains — everything around is
  *    destroyed and an ash cloud keeps planes out of the sky for a while.
  *
+ * Quakes, eruptions, tsunamis and a hurricane's landfall are announced
+ * before they strike (where, and how soon), and the civil-defence research
+ * (see TechTree) halves the damage they do to a nation's structures.
+ * Crises hit the strongest nations.
+ *
  * How often, which rarity and how strong come from the lobby settings
  * (Config.randomEvents). Deterministic: one seeded PRNG, integer state.
  */
@@ -110,6 +128,8 @@ export class RandomEventsExecution implements Execution {
   private hadWeather = false;
   /** A sea quake's tsunami waiting to reach the coast. */
   private pendingTsunami: { x: number; y: number; tick: number } | null = null;
+  /** Quakes and eruptions already announced, waiting to strike. */
+  private pending: PendingStrike[] = [];
 
   /**
    * `seed` comes from the game id (GameRunner), so every game gets its own
@@ -140,6 +160,7 @@ export class RandomEventsExecution implements Execution {
       this.pendingTsunami = null;
       this.tsunami(x, y);
     }
+    this.strikePending(ticks);
     this.moveStorms(ticks);
     this.growFires(ticks);
     this.moveHurricanes(ticks);
@@ -337,13 +358,61 @@ export class RandomEventsExecution implements Execution {
     const tile = this.findTile(60, (t) =>
       atSea ? mg.isOcean(t) : mg.isLand(t),
     );
-    this.quake(tile, ticks);
+    const radius = this.size(10, 12);
+    this.warn("quake", tile, ticks, radius, mg.config().quakeWarningTicks());
+  }
+
+  /**
+   * Announces a quake or an eruption at `tile` and strikes it `delay` ticks
+   * later, so nations can see it coming (move ships and planes away, get
+   * ready to rebuild).
+   */
+  private warn(
+    kind: PendingStrike["kind"],
+    tile: TileRef,
+    ticks: number,
+    radius: number,
+    delay: number,
+    ashTicks = 0,
+  ): void {
+    const strike: PendingStrike = {
+      kind,
+      x: this.mg.x(tile),
+      y: this.mg.y(tile),
+      tick: ticks + Math.max(0, delay),
+      radius,
+      ashTicks,
+    };
+    if (delay <= 0) {
+      this.strike(strike, ticks);
+      return;
+    }
+    this.pending.push(strike);
+    this.announce(
+      kind === "quake" ? "quake_warning" : "volcano_warning",
+      kind === "quake" ? "uncommon" : "very_rare",
+      tile,
+      [radius, delay],
+    );
+  }
+
+  private strikePending(ticks: number): void {
+    if (this.pending.length === 0) return;
+    const due = this.pending.filter((s) => ticks >= s.tick);
+    if (due.length === 0) return;
+    this.pending = this.pending.filter((s) => ticks < s.tick);
+    for (const s of due) this.strike(s, ticks);
+  }
+
+  private strike(s: PendingStrike, ticks: number): void {
+    const tile = this.mg.ref(s.x, s.y);
+    if (s.kind === "quake") this.quake(tile, ticks, s.radius);
+    else this.erupt(tile, ticks, s.ashTicks, s.radius);
   }
 
   /** An earthquake at `tile`; at sea it may raise a tsunami. */
-  quake(tile: TileRef, ticks: number): void {
+  quake(tile: TileRef, ticks: number, radius = this.size(10, 12)): void {
     const mg = this.mg;
-    const radius = this.size(10, 12);
     const hit = this.shake(tile, radius);
     this.announce("quake", "uncommon", tile, [radius, hit]);
     if (mg.isWater(tile) && this.random.nextInt(0, 100) < TSUNAMI_CHANCE) {
@@ -352,12 +421,22 @@ export class RandomEventsExecution implements Execution {
         y: mg.y(tile),
         tick: ticks + TSUNAMI_DELAY,
       };
+      this.announce("tsunami_warning", "rare", tile, [
+        this.tsunamiRadius(),
+        TSUNAMI_DELAY,
+      ]);
     }
+  }
+
+  /** Civil defence: the owner researched quake-proof building. */
+  private seismic(unit: Unit): boolean {
+    return hasTechUpgrade(unit.owner().techLevels(), "seismic");
   }
 
   /**
    * Damages structures around the epicentre: the closer, the likelier to
-   * lose levels or collapse. Returns how many were hit.
+   * lose levels or collapse (half as likely for quake-proof nations).
+   * Returns how many were hit.
    */
   private shake(center: TileRef, radius: number): number {
     const mg = this.mg;
@@ -368,8 +447,8 @@ export class RandomEventsExecution implements Execution {
       Structures.types,
     )) {
       if (!unit.isActive() || mg.isWater(unit.tile())) continue;
-      const closeness =
-        100 - Math.floor((100 * distSquared) / (radius * radius));
+      let closeness = 100 - Math.floor((100 * distSquared) / (radius * radius));
+      if (this.seismic(unit)) closeness = Math.floor(closeness / 2);
       const roll = this.random.nextInt(0, 100);
       if (roll < closeness / 2) {
         unit.delete(true);
@@ -386,7 +465,7 @@ export class RandomEventsExecution implements Execution {
   tsunami(x: number, y: number): void {
     const mg = this.mg;
     const center = mg.ref(x, y);
-    const radius = this.size(15, 8);
+    const radius = this.tsunamiRadius();
     const ports = mg
       .nearbyUnits(center, radius, UnitType.Port)
       .filter(({ unit }) => unit.isActive());
@@ -394,7 +473,10 @@ export class RandomEventsExecution implements Execution {
     for (const { unit, distSquared } of ports) {
       const closeness =
         100 - Math.floor((100 * distSquared) / (radius * radius));
-      if (closeness > 30 || this.random.nextInt(0, 100) < 50) {
+      // Quake-proof harbours only lose a level.
+      if (this.seismic(unit)) {
+        unit.decreaseLevel();
+      } else if (closeness > 30 || this.random.nextInt(0, 100) < 50) {
         unit.delete(true);
       } else {
         unit.decreaseLevel();
@@ -412,6 +494,10 @@ export class RandomEventsExecution implements Execution {
       }
     }
     this.announce("tsunami", "rare", center, [radius, ports.length + ships]);
+  }
+
+  private tsunamiRadius(): number {
+    return this.size(15, 8);
   }
 
   // ---------------------------------------------------------------------
@@ -456,21 +542,51 @@ export class RandomEventsExecution implements Execution {
           : Math.max(5, Math.floor((h.peak * (100 - life)) / 60));
       h.radius = 6 + Math.floor(((maxRadius - 6) * h.strength) / 100);
       if (ticks % HURRICANE_STEP_TICKS === 0) {
+        const dx = h.dx;
+        const dy = h.dy;
         this.drift(h);
         if (this.random.nextInt(0, 120) === 0) {
           h.dy = this.random.nextInt(-1, 2);
         }
+        // A new heading needs a new forecast.
+        if (h.dx !== dx || h.dy !== dy) h.warned = false;
       }
       const center = mg.ref(h.x, h.y);
       if (mg.isLand(center) && !h.landfall) {
         h.landfall = true;
         this.announce("hurricane_landfall", "rare", center);
       }
+      if (!h.landfall && !h.warned) this.forecast(h);
       if (ticks % EFFECT_TICKS === 0) this.batter(h, center);
       if (mg.isLand(center) && ticks % 25 === 0) this.stormCoast(h, center);
       kept.push(h);
     }
     this.weather.hurricanes = kept;
+  }
+
+  /**
+   * Follows a hurricane's heading ahead: if it would reach land within the
+   * forecast window, announces where and in how long (once per heading).
+   */
+  private forecast(h: Hurricane): void {
+    const mg = this.mg;
+    const steps = Math.floor(
+      mg.config().hurricaneForecastTicks() / HURRICANE_STEP_TICKS,
+    );
+    for (let i = 1; i <= steps; i++) {
+      const x = h.x + h.dx * i;
+      const y = h.y + h.dy * i;
+      if (x < 0 || y < 0 || x >= mg.width() || y >= mg.height()) break;
+      const t = mg.ref(x, y);
+      if (mg.isLand(t)) {
+        h.warned = true;
+        this.announce("hurricane_warning", "rare", t, [
+          h.radius,
+          i * HURRICANE_STEP_TICKS,
+        ]);
+        return;
+      }
+    }
   }
 
   /** Pushes and damages the ships and planes caught by a hurricane. */
@@ -520,7 +636,8 @@ export class RandomEventsExecution implements Execution {
     const mg = this.mg;
     for (const { unit } of mg.nearbyUnits(center, h.radius, Structures.types)) {
       if (!unit.isActive() || !this.nearCoast(unit.tile())) continue;
-      if (this.random.nextInt(0, 100) < Math.floor(h.strength / 3)) {
+      const chance = Math.floor(h.strength / (this.seismic(unit) ? 6 : 3));
+      if (this.random.nextInt(0, 100) < chance) {
         unit.decreaseLevel();
       }
     }
@@ -556,13 +673,24 @@ export class RandomEventsExecution implements Execution {
       // A map without mountains gets a quake instead.
       return this.startQuake(ticks);
     }
-    this.erupt(tile, ticks, duration * 2);
+    this.warn(
+      "volcano",
+      tile,
+      ticks,
+      this.size(5, 30),
+      mg.config().volcanoWarningTicks(),
+      duration * 2,
+    );
   }
 
   /** Destroys everything around the crater and raises the ash cloud. */
-  erupt(tile: TileRef, ticks: number, ashTicks: number): void {
+  erupt(
+    tile: TileRef,
+    ticks: number,
+    ashTicks: number,
+    blast = this.size(5, 30),
+  ): void {
     const mg = this.mg;
-    const blast = this.size(5, 30);
     const ashRadius = this.size(15, 8);
     for (const { unit } of mg.nearbyUnits(tile, blast, ALL_UNIT_TYPES)) {
       if (unit.isActive() && !NOT_DESTROYED.has(unit.type())) {
@@ -622,13 +750,17 @@ export class RandomEventsExecution implements Execution {
           !this.weather.inCrisis(p.smallID()),
       );
     if (candidates.length === 0) return;
-    const count = Math.min(candidates.length, this.random.nextInt(1, 4));
+    // Crises hit the strongest nations (the top third by territory), so
+    // they slow the leaders down instead of sinking whoever is behind.
+    candidates.sort(
+      (a, b) =>
+        b.numTilesOwned() - a.numTilesOwned() || a.smallID() - b.smallID(),
+    );
+    const pool = candidates.slice(0, Math.ceil(candidates.length / 3));
+    const count = Math.min(pool.length, this.random.nextInt(1, 3));
     const hit: Player[] = [];
     for (let i = 0; i < count; i++) {
-      const p = candidates.splice(
-        this.random.nextInt(0, candidates.length),
-        1,
-      )[0];
+      const p = pool.splice(this.random.nextInt(0, pool.length), 1)[0];
       hit.push(p);
       this.weather.crises.push({
         player: p.smallID(),
@@ -709,6 +841,7 @@ export class RandomEventsExecution implements Execution {
       nextId: this.nextId,
       hadWeather: this.hadWeather,
       pendingTsunami: this.pendingTsunami ? { ...this.pendingTsunami } : null,
+      pending: this.pending.map((s) => ({ ...s })),
       storms: weather?.storms.map((s) => ({ ...s })) ?? [],
       fires: weather?.fires.map((s) => ({ ...s })) ?? [],
       hurricanes: weather?.hurricanes.map((s) => ({ ...s })) ?? [],
@@ -724,6 +857,7 @@ export class RandomEventsExecution implements Execution {
     this.nextId = s.nextId;
     this.hadWeather = s.hadWeather;
     this.pendingTsunami = s.pendingTsunami ? { ...s.pendingTsunami } : null;
+    this.pending = (s.pending ?? []).map((x) => ({ ...x }));
     if (s.initialized) {
       const mg = r.game;
       this.mg = mg;
@@ -767,6 +901,18 @@ const RandomEventsStateSchema = z.object({
   nextId: zInt(),
   hadWeather: z.boolean(),
   pendingTsunami: z.object({ x: zInt(), y: zInt(), tick: zInt() }).nullable(),
+  pending: z
+    .array(
+      z.object({
+        kind: z.enum(["quake", "volcano"]),
+        x: zInt(),
+        y: zInt(),
+        tick: zInt(),
+        radius: zInt(),
+        ashTicks: zInt(),
+      }),
+    )
+    .optional(),
   storms: z.array(
     z.object({ ...Circle, dx: zInt(), dy: zInt(), endTick: zInt() }),
   ),
@@ -781,6 +927,7 @@ const RandomEventsStateSchema = z.object({
       startTick: zInt(),
       endTick: zInt(),
       landfall: z.boolean(),
+      warned: z.boolean().optional(),
     }),
   ),
   ash: z.array(z.object({ ...Circle, endTick: zInt() })),

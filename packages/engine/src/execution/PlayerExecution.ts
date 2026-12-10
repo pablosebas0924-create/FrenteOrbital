@@ -5,6 +5,7 @@ import {
   Structures,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import { hasTechUpgrade } from "@openfront/engine-lib/configuration/TechTree";
 import { zInt, zPlayerRef } from "@openfront/engine-lib/snapshot/SnapshotType";
 import { getMode, simpleHash } from "@openfront/engine-lib/Util";
 import { z } from "zod";
@@ -107,10 +108,13 @@ export class PlayerExecution implements Execution {
     const troopInc = this.config.troopIncreaseRate(this.player);
     this.player.addTroops(troopInc);
     let goldFromWorkers = this.config.goldAdditionRate(this.player);
-    // Frente Orbital: an economic crisis cuts the income.
+    // Frente Orbital: an economic crisis cuts the income (half as much with
+    // the civil-defence "relief" research).
     if (this.mg.frenteWeather()?.inCrisis(this.player.smallID())) {
+      const relief = hasTechUpgrade(this.player.techLevels(), "relief");
       goldFromWorkers =
-        (goldFromWorkers * BigInt(this.config.crisisIncomePercent())) / 100n;
+        (goldFromWorkers * BigInt(this.config.crisisIncomePercent(relief))) /
+        100n;
     }
     this.player.addGold(goldFromWorkers);
 

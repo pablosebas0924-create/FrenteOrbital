@@ -346,9 +346,25 @@ export class Config {
   alienInvasionTicks(): number {
     return 10 * 60 * 10;
   }
-  /** Percent of normal income a nation in an economic crisis earns. */
-  crisisIncomePercent(): number {
-    return 50;
+  /**
+   * Percent of normal income a nation in an economic crisis earns. With the
+   * civil-defence "relief" research the crisis cuts half as much.
+   */
+  crisisIncomePercent(relief = false): number {
+    const percent = 50;
+    return relief ? 100 - Math.floor((100 - percent) / 2) : percent;
+  }
+  /** Ticks of warning before an earthquake strikes. */
+  quakeWarningTicks(): number {
+    return 100;
+  }
+  /** Ticks of warning before a volcano erupts. */
+  volcanoWarningTicks(): number {
+    return 150;
+  }
+  /** How far ahead (ticks) a hurricane's landfall is forecast. */
+  hurricaneForecastTicks(): number {
+    return 240;
   }
   /** Highest level any structure can be upgraded to. */
   maxStructureLevel(): number {

@@ -14,6 +14,7 @@ import {
   Intent,
   Winner,
 } from "@openfront/engine-api/Schemas";
+import type { TechBranch } from "@openfront/engine-lib/configuration/TechTree";
 import {
   CloseCode,
   CloseReason,
@@ -194,7 +195,7 @@ export class SendEmbargoAllIntentEvent implements GameEvent {
 
 /** Frente Orbital: research the next level of a tech-tree branch. */
 export class SendResearchIntentEvent implements GameEvent {
-  constructor(public readonly branch: "naval" | "air" | "nuclear" | "energy") {}
+  constructor(public readonly branch: TechBranch) {}
 }
 
 /** Frente Orbital: trade only with allies (and teammates). */

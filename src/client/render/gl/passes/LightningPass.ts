@@ -329,6 +329,37 @@ export class LightningPass {
     }
   }
 
+  /**
+   * A phenomenon about to strike: a red dashed ring over the area it will
+   * hit, slowly turning and pulsing faster as the moment comes, with a
+   * cross at the centre.
+   */
+  private drawWarning(
+    s: { x: number; y: number; radius: number },
+    now: number,
+    t: number,
+    px: number,
+  ): void {
+    const RED = 6;
+    const pulse = 0.55 + 0.45 * Math.sin(now / (260 - 180 * t));
+    const alpha = pulse * (t > 0.95 ? (1 - t) / 0.05 : 1);
+    const dashes = 36;
+    const spin = now / 4000;
+    for (let i = 0; i < dashes; i += 2) {
+      const a0 = (i / dashes) * Math.PI * 2 + spin;
+      const a1 = ((i + 1) / dashes) * Math.PI * 2 + spin;
+      const x0 = s.x + Math.cos(a0) * s.radius;
+      const y0 = s.y + Math.sin(a0) * s.radius;
+      const x1 = s.x + Math.cos(a1) * s.radius;
+      const y1 = s.y + Math.sin(a1) * s.radius;
+      this.segment(x0, y0, x1, y1, 8 * px, alpha * 0.3, RED);
+      this.segment(x0, y0, x1, y1, 2.5 * px, alpha, RED + 1);
+    }
+    const c = Math.max(2, s.radius * 0.15);
+    this.segment(s.x - c, s.y, s.x + c, s.y, 2.5 * px, alpha, RED + 1);
+    this.segment(s.x, s.y - c, s.x, s.y + c, 2.5 * px, alpha, RED + 1);
+  }
+
   /** Earthquakes, tsunamis, eruptions and alien landings: short shock rings. */
   private drawShocks(now: number, px: number): void {
     const DUR: Record<string, number> = {
@@ -337,12 +368,16 @@ export class LightningPass {
       volcano: 4000,
       alien: 3000,
     };
-    frenteFx.shocks = frenteFx.shocks.filter(
-      (s) => now - s.at < (DUR[s.kind] ?? 3000),
-    );
+    const durOf = (s: { kind: string; dur?: number }) =>
+      s.dur ?? DUR[s.kind] ?? 3000;
+    frenteFx.shocks = frenteFx.shocks.filter((s) => now - s.at < durOf(s));
     for (const s of frenteFx.shocks) {
-      const dur = DUR[s.kind] ?? 3000;
+      const dur = durOf(s);
       const t = (now - s.at) / dur;
+      if (s.kind === "warning") {
+        this.drawWarning(s, now, t, px);
+        continue;
+      }
       const alpha = 1 - t;
       const mode =
         s.kind === "quake"

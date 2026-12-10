@@ -34,7 +34,9 @@ export interface RandomEventsUi {
 
 export const DEFAULT_RANDOM_EVENTS: RandomEventsUi = {
   enabled: true,
-  techTree: true,
+  // Off by default: every unit is available from the start; a room can
+  // turn the tech tree on.
+  techTree: false,
   aliens: true,
   dayNight: true,
 };

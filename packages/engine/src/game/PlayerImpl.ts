@@ -2363,7 +2363,7 @@ export class PlayerImpl implements Player {
       ? { ...s.frente }
       : { destroyed: 0, lost: 0, maxTiles: 0, bombs: 0, railgunShots: 0 };
     this._alien = s.alien ?? false;
-    this._tech = s.tech ? { ...s.tech } : noTech();
+    this._tech = { ...noTech(), ...s.tech };
     this._research = s.research ? { ...s.research } : null;
     this._incomingAttacks = s.incomingAttacks.map((i) => r.attack(i));
     this._outgoingAttacks = s.outgoingAttacks.map((i) => r.attack(i));
@@ -2451,11 +2451,17 @@ export const PlayerSnapshot = snapshotType({
       .optional(),
     alien: z.boolean().optional(),
     tech: z
-      .object({ naval: zInt(), air: zInt(), nuclear: zInt(), energy: zInt() })
+      .object({
+        naval: zInt(),
+        air: zInt(),
+        nuclear: zInt(),
+        energy: zInt(),
+        civil: zInt().optional(),
+      })
       .optional(),
     research: z
       .object({
-        branch: z.enum(["naval", "air", "nuclear", "energy"]),
+        branch: z.enum(["naval", "air", "nuclear", "energy", "civil"]),
         startTick: zInt(),
         endTick: zInt(),
       })
