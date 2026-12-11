@@ -12,6 +12,7 @@ import {
 } from "@openfront/engine-api/game/GameTypes";
 import { GameConfig } from "@openfront/engine-api/Schemas";
 import { genTerrainFromBin } from "@openfront/engine-lib/game/TerrainMapLoader";
+import { AlienInvasionExecution } from "@openfront/engine/execution/AlienInvasionExecution";
 import { AttackExecution } from "@openfront/engine/execution/AttackExecution";
 import { NukeExecution } from "@openfront/engine/execution/NukeExecution";
 import { PlayerExecution } from "@openfront/engine/execution/PlayerExecution";
@@ -157,6 +158,25 @@ describe("Impassable Terrain", () => {
 
   test("conquer throws on impassable tiles", () => {
     expect(() => player.conquer(game.ref(WALL_X, 50))).toThrow(/impassable/);
+  });
+
+  test("aliens landing next to impassable terrain leave it unowned", () => {
+    // A band of land against the wall, so the landing circle (radius 8)
+    // always reaches the impassable tiles.
+    for (let x = WALL_X - 6; x < WALL_X; x++) {
+      for (let y = 0; y < MAP_H; y++) player.conquer(game.ref(x, y));
+    }
+    for (const seed of [1, 2, 3, 4, 5]) {
+      game.addExecution(new AlienInvasionExecution(true, seed));
+    }
+    expect(() => executeTicks(game, 3)).not.toThrow();
+    const aliens = game.players().filter((p) => p.isAlien());
+    expect(aliens.length).toBe(5);
+    for (const alien of aliens) {
+      expect(alien.numTilesOwned()).toBeGreaterThan(0);
+      expect(game.isImpassable(alien.spawnTile()!)).toBe(false);
+      for (const t of alien.tiles()) expect(game.isImpassable(t)).toBe(false);
+    }
   });
 
   test("conquer succeeds on normal land", () => {

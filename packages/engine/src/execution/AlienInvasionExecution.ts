@@ -122,6 +122,8 @@ export class AlienInvasionExecution implements Execution {
 
   private land(ticks: number): void {
     const mg = this.mg;
+    // Mountains and other impassable terrain can't be owned.
+    const landable = (t: TileRef) => mg.isLand(t) && !mg.isImpassable(t);
     // Land on someone's territory: it's an invasion.
     let site: TileRef | null = null;
     for (let i = 0; i < 300 && site === null; i++) {
@@ -136,7 +138,7 @@ export class AlienInvasionExecution implements Execution {
         this.random.nextInt(0, mg.width()),
         this.random.nextInt(0, mg.height()),
       );
-      if (mg.isLand(t)) site = t;
+      if (landable(t)) site = t;
     }
     if (site === null) {
       this.active = false;
@@ -154,7 +156,7 @@ export class AlienInvasionExecution implements Execution {
     const radius = this.strength(
       Math.max(8, Math.floor(Math.min(mg.width(), mg.height()) / 25)),
     );
-    for (const t of mg.circleSearch(site, radius, (t) => mg.isLand(t))) {
+    for (const t of mg.circleSearch(site, radius, landable)) {
       alien.conquer(t);
     }
     alien.setSpawnTile(site);

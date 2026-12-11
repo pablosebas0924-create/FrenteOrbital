@@ -42,6 +42,7 @@ import {
 } from "@openfront/shared/FrenteNation";
 import type { PlayerCard } from "@openfront/shared/PlayerCardSchemas";
 import { PlayerCosmetics, WirePlayer } from "@openfront/shared/WireSchemas";
+import { trailUnitIds } from "../FrenteVision";
 import { computeAllianceClusters } from "../render/frame/derive/AllianceClusters";
 import { extractAttackRings } from "../render/frame/derive/AttackRings";
 import { extractNukeTelegraphs } from "../render/frame/derive/NukeTelegraphs";
@@ -51,8 +52,9 @@ import { RailroadCache } from "../render/frame/RailroadCache";
 import type { SpiralParams } from "../render/frame/SpiralTrails";
 import { SpiralTrails } from "../render/frame/SpiralTrails";
 import { TrailManager } from "../render/frame/TrailManager";
+import { frenteFx } from "../render/FrenteFx";
 import type { FrameData, NameEntry } from "../render/types";
-import { STRUCTURE_TYPES, TRAIL_TYPES } from "../render/types";
+import { STRUCTURE_TYPES } from "../render/types";
 import { UserSettings } from "../UserSettings";
 import { resolveTeamClanTag } from "../Utils";
 import { WorkerClient } from "../WorkerClient";
@@ -536,13 +538,9 @@ export class GameView implements GameLike {
     // at the start of apply().
     this.railroadCache.apply(gu);
 
-    // Trail update: walk active trail-type units and stamp/decay.
-    this._trailIdsScratch.length = 0;
-    for (const u of this._units.values()) {
-      if (u.isActive() && TRAIL_TYPES.has(u.type())) {
-        this._trailIdsScratch.push(u.id());
-      }
-    }
+    // Trail update: walk active trail-type units and stamp/decay. Frente
+    // Orbital: not those the fog of war hides.
+    trailUnitIds(this._units.values(), frenteFx.hidden, this._trailIdsScratch);
     this.trailManager.update(
       this._unitStates as Map<number, import("../render/types").UnitState>,
       this._trailIdsScratch,

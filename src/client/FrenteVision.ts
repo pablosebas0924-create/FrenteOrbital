@@ -1,5 +1,6 @@
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
 import { nightLevel } from "./render/FrenteFx";
+import { TRAIL_TYPES } from "./render/types";
 import type { GameView, PlayerView } from "./view";
 
 /** Mobile units that the dark hides when they are far from you. */
@@ -27,7 +28,9 @@ const NIGHT_VISION = 22;
 export function hiddenUnitIds(game: GameView): Set<number> {
   const hidden = new Set<number>();
   const me = game.myPlayer();
-  if (me === null) return hidden; // spectators see everything
+  // Spectators see everything, and so does a defeated player who stays to
+  // watch: with no land or units left, the dark would hide every ship.
+  if (me === null || !me.isAlive()) return hidden;
   const friend = (p: PlayerView) => p === me || me.isFriendly(p);
 
   const near = (tile: number, list: { tile(): number }[], range: number) => {
@@ -57,6 +60,25 @@ export function hiddenUnitIds(game: GameView): Set<number> {
     hidden.add(u.id());
   }
   return hidden;
+}
+
+/**
+ * Ids of the active units that leave a wake on the map, into `out`, minus
+ * the ones the fog hides: a wake moving across the sea on its own would
+ * give the ship away (and looks like an invisible ship).
+ */
+export function trailUnitIds(
+  units: Iterable<{ id(): number; type(): UnitType; isActive(): boolean }>,
+  hidden: ReadonlySet<number>,
+  out: number[],
+): number[] {
+  out.length = 0;
+  for (const u of units) {
+    if (u.isActive() && TRAIL_TYPES.has(u.type()) && !hidden.has(u.id())) {
+      out.push(u.id());
+    }
+  }
+  return out;
 }
 
 /** Night level now, from the lobby's day/night settings (0 when off). */
