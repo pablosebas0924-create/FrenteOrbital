@@ -343,7 +343,7 @@ export class FrenteReplay extends LitElement implements Controller {
           id="frente-replay-canvas"
           width=${W}
           height=${H}
-          class="max-h-[65vh] w-full rounded-md object-contain"
+          class="max-h-[65dvh] w-full rounded-md object-contain"
           style="image-rendering: pixelated"
         ></canvas>
         <div class="relative h-4 w-full">

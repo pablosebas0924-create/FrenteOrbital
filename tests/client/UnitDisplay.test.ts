@@ -126,7 +126,8 @@ describe("mobile UnitDisplay layout", () => {
       expect(grid?.classList.contains("auto-cols-fr")).toBe(true);
       expect(grid?.classList.contains("lg:auto-cols-max")).toBe(true);
       expect(grid?.classList.contains("side-bar:grid-flow-row")).toBe(true);
-      expect(grid?.classList.contains("side-bar:grid-cols-1")).toBe(true);
+      // Frente Orbital: two columns side by side, so 18 units fit on a phone.
+      expect(grid?.classList.contains("side-bar:grid-cols-2")).toBe(true);
       // Frente Orbital: 18 units, ordered economy → defence → forces → strategic.
       expect(grid?.children).toHaveLength(18);
     } finally {
@@ -1329,7 +1330,7 @@ describe("dragging a build button onto the map", () => {
 });
 
 describe("UnitDisplay as a side column below lg in portrait", () => {
-  test("places the tooltip left of the item, centred on it", async () => {
+  test("places the tooltip left of the bar, centred on the item", async () => {
     await withSideBar(async () => {
       const { display } = makeDisplay();
       try {
@@ -1347,9 +1348,10 @@ describe("UnitDisplay as a side column below lg in portrait", () => {
         const tooltip = display.querySelector(
           ".unit-display-tooltip",
         ) as HTMLElement;
-        // 6px left of the item and at its middle, in the bar's coordinates;
-        // the transform pulls the box fully left and half up from there.
-        expect(tooltip.style.left).toBe("-3px");
+        // 6px left of the bar (it has two columns) and at the item's middle,
+        // in the bar's coordinates; the transform pulls the box fully left
+        // and half up from there.
+        expect(tooltip.style.left).toBe("-6px");
         expect(tooltip.style.top).toBe("56px");
         expect(tooltip.classList.contains("-translate-x-full")).toBe(true);
         expect(tooltip.classList.contains("-translate-y-1/2")).toBe(true);
@@ -1390,6 +1392,64 @@ describe("UnitDisplay as a side column below lg in portrait", () => {
         display.remove();
       }
     });
+  });
+
+  // Frente Orbital: on a very short phone the 18 units don't fit, and a
+  // column that can't be swiped hides its last units for good.
+  test("can be swiped up and down only while it doesn't fit", async () => {
+    await withSideBar(async () => {
+      const { display } = makeDisplay();
+      try {
+        await display.updateComplete;
+        const scroller = display.querySelector(
+          ".unit-display-scroll",
+        ) as HTMLElement;
+        const set = (name: string, value: number) =>
+          Object.defineProperty(scroller, name, { value, configurable: true });
+        set("scrollWidth", 66);
+        set("clientWidth", 66);
+        set("scrollTop", 0);
+        set("scrollHeight", 340);
+        set("clientHeight", 340);
+        scroller.dispatchEvent(new Event("scroll"));
+        await display.updateComplete;
+        expect(scroller.classList.contains("touch-none")).toBe(true);
+
+        set("clientHeight", 280);
+        scroller.dispatchEvent(new Event("scroll"));
+        await display.updateComplete;
+        expect(scroller.classList.contains("touch-pan-y")).toBe(true);
+        expect(scroller.classList.contains("touch-none")).toBe(false);
+
+        // Scrolled to the end it still doesn't fit: it must swipe back.
+        set("scrollTop", 60);
+        scroller.dispatchEvent(new Event("scroll"));
+        await display.updateComplete;
+        expect(scroller.classList.contains("touch-pan-y")).toBe(true);
+      } finally {
+        display.remove();
+      }
+    });
+  });
+
+  test("a row that doesn't fit is swiped sideways", async () => {
+    const { display } = makeDisplay();
+    try {
+      await display.updateComplete;
+      const scroller = display.querySelector(
+        ".unit-display-scroll",
+      ) as HTMLElement;
+      const set = (name: string, value: number) =>
+        Object.defineProperty(scroller, name, { value, configurable: true });
+      set("scrollLeft", 0);
+      set("scrollWidth", 600);
+      set("clientWidth", 400);
+      scroller.dispatchEvent(new Event("scroll"));
+      await display.updateComplete;
+      expect(scroller.classList.contains("touch-pan-x")).toBe(true);
+    } finally {
+      display.remove();
+    }
   });
 
   test("fades the end of the column that still hides actions", async () => {

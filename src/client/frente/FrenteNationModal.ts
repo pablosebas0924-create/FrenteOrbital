@@ -97,7 +97,7 @@ export class FrenteNationModal extends LitElement {
         }}
       >
         <div
-          class="relative w-full max-w-2xl max-h-[95vh] overflow-y-auto rounded-2xl border border-white/15 bg-slate-900/95 p-4 sm:p-6 text-white shadow-2xl"
+          class="relative w-full max-w-2xl max-h-[95dvh] overflow-y-auto rounded-2xl border border-white/15 bg-slate-900/95 p-4 sm:p-6 text-white shadow-2xl"
         >
           <button
             class="absolute right-3 top-3 h-8 w-8 rounded-full bg-white/10 hover:bg-white/20"
@@ -133,7 +133,7 @@ export class FrenteNationModal extends LitElement {
                 >${translateText("frente.nation_name")}</label
               >
               <input
-                class="mt-1 w-full rounded-lg border border-white/20 bg-black/40 px-3 py-2 text-lg font-bold outline-none focus:border-sky-400"
+                class="mt-1 w-full rounded-lg border border-white/20 bg-black/40 px-3 py-2 text-lg font-bold text-white outline-none focus:border-sky-400"
                 maxlength="20"
                 .value=${this.name}
                 placeholder=${translateText("frente.nation_name_placeholder")}

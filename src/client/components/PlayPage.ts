@@ -28,8 +28,10 @@ export class PlayPage extends LitElement {
         <div
           class="lg:hidden fixed left-0 right-0 top-[var(--top-ad-height,0px)] z-40 pt-[env(safe-area-inset-top)] bg-surface border-b border-white/10"
         >
+          <!-- Frente Orbital: under 380px a centred logo can't fit beside the
+               three icons, so it takes the room between them instead. -->
           <div
-            class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center h-14 px-2 gap-2"
+            class="grid grid-cols-[auto_minmax(0,1fr)_auto] min-[380px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center h-14 px-2 gap-2"
           >
             <button
               id="hamburger-btn"
@@ -59,7 +61,7 @@ export class PlayPage extends LitElement {
             <div
               class="col-start-2 flex items-center justify-center text-malibu-blue min-w-0"
             >
-              <frente-logo></frente-logo>
+              <frente-logo size="xs"></frente-logo>
             </div>
 
             <!-- Right slot: bell, help, settings and the profile control. The menu is

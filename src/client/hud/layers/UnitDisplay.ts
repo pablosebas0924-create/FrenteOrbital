@@ -51,12 +51,15 @@ interface BuildNeeds {
 // count goes from 9 to 10, and wider when its count needs it (1.19K), so the
 // count never spills over the tiles beside it. The side padding keeps a wide
 // count off the border.
-// The column's scroller gets 100dvh - 5.5rem and ten tiles need ten heights
-// plus nine 2px gaps (1.125rem), so on short screens the tiles shrink, down
-// to 36px, instead of scrolling. From 586px tall they stay 48px. Without a
-// mouse the column is 30px wide, for its 24px icons.
+// Frente Orbital: the column holds 18 units, two side by side in nine rows.
+// Its scroller gets 100dvh - 13.5rem, centred, so it stays clear of the
+// timer panel at the top right (it ends at 6.25rem) and of the control panel
+// at the bottom. Nine rows need nine heights plus eight 2px gaps (1rem), so on
+// short screens the tiles shrink, down to 36px, instead of scrolling. From
+// 648px tall they stay 48px; under 556px the column scrolls. Without a
+// mouse each column is 30px wide, for its 24px icons.
 const TILE =
-  "relative flex w-full items-center justify-center rounded-sm border px-0.5 text-white cursor-pointer transition-colors h-7.5 lg:min-w-11 side-bar:h-[clamp(2.25rem,calc((100dvh/var(--hud-zoom,1)-6.625rem)/10),3rem)] side-bar:min-w-6.5";
+  "relative flex w-full items-center justify-center rounded-sm border px-0.5 text-white cursor-pointer transition-colors h-7.5 lg:min-w-11 side-bar:h-[clamp(2.25rem,calc((100dvh/var(--hud-zoom,1)-14.5rem)/9),3rem)] side-bar:min-w-6.5";
 // The armed unit (picked, waiting for a spot on the map) is filled blue.
 const TILE_SELECTION = {
   idle: "border-white/15 pointer-fine:hover:bg-white/10 active:bg-white/15",
@@ -780,6 +783,17 @@ export class UnitDisplay extends LitElement implements Controller {
       return null;
     }
     const needs = this.buildNeeds();
+    // No touch panning while everything fits: a drag from a button goes to
+    // the map, whichever way it heads. A bar that doesn't fit (a very short
+    // phone) has to be swiped to reach its far end, so it then pans along its
+    // own axis only: a drag to the map still leaves it the other way (left
+    // from the column, up from the row).
+    const overflowing = this.moreActionsStart || this.moreActionsEnd;
+    const touchAction = !overflowing
+      ? "touch-none"
+      : this.isSideBar()
+        ? "touch-pan-y"
+        : "touch-pan-x";
     // A row in the bottom panel: below the control panel from lg up, above
     // it on landscape phones (index.html orders it), spread over the panel's
     // width there. Below lg in portrait (side-bar) it is a column on the
@@ -793,11 +807,11 @@ export class UnitDisplay extends LitElement implements Controller {
         @contextmenu=${(event: Event) => event.preventDefault()}
       >
         <div
-          class="unit-display-scroll overflow-x-auto overflow-y-hidden overscroll-x-contain touch-none lg:overflow-visible side-bar:overflow-x-hidden side-bar:overflow-y-auto side-bar:overscroll-y-contain side-bar:max-h-[calc(100dvh/var(--hud-zoom,1)-5.5rem)]"
+          class="unit-display-scroll overflow-x-auto overflow-y-hidden overscroll-x-contain ${touchAction} lg:overflow-visible side-bar:overflow-x-hidden side-bar:overflow-y-auto side-bar:overscroll-y-contain side-bar:max-h-[calc(100dvh/var(--hud-zoom,1)-13.5rem)]"
           @scroll=${this.onScroll}
         >
           <div
-            class="unit-display-grid grid gap-0.5 lg:gap-1 grid-rows-1 grid-flow-col auto-cols-fr lg:auto-cols-max lg:w-fit lg:mx-auto side-bar:grid-rows-none side-bar:grid-flow-row side-bar:grid-cols-1"
+            class="unit-display-grid grid gap-0.5 lg:gap-1 grid-rows-1 grid-flow-col auto-cols-fr lg:auto-cols-max lg:w-fit lg:mx-auto side-bar:grid-rows-none side-bar:grid-flow-row side-bar:grid-cols-2"
           >
             ${this.renderUnitItem(
               "city",
@@ -1155,8 +1169,9 @@ export class UnitDisplay extends LitElement implements Controller {
     let top: number;
     let placement: string;
     if (sideBar) {
-      // Left of the item, centred on it, so it doesn't cover the bar.
-      left = (itemBounds.left - (rootBounds?.left ?? 0)) / zoom - 6;
+      // Left of the bar, centred on the item, so it covers neither of the
+      // bar's two columns.
+      left = -6;
       top =
         (itemBounds.top + itemBounds.height / 2 - (rootBounds?.top ?? 0)) /
         zoom;

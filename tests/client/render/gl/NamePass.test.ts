@@ -194,6 +194,84 @@ describe("FlagAtlasArray disposal", () => {
   });
 });
 
+// Frente Orbital gives every computer nation its own flag, so a world map
+// loads ~470 of them. Regenerating the mipmaps of the whole array (up to 512
+// layers) after each one froze phones for minutes at the start of a game:
+// long enough to miss the spawn phase and be dropped by the server.
+describe("FlagAtlasArray uploads", () => {
+  it("uploads each flag's own mip levels and never rebuilds the whole array", () => {
+    const sub = vi.fn();
+    const generateMipmap = vi.fn();
+    const fakeGl: any = new Proxy(
+      {
+        TEXTURE_2D_ARRAY: 0x8c1a,
+        getParameter: () => 256,
+        createTexture: () => ({}),
+        texSubImage3D: sub,
+        generateMipmap,
+      },
+      { get: (t: any, k: string) => t[k] ?? (() => {}) },
+    );
+    const fakeCtx = {
+      clearRect: () => {},
+      drawImage: () => {},
+      getImageData: (_x: number, _y: number, w: number, h: number) => ({
+        width: w,
+        height: h,
+        data: new Uint8ClampedArray(w * h * 4),
+      }),
+    };
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockReturnValue(fakeCtx as any);
+    const loads: (() => void)[] = [];
+    vi.stubGlobal(
+      "Image",
+      class {
+        width = 300;
+        height = 200;
+        set onload(fn: () => void) {
+          loads.push(fn);
+        }
+      },
+    );
+    try {
+      const ready: [string, number][] = [];
+      const atlas = new FlagAtlasArray(fakeGl, (url, layer) =>
+        ready.push([url, layer]),
+      );
+      for (const url of ["a.svg", "b.svg", "c.svg"]) atlas.request(url);
+      for (const load of loads) load();
+
+      expect(generateMipmap).not.toHaveBeenCalled();
+      expect(ready).toEqual([
+        ["a.svg", 0],
+        ["b.svg", 1],
+        ["c.svg", 2],
+      ]);
+      // 128x85 has 8 levels: 128x85, 64x42, 32x21, 16x10, 8x5, 4x2, 2x1, 1x1.
+      expect(sub).toHaveBeenCalledTimes(3 * 8);
+      const sizes = sub.mock.calls
+        .filter((c) => c[4] === 1)
+        .map((c) => [c[1], c[5], c[6], c[7]]);
+      expect(sizes).toEqual([
+        [0, 128, 85, 1],
+        [1, 64, 42, 1],
+        [2, 32, 21, 1],
+        [3, 16, 10, 1],
+        [4, 8, 5, 1],
+        [5, 4, 2, 1],
+        [6, 2, 1, 1],
+        [7, 1, 1, 1],
+      ]);
+      atlas.dispose();
+    } finally {
+      getContext.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("SkinAtlasArray", () => {
   it("reuses scratch canvas across uploads", () => {
     const sub = vi.fn();

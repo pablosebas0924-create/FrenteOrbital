@@ -158,7 +158,7 @@ export class FrenteTechTree extends LitElement implements Controller {
       }}
     >
       <div
-        class="flex max-h-[90vh] w-full max-w-6xl flex-col rounded-xl border border-white/15 bg-slate-900/95 text-white shadow-2xl"
+        class="flex max-h-[90dvh] w-full max-w-6xl flex-col rounded-xl border border-white/15 bg-slate-900/95 text-white shadow-2xl"
       >
         <div
           class="flex items-center justify-between border-b border-white/10 px-4 py-2"

@@ -68,7 +68,8 @@ export class FlagAtlasArray {
     this.canvas = document.createElement("canvas");
     this.canvas.width = this.cellW;
     this.canvas.height = this.cellH;
-    this.ctx = this.canvas.getContext("2d", { willReadFrequently: false })!;
+    // Read back once per mip level (uploadLayer): keep it in CPU memory.
+    this.ctx = this.canvas.getContext("2d", { willReadFrequently: true })!;
   }
 
   /** Allocate the immutable texture array; leaves it bound to TEXTURE_2D_ARRAY. */
@@ -168,40 +169,7 @@ export class FlagAtlasArray {
     img.crossOrigin = "anonymous";
     img.onload = () => {
       if (this.disposed) return;
-      // Draw into a fixed-size cell to normalize the image to layer dimensions.
-      // Center via aspect-fit so mismatched images don't stretch.
-      this.ctx.clearRect(0, 0, this.cellW, this.cellH);
-      const srcAspect = img.width / img.height;
-      const dstAspect = this.cellW / this.cellH;
-      let dw: number, dh: number;
-      if (srcAspect > dstAspect) {
-        dw = this.cellW;
-        dh = this.cellW / srcAspect;
-      } else {
-        dh = this.cellH;
-        dw = this.cellH * srcAspect;
-      }
-      const dx = (this.cellW - dw) * 0.5;
-      const dy = (this.cellH - dh) * 0.5;
-      this.ctx.drawImage(img, dx, dy, dw, dh);
-
-      const gl = this.gl;
-      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
-      gl.texSubImage3D(
-        gl.TEXTURE_2D_ARRAY,
-        0,
-        0,
-        0,
-        layer,
-        this.cellW,
-        this.cellH,
-        1,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        this.canvas,
-      );
-      gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-
+      this.uploadLayer(img, layer);
       entry.ready = true;
       this.onLayerReady(url, layer);
     };
@@ -210,6 +178,53 @@ export class FlagAtlasArray {
       console.warn("Icon image failed to load:", url);
     };
     img.src = url;
+  }
+
+  /**
+   * Draw the image into its layer at every mip level, each from the source
+   * image, so the layer is complete without generateMipmap. generateMipmap on
+   * a TEXTURE_2D_ARRAY rebuilds every layer: called per flag it cost ~0.4s
+   * once the array held a few hundred, and Frente Orbital gives every
+   * computer nation its own flag (~470 on a world map). That froze phones for
+   * minutes at the start of a game. This costs the same for every flag.
+   * Each level is centred and aspect-fitted, so mismatched images don't
+   * stretch. The pixels go up as ImageData: uploading the canvas itself can
+   * make the browser read a GPU canvas back first.
+   */
+  private uploadLayer(img: HTMLImageElement, layer: number): void {
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
+    const srcAspect = img.width / img.height;
+    const levels = mipLevels(this.cellW, this.cellH);
+    let w = this.cellW;
+    let h = this.cellH;
+    for (let level = 0; level < levels; level++) {
+      let dw: number, dh: number;
+      if (srcAspect > w / h) {
+        dw = w;
+        dh = w / srcAspect;
+      } else {
+        dh = h;
+        dw = h * srcAspect;
+      }
+      this.ctx.clearRect(0, 0, this.cellW, this.cellH);
+      this.ctx.drawImage(img, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+      gl.texSubImage3D(
+        gl.TEXTURE_2D_ARRAY,
+        level,
+        0,
+        0,
+        layer,
+        w,
+        h,
+        1,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        this.ctx.getImageData(0, 0, w, h),
+      );
+      w = Math.max(1, w >> 1);
+      h = Math.max(1, h >> 1);
+    }
   }
 
   dispose(): void {

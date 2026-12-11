@@ -512,9 +512,11 @@ export class FrenteBattleFeed extends LitElement implements Controller {
     const recent = this.lines
       .filter((l) => this.now - l.at < SHOW_MS)
       .slice(-MAX_VISIBLE);
+    // In portrait below lg the build bar is a 66px column on the right edge:
+    // the button and the toasts stay left of it, or they would cover it.
     return html`
       <div
-        class="pointer-events-none fixed right-2 top-[30%] z-[60] flex w-[min(20rem,80vw)] flex-col items-end gap-1"
+        class="pointer-events-none fixed right-2 top-[30%] z-[60] flex w-[min(20rem,80vw)] flex-col items-end gap-1 side-bar:right-[4.75rem] side-bar:w-[min(20rem,calc(100vw-5.5rem))]"
       >
         <button
           class="pointer-events-auto mb-1 rounded-md bg-black/60 px-2 py-0.5 text-xs font-semibold text-white/80 hover:bg-black/80"
@@ -549,7 +551,7 @@ export class FrenteBattleFeed extends LitElement implements Controller {
       }}
     >
       <div
-        class="flex max-h-[80vh] w-full max-w-lg flex-col rounded-xl border border-white/15 bg-slate-900/95 text-white shadow-2xl"
+        class="flex max-h-[80dvh] w-full max-w-lg flex-col rounded-xl border border-white/15 bg-slate-900/95 text-white shadow-2xl"
       >
         <div
           class="flex items-center justify-between border-b border-white/10 px-4 py-2"
