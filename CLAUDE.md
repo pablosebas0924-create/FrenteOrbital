@@ -93,6 +93,10 @@ The game server only serves `index.html` and the WebSocket. All other assets (JS
 | `docs/API.md`                          | Public API endpoints                       |
 | `vite.config.ts`                       | Build config, CDN handling                 |
 
+## Version (Frente Orbital)
+
+The game's version is `resources/version.txt` (`MAJOR.MINOR.PATCH`, e.g. `4.4.0`), shown in the menu and footer; a new one lights the menu's bell for players. **Every change that reaches `main` bumps it, in the same commit or PR**: `npm run bump` (patch: fixes), `npm run bump -- minor` (something new in the game), `npm run bump -- major` (a very large change). Start the commit message with the new version (`4.4.1: …`). Never put the upstream placeholder `x.xx.xx` back; `tests/FrenteVersion.test.ts` checks it. Details in `LEEME-FRENTE-ORBITAL.md` («Versión»).
+
 ## UI Text / i18n
 
 All user-visible text must go through `translateText()` and have a corresponding entry added to `resources/lang/en.json`. Translations are managed via Crowdin. DO NOT modify any other translation files, except `resources/lang/es.json`.

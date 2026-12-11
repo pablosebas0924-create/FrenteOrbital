@@ -63,6 +63,7 @@ npm run inst        # instalar dependencias
 npm run dev         # cliente + servidor con recarga en caliente → http://localhost:9000
 npx vitest tests/FrenteOrbital.test.ts --run   # tests de las mecánicas nuevas
 npm run typecheck
+npm run bump        # sube la versión (obligatorio en cada cambio a main, ver «Versión»)
 ```
 
 ### Simulador de equilibrio
@@ -130,7 +131,21 @@ npm run lint
 
 Al hacer commit se ejecuta solo `lint-staged`, que formatea los archivos que cambias. El CI de GitHub (`🧪 CI`) pasa todos los tests en cada push y cada PR; si sale en rojo, arréglalo antes de seguir subiendo cosas.
 
+**Versión: súbela cada vez**
+
+El juego tiene un número de versión (`MAYOR.MENOR.PARCHE`, por ejemplo `4.4.0`) en `resources/version.txt`. Sale en el menú y en el pie de página, y cuando cambia, la campana del menú avisa a los jugadores de que hay novedades. **Cada cambio que llega a `main` tiene que subir la versión**, en el mismo commit o PR:
+
+```bash
+npm run bump                       # parche: 4.4.0 → 4.4.1 — arreglos y retoques
+npm run bump -- minor              # menor:  4.4.1 → 4.5.0 — algo nuevo en el juego
+npm run bump -- major              # mayor:  4.5.0 → 5.0.0 — un cambio muy grande
+```
+
+Pon la versión nueva al principio del mensaje del commit (`4.4.1: …`) para que se vea en el historial. Si dos personas suben a la vez y chocan en `version.txt`, quédate con la más alta y súbela una vez más. Un test (`tests/FrenteVersion.test.ts`) comprueba que el archivo siempre tenga una versión válida.
+
 **Reglas que no hay que saltarse**
+
+- Sube la versión con cada cambio a `main` (ver arriba).
 
 - El motor (`packages/engine*`) tiene que dar el mismo resultado en todos los ordenadores: nada de `Math.random`, `Date.now` ni `Math.sin/pow/...` ahí; usa el PRNG con semilla y `DetMath`. Si no, las partidas se desincronizan.
 - Los textos que ve el jugador van con `translateText()` y su entrada en `resources/lang/en.json` (y `es.json`).

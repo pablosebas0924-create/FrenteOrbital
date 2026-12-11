@@ -30,6 +30,7 @@
     "perf": "npx tsx tests/perf/run-all.ts",
     "perf:game": "npx tsx tests/perf/fullgame/FullGamePerf.ts",
     "sim:balance": "npx tsx tests/sim/FrenteBalanceSim.ts",
+    "bump": "tsx scripts/frente/bumpVersion.ts",
     "replay:game": "npx tsx tests/replay/ReplayGame.ts",
     "perf:client": "npx tsx tests/perf/client/ClientUpdatePerf.ts",
     "perf:pipeline": "vitest run tests/perf/client/ClientRenderPipelinePerf.test.ts",
