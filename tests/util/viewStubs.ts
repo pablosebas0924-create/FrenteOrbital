@@ -62,6 +62,8 @@ export function stubConfig(overrides: Partial<Config> = {}): Config {
     nukeMagnitudes: () => ({ inner: 0, outer: 0 }),
     nukeAllianceBreakThreshold: () => 0,
     userSettings: () => ({}),
+    // Read by the Frente Orbital fog of war (day/night) on every update.
+    gameConfig: () => ({}),
     ...overrides,
   } as unknown as Config;
   return cfg;

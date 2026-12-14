@@ -9,7 +9,7 @@ import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { Controller } from "../../Controller";
 import { deviceProfile } from "../../DeviceProfile";
-import { currentNight, hiddenUnitIds } from "../../FrenteVision";
+import { currentNight } from "../../FrenteVision";
 import { isWarning, warningHitsMe } from "../../FrenteWarnings";
 import { frenteFx, ShieldPulseKind, ShockKind } from "../../render/FrenteFx";
 import { translateText } from "../../Utils";
@@ -116,9 +116,9 @@ export class FrenteBattleFeed extends LitElement implements Controller {
     for (const e of updates[GameUpdateType.FrenteEvent] ?? []) {
       this.onEvent(e);
     }
-    // Day and night, and what the dark and the sea hide.
+    // Day and night. What the dark and the sea hide is worked out in
+    // GameView.update, before the units are drawn.
     frenteFx.night = currentNight(this.game);
-    frenteFx.hidden = hiddenUnitIds(this.game);
   }
 
   private player(id: number | null): PlayerView | null {

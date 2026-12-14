@@ -33,17 +33,6 @@ export function hiddenUnitIds(game: GameView): Set<number> {
   if (me === null || !me.isAlive()) return hidden;
   const friend = (p: PlayerView) => p === me || me.isFriendly(p);
 
-  const near = (tile: number, list: { tile(): number }[], range: number) => {
-    const x = game.x(tile);
-    const y = game.y(tile);
-    const r2 = range * range;
-    return list.some((u) => {
-      const dx = game.x(u.tile()) - x;
-      const dy = game.y(u.tile()) - y;
-      return dx * dx + dy * dy <= r2;
-    });
-  };
-
   // Submarines: only their owner ever sees them on the map.
   for (const sub of game.units(UnitType.Submarine)) {
     if (sub.owner() !== me) hidden.add(sub.id());
@@ -52,14 +41,67 @@ export function hiddenUnitIds(game: GameView): Set<number> {
   const night = currentNight(game);
   if (night < 0.5) return hidden;
   const range = Math.round(NIGHT_VISION * (1.6 - night));
-  const mine = game.unitsOwnedBy(me.smallID()).filter((u) => u.isActive());
+  const r2 = range * range;
+  const samples = territorySamples(range);
+  // Our units bucketed in cells of `range` tiles: a unit within `range` of
+  // a tile sits in that tile's cell or one of the 8 around it.
+  const cell = Math.max(1, range);
+  const buckets = new Map<number, number[]>();
+  for (const u of game.unitsOwnedBy(me.smallID())) {
+    if (!u.isActive()) continue;
+    const ux = game.x(u.tile());
+    const uy = game.y(u.tile());
+    const key = cellKey(Math.floor(ux / cell), Math.floor(uy / cell));
+    let list = buckets.get(key);
+    if (list === undefined) buckets.set(key, (list = []));
+    list.push(ux, uy);
+  }
+  const near = (x: number, y: number): boolean => {
+    const cx = Math.floor(x / cell);
+    const cy = Math.floor(y / cell);
+    for (let by = cy - 1; by <= cy + 1; by++) {
+      for (let bx = cx - 1; bx <= cx + 1; bx++) {
+        const list = buckets.get(cellKey(bx, by));
+        if (list === undefined) continue;
+        for (let i = 0; i < list.length; i += 2) {
+          const dx = list[i] - x;
+          const dy = list[i + 1] - y;
+          if (dx * dx + dy * dy <= r2) return true;
+        }
+      }
+    }
+    return false;
+  };
+
   for (const u of game.units(...NIGHT_HIDDEN)) {
     if (hidden.has(u.id()) || !u.isActive() || friend(u.owner())) continue;
-    if (seesTerritory(game, me, u.tile(), range)) continue;
-    if (near(u.tile(), mine, range)) continue;
+    const x = game.x(u.tile());
+    const y = game.y(u.tile());
+    if (seesTerritory(game, me, x, y, samples)) continue;
+    if (near(x, y)) continue;
     hidden.add(u.id());
   }
   return hidden;
+}
+
+function cellKey(cx: number, cy: number): number {
+  // Cells are at most a few thousand across: no collisions.
+  return (cy + 1) * 65536 + (cx + 1);
+}
+
+/**
+ * Offsets sampled around a unit to look for our land: its own tile and
+ * rings at a third, two thirds and the whole of `range` (12 points each).
+ */
+function territorySamples(range: number): number[] {
+  const out: number[] = [0, 0];
+  for (const r of [range / 3, (range * 2) / 3, range]) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      out.push(Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r));
+    }
+  }
+  return out;
 }
 
 /**
@@ -97,21 +139,16 @@ export function currentNight(game: GameView): number {
 function seesTerritory(
   game: GameView,
   me: PlayerView,
-  tile: number,
-  range: number,
+  x: number,
+  y: number,
+  samples: number[],
 ): boolean {
   const id = me.smallID();
-  const x = game.x(tile);
-  const y = game.y(tile);
-  for (const r of [0, range / 3, (range * 2) / 3, range]) {
-    const steps = r === 0 ? 1 : 12;
-    for (let i = 0; i < steps; i++) {
-      const a = (i / steps) * Math.PI * 2;
-      const tx = Math.round(x + Math.cos(a) * r);
-      const ty = Math.round(y + Math.sin(a) * r);
-      if (!game.isValidCoord(tx, ty)) continue;
-      if (game.ownerID(game.ref(tx, ty)) === id) return true;
-    }
+  for (let i = 0; i < samples.length; i += 2) {
+    const tx = x + samples[i];
+    const ty = y + samples[i + 1];
+    if (!game.isValidCoord(tx, ty)) continue;
+    if (game.ownerID(game.ref(tx, ty)) === id) return true;
   }
   return false;
 }

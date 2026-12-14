@@ -259,6 +259,11 @@ const PREY: readonly UnitType[] = [
 const SHIP_SPEED = 3;
 const HUNT_RANGE = 70;
 const STRIKE_TICKS = 10;
+/** A saucer looks around for better prey this often (it keeps its target in
+ * between, unless the target is gone). */
+const RESCAN_TICKS = 10;
+/** What a saucer scans for: its prey, then any structure. */
+const HUNTED: readonly UnitType[] = [...PREY, ...Structures.types];
 
 /**
  * Frente Orbital — an alien flying saucer: hunts the nearest ship, plane or
@@ -269,6 +274,8 @@ export class AlienShipExecution implements Execution {
   private active = true;
   private mg: Game;
   private lastStrike = -1000;
+  private target: Unit | null = null;
+  private nextScan = 0;
 
   constructor(
     private ship: Unit,
@@ -290,7 +297,7 @@ export class AlienShipExecution implements Execution {
       this.active = false;
       return;
     }
-    const target = this.findTarget();
+    const target = this.currentTarget(ticks);
     if (target === null) {
       flyToward(this.mg, ship, this.home, SHIP_SPEED);
       return;
@@ -313,6 +320,21 @@ export class AlienShipExecution implements Execution {
     }
   }
 
+  /**
+   * The prey being hunted: kept between scans (a full scan over a 70-tile
+   * radius every tick, per saucer, is costly), looked for again every
+   * RESCAN_TICKS or as soon as it is gone.
+   */
+  private currentTarget(ticks: number): Unit | null {
+    const t = this.target;
+    const lost = t === null || !t.isActive() || t.owner().isAlien();
+    if (lost || ticks >= this.nextScan) {
+      this.target = this.findTarget();
+      this.nextScan = ticks + RESCAN_TICKS;
+    }
+    return this.target;
+  }
+
   private findTarget(): Unit | null {
     const mg = this.mg;
     const ship = this.ship;
@@ -321,7 +343,7 @@ export class AlienShipExecution implements Execution {
     for (const { unit, distSquared } of mg.nearbyUnits(
       ship.tile(),
       HUNT_RANGE,
-      [...PREY, ...Structures.types],
+      HUNTED,
     )) {
       if (!unit.isActive() || unit.owner().isAlien()) continue;
       // Units first (by priority), then structures; nearest within each.
@@ -351,6 +373,8 @@ export class AlienShipExecution implements Execution {
       ship: w.unit(this.ship),
       home: this.home,
       lastStrike: this.lastStrike,
+      target: w.unitOrNull(this.target),
+      nextScan: this.nextScan,
     });
   }
 
@@ -360,6 +384,8 @@ export class AlienShipExecution implements Execution {
     this.ship = r.unit(s.ship);
     this.home = s.home;
     this.lastStrike = s.lastStrike;
+    this.target = r.unitOrNull(s.target ?? null);
+    this.nextScan = s.nextScan ?? 0;
   }
 }
 
@@ -390,6 +416,8 @@ const AlienShipStateSchema = z.object({
   ship: zRef(),
   home: zInt(),
   lastStrike: zInt(),
+  target: zRef().nullable().optional(),
+  nextScan: zInt().optional(),
 });
 type AlienShipState = z.infer<typeof AlienShipStateSchema>;
 

@@ -255,8 +255,16 @@ export class NationFrenteBehavior {
         if (u.isActive()) candidates.push(u.tile());
       }
     }
-    while (candidates.length > RAILGUN_CANDIDATES) {
-      candidates.splice(this.random.nextInt(0, candidates.length), 1);
+    // A random sample of RAILGUN_CANDIDATES (partial Fisher-Yates: linear,
+    // where removing the rest one by one was quadratic).
+    if (candidates.length > RAILGUN_CANDIDATES) {
+      for (let i = 0; i < RAILGUN_CANDIDATES; i++) {
+        const j = this.random.nextInt(i, candidates.length);
+        const tmp = candidates[i];
+        candidates[i] = candidates[j];
+        candidates[j] = tmp;
+      }
+      candidates.length = RAILGUN_CANDIDATES;
     }
     if (candidates.length === 0) return false;
 

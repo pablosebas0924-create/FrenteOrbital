@@ -148,8 +148,11 @@ export class BarPass {
 
     // --- Health bars + veterancy pips (warships) ---
     // Warships, plus the Frente Orbital aircraft and carriers.
+    const hidden = frenteFx.hidden;
     for (const unit of mobileUnits.values()) {
       if (unit.health === null || unit.health <= 0) continue;
+      // Frente Orbital fog of war: a hidden unit's bar would give it away.
+      if (hidden.has(unit.id)) continue;
       // Frente Orbital: an EM zone's "health" is its size, not damage.
       if (unit.unitType === UT_EM_FIELD) continue;
       // Veteran warships have a higher effective max health, so a full veteran
@@ -172,7 +175,7 @@ export class BarPass {
 
     // --- Progress bars (structures) ---
     for (const unit of structures.values()) {
-      if (!unit.isActive || frenteFx.hidden.has(unit.id)) continue;
+      if (!unit.isActive) continue;
       const progress = this.computeStructureProgress(unit, gameTick);
       if (progress !== null) this.pushProgress(unit, progress);
     }

@@ -350,6 +350,32 @@ describe("Frente Orbital — aircraft carriers", () => {
     expect(gun.tile()).toBe(carrier.tile());
   });
 
+  test("a fighter bought next to a full carrier takes off from a base instead", () => {
+    constructionExecution(game, p1, coastX, 3, UnitType.Port);
+    constructionExecution(game, p1, 13, 2, UnitType.AircraftCarrier);
+    executeTicks(game, 30);
+    const carrier = p1.units(UnitType.AircraftCarrier)[0];
+    const perCarrier = game.config().maxFightersPerCarrier();
+    for (let i = 0; i < perCarrier; i++) {
+      constructionExecution(game, p1, 13, 2, UnitType.Fighter);
+    }
+    expect(p1.units(UnitType.Fighter)).toHaveLength(perCarrier);
+
+    // Room for a base on this tiny map (structures keep 15 tiles apart).
+    p1.units(UnitType.Port)[0].delete(false);
+    constructionExecution(game, p1, 2, 2, UnitType.MilitaryBase);
+    const base = p1.units(UnitType.MilitaryBase)[0];
+    // The carrier is nearest to the click, but full: the base takes it.
+    expect(p1.canBuild(UnitType.Fighter, game.ref(13, 2))).toBe(base.tile());
+    constructionExecution(game, p1, 13, 2, UnitType.Fighter);
+    const fighters = p1.units(UnitType.Fighter);
+    expect(fighters).toHaveLength(perCarrier + 1);
+    expect(fighters.filter((f) => f.targetUnit() === carrier)).toHaveLength(
+      perCarrier,
+    );
+    expect(fighters.filter((f) => f.targetUnit() === base)).toHaveLength(1);
+  });
+
   test("a carrier-mounted railgun survives on the water and fires", () => {
     game.addExecution(new PlayerExecution(p1));
     game.addExecution(new PlayerExecution(p2));
@@ -813,6 +839,29 @@ describe("Frente Orbital — sea phenomena", () => {
 
     exec.tsunami(12, 3);
     expect(p1.units(UnitType.Port)).toHaveLength(0);
+  });
+
+  test("every announced tsunami arrives, even after a second sea quake", () => {
+    const kinds: string[] = [];
+    const add = game.addUpdate.bind(game);
+    game.addUpdate = (u: GameUpdate) => {
+      if (u.type === GameUpdateType.FrenteEvent) {
+        kinds.push((u as FrenteEventUpdate).kind);
+      }
+      add(u);
+    };
+    const exec = new RandomEventsExecution(7);
+    game.addExecution(exec);
+    executeTicks(game, 1);
+    // Sea quakes in a row: each raises a tsunami about half the time.
+    for (let i = 0; i < 8; i++) {
+      exec.quake(game.ref(12 + (i % 3), 3 + i), game.ticks(), 4);
+      executeTicks(game, 2);
+    }
+    const warned = kinds.filter((k) => k === "tsunami_warning").length;
+    expect(warned).toBeGreaterThanOrEqual(2);
+    executeTicks(game, 40);
+    expect(kinds.filter((k) => k === "tsunami").length).toBe(warned);
   });
 });
 

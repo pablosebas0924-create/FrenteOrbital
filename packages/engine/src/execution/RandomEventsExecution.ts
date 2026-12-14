@@ -126,8 +126,8 @@ export class RandomEventsExecution implements Execution {
   private nextEventTick = -1;
   private nextId = 1;
   private hadWeather = false;
-  /** A sea quake's tsunami waiting to reach the coast. */
-  private pendingTsunami: { x: number; y: number; tick: number } | null = null;
+  /** Sea quakes' tsunamis waiting to reach the coast, in arrival order. */
+  private pendingTsunamis: { x: number; y: number; tick: number }[] = [];
   /** Quakes and eruptions already announced, waiting to strike. */
   private pending: PendingStrike[] = [];
 
@@ -155,9 +155,13 @@ export class RandomEventsExecution implements Execution {
       this.nextEventTick = ticks + this.gap(events.everyTicks);
       this.startPhenomenon(ticks, this.pickRarity());
     }
-    if (this.pendingTsunami !== null && ticks >= this.pendingTsunami.tick) {
-      const { x, y } = this.pendingTsunami;
-      this.pendingTsunami = null;
+    // Every announced tsunami arrives, even when a second sea quake comes
+    // before the first one's wave.
+    while (
+      this.pendingTsunamis.length > 0 &&
+      ticks >= this.pendingTsunamis[0].tick
+    ) {
+      const { x, y } = this.pendingTsunamis.shift()!;
       this.tsunami(x, y);
     }
     this.strikePending(ticks);
@@ -416,11 +420,11 @@ export class RandomEventsExecution implements Execution {
     const hit = this.shake(tile, radius);
     this.announce("quake", "uncommon", tile, [radius, hit]);
     if (mg.isWater(tile) && this.random.nextInt(0, 100) < TSUNAMI_CHANCE) {
-      this.pendingTsunami = {
+      this.pendingTsunamis.push({
         x: mg.x(tile),
         y: mg.y(tile),
         tick: ticks + TSUNAMI_DELAY,
-      };
+      });
       this.announce("tsunami_warning", "rare", tile, [
         this.tsunamiRadius(),
         TSUNAMI_DELAY,
@@ -840,7 +844,8 @@ export class RandomEventsExecution implements Execution {
       nextEventTick: this.nextEventTick,
       nextId: this.nextId,
       hadWeather: this.hadWeather,
-      pendingTsunami: this.pendingTsunami ? { ...this.pendingTsunami } : null,
+      pendingTsunami: null,
+      pendingTsunamis: this.pendingTsunamis.map((t) => ({ ...t })),
       pending: this.pending.map((s) => ({ ...s })),
       storms: weather?.storms.map((s) => ({ ...s })) ?? [],
       fires: weather?.fires.map((s) => ({ ...s })) ?? [],
@@ -856,7 +861,11 @@ export class RandomEventsExecution implements Execution {
     this.nextEventTick = s.nextEventTick;
     this.nextId = s.nextId;
     this.hadWeather = s.hadWeather;
-    this.pendingTsunami = s.pendingTsunami ? { ...s.pendingTsunami } : null;
+    // Older snapshots held a single pending tsunami.
+    this.pendingTsunamis = [
+      ...(s.pendingTsunami ? [s.pendingTsunami] : []),
+      ...(s.pendingTsunamis ?? []),
+    ].map((t) => ({ ...t }));
     this.pending = (s.pending ?? []).map((x) => ({ ...x }));
     if (s.initialized) {
       const mg = r.game;
@@ -900,7 +909,11 @@ const RandomEventsStateSchema = z.object({
   nextEventTick: zInt(),
   nextId: zInt(),
   hadWeather: z.boolean(),
+  /** Older snapshots only (one pending tsunami); now always null. */
   pendingTsunami: z.object({ x: zInt(), y: zInt(), tick: zInt() }).nullable(),
+  pendingTsunamis: z
+    .array(z.object({ x: zInt(), y: zInt(), tick: zInt() }))
+    .optional(),
   pending: z
     .array(
       z.object({

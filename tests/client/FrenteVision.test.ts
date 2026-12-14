@@ -74,6 +74,21 @@ describe("Frente Orbital fog of war", () => {
     expect(hidden.has(11)).toBe(false);
   });
 
+  test("at night, your own units see enemy ships close to them", () => {
+    const me = player(1);
+    const enemy = player(2);
+    // Deep night: you see 13 tiles around your units.
+    const mine = unit(1, UnitType.Warship, me, 160, 100);
+    const close = unit(10, UnitType.TradeShip, enemy, 150, 100);
+    const diagonal = unit(11, UnitType.TradeShip, enemy, 169, 109);
+    const far = unit(12, UnitType.TradeShip, enemy, 180, 100);
+    const hidden = hiddenUnitIds(fakeGame(me, [mine, close, diagonal, far]));
+    expect(hidden.has(10)).toBe(false);
+    expect(hidden.has(11)).toBe(false);
+    expect(hidden.has(12)).toBe(true);
+    expect(hidden.has(1)).toBe(false);
+  });
+
   test("a defeated player watching the game sees every ship, like a spectator", () => {
     const me = player(1, false);
     const enemy = player(2);

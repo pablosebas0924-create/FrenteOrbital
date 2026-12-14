@@ -560,8 +560,12 @@ export interface Player extends PlayerLike {
   /** Frente Orbital: the alien invaders' faction. */
   isAlien(): boolean;
   setAlien(alien: boolean): void;
-  /** Frente Orbital tech tree: researched level of each branch. */
-  techLevels(): TechLevels;
+  /**
+   * Frente Orbital tech tree: researched level of each branch. A live,
+   * read-only view (read every tick by fighters, quakes and crises): copy it
+   * to keep it.
+   */
+  techLevels(): Readonly<TechLevels>;
   /** The research under way, if any. */
   research(): { branch: TechBranch; startTick: number; endTick: number } | null;
   /** Pays for and starts researching the next level of `branch`. */

@@ -42,7 +42,7 @@ import {
 } from "@openfront/shared/FrenteNation";
 import type { PlayerCard } from "@openfront/shared/PlayerCardSchemas";
 import { PlayerCosmetics, WirePlayer } from "@openfront/shared/WireSchemas";
-import { trailUnitIds } from "../FrenteVision";
+import { hiddenUnitIds, trailUnitIds } from "../FrenteVision";
 import { computeAllianceClusters } from "../render/frame/derive/AllianceClusters";
 import { extractAttackRings } from "../render/frame/derive/AttackRings";
 import { extractNukeTelegraphs } from "../render/frame/derive/NukeTelegraphs";
@@ -518,6 +518,11 @@ export class GameView implements GameLike {
     });
 
     this.motion.advance(gu.tick, this.plannedUnits);
+
+    // Frente Orbital fog of war: worked out from this tick's units before
+    // anything is drawn or a wake stamped, so a new enemy submarine never
+    // shows for a tick.
+    frenteFx.hidden = hiddenUnitIds(this);
 
     this.populateFrame(gu);
   }

@@ -371,7 +371,7 @@ async function playGame(opts: Options, index: number): Promise<GameResult> {
         finalTiles: p.numTilesOwned(),
         maxTiles: s.maxTiles,
         alive: p.isAlive(),
-        tech: p.techLevels(),
+        tech: { ...p.techLevels() },
         researchOrder: research.get(p.smallID()) ?? [],
         peakUnits: peaks.get(p.smallID()) ?? {},
         bombs: s.bombs,

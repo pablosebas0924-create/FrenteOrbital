@@ -1307,8 +1307,8 @@ export class PlayerImpl implements Player {
     this._alien = alien;
   }
 
-  techLevels(): TechLevels {
-    return { ...this._tech };
+  techLevels(): Readonly<TechLevels> {
+    return this._tech;
   }
 
   research(): {
@@ -1798,34 +1798,31 @@ export class PlayerImpl implements Player {
   // ---------------------------------------------------------------------
 
   /**
-   * Takes off from the military base or carrier nearest to `tile`. A carrier
-   * holds at most maxFightersPerCarrier fighters.
+   * Takes off from the military base or carrier nearest to `tile` that can
+   * take it: a carrier holds at most maxFightersPerCarrier fighters, and
+   * nothing takes off into a volcano's ash cloud. A full carrier or a base
+   * under the ash is skipped for the next nearest home.
    */
   fighterSpawn(tile: TileRef): TileRef | false {
     const perCarrier = this.mg.config().maxFightersPerCarrier();
+    const weather = this.mg.frenteWeather();
+    const fighters = this.units(UnitType.Fighter);
     const homes = [
       ...this.units(UnitType.MilitaryBase).filter(
         (b) => b.isActive() && !b.isUnderConstruction(),
       ),
-      ...this.units(UnitType.AircraftCarrier).filter((c) => c.isActive()),
-    ];
+      ...this.units(UnitType.AircraftCarrier).filter(
+        (c) =>
+          c.isActive() &&
+          fighters.filter((f) => f.targetUnit() === c).length < perCarrier,
+      ),
+    ].filter((h) => !weather?.inAsh(h.tile()));
     const home = findClosestBy(
       homes,
       (h) => this.mg.manhattanDist(h.tile(), tile),
       () => true,
     );
-    if (home === null) return false;
-    // Frente Orbital: no taking off into a volcano's ash cloud.
-    if (this.mg.frenteWeather()?.inAsh(home.tile())) return false;
-    // A full carrier takes no more fighters: buy them for another home.
-    if (
-      home.type() === UnitType.AircraftCarrier &&
-      this.units(UnitType.Fighter).filter((f) => f.targetUnit() === home)
-        .length >= perCarrier
-    ) {
-      return false;
-    }
-    return home.tile();
+    return home?.tile() ?? false;
   }
 
   /** Leaves from the port nearest the click, up to two per player. */
