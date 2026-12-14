@@ -3,9 +3,11 @@ import { customElement, property, state } from "lit/decorators.js";
 import {
   chosenDeviceKind,
   DEVICE_CHANGED_EVENT,
+  DEVICE_LOCKED_EVENT,
   DeviceKind,
   deviceKind,
   guessDeviceKind,
+  isDeviceProfileLocked,
   setDeviceKind,
 } from "../DeviceProfile";
 import { translateText } from "../Utils";
@@ -56,8 +58,15 @@ export class FrenteDevicePicker extends LitElement {
     super.connectedCallback();
     this.kind = deviceKind();
     window.addEventListener(DEVICE_CHANGED_EVENT, this.onChange);
-    // First visit: ask straight away.
-    if (chosenDeviceKind() === null) openDeviceModal();
+    // First visit: ask straight away, unless the player is joining a lobby or
+    // a game is already drawing (the guess stays until they pick).
+    if (
+      chosenDeviceKind() === null &&
+      !this.locked &&
+      !isDeviceProfileLocked()
+    ) {
+      openDeviceModal();
+    }
   }
 
   disconnectedCallback() {
@@ -90,8 +99,26 @@ function openDeviceModal(): void {
 
 @customElement("frente-device-modal")
 export class FrenteDeviceModal extends LitElement {
+  private close = () => this.remove();
+  private onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape") this.close();
+  };
+
   createRenderRoot() {
     return this;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    // A game starting closes the question: it would cover the map.
+    window.addEventListener(DEVICE_LOCKED_EVENT, this.close);
+    window.addEventListener("keydown", this.onKey);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.removeEventListener(DEVICE_LOCKED_EVENT, this.close);
+    window.removeEventListener("keydown", this.onKey);
   }
 
   private pick(kind: DeviceKind) {
@@ -105,8 +132,15 @@ export class FrenteDeviceModal extends LitElement {
     const first = chosenDeviceKind() === null;
     return html`<div
       class="fixed inset-0 z-[10050] flex items-center justify-center bg-black/70 p-4"
+      @click=${(e: Event) => {
+        // A click outside the card keeps the current (or guessed) device.
+        if (e.target === e.currentTarget) this.close();
+      }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label=${translateText("frente.device.title")}
         class="w-full max-w-md rounded-2xl border border-white/15 bg-slate-900/95 p-5 text-center text-white shadow-2xl"
       >
         <h3 class="text-xl font-bold">

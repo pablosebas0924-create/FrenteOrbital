@@ -428,7 +428,8 @@ export class LightningPass {
       if (s.kind === "volcano" && t < 0.7) {
         // Lava bombs flung out of the crater.
         const rand = mulberry(s.x * 31 + s.y);
-        for (let i = 0; i < detail(14, 4); i++) {
+        const bombs = detail(14, 4);
+        for (let i = 0; i < bombs; i++) {
           const ang = rand() * Math.PI * 2;
           const reach = s.radius * (0.3 + rand() * 0.7) * Math.min(1, t * 2);
           const x = s.x + Math.cos(ang) * reach;

@@ -58,6 +58,8 @@ const PROFILES: Record<DeviceKind, DeviceProfile> = {
 // Not dotted like a translation key (the translation test reads those).
 const STORAGE_KEY = "frenteOrbitalDevice";
 export const DEVICE_CHANGED_EVENT = "frente-device-changed";
+/** Fired when a game's renderer starts: an open device question closes. */
+export const DEVICE_LOCKED_EVENT = "frente-device-locked";
 
 function isKind(x: unknown): x is DeviceKind {
   return x === "mobile" || x === "laptop" || x === "pc";
@@ -94,13 +96,38 @@ export function setDeviceKind(kind: DeviceKind): void {
   } catch {
     // Private mode: the choice lasts for this page only.
   }
-  current = PROFILES[kind];
+  // While a game is drawing, the new choice waits for the next game: the
+  // renderer sized its canvas and camera with the old resolution.
+  if (!locked) current = PROFILES[kind];
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent(DEVICE_CHANGED_EVENT));
   }
 }
 
 let current: DeviceProfile | null = null;
+let locked = false;
+
+/**
+ * Called when a game's renderer starts: the profile stays fixed until
+ * unlockDeviceProfile(), so the resolution can't change under the canvas.
+ */
+export function lockDeviceProfile(): void {
+  current ??= PROFILES[deviceKind()];
+  locked = true;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(DEVICE_LOCKED_EVENT));
+  }
+}
+
+/** Called when the game's renderer stops: a choice made meanwhile applies. */
+export function unlockDeviceProfile(): void {
+  locked = false;
+  current = PROFILES[deviceKind()];
+}
+
+export function isDeviceProfileLocked(): boolean {
+  return locked;
+}
 
 /** The settings for the chosen (or guessed) device. */
 export function deviceProfile(): DeviceProfile {
@@ -110,4 +137,24 @@ export function deviceProfile(): DeviceProfile {
 
 export function profileFor(kind: DeviceKind): DeviceProfile {
   return PROFILES[kind];
+}
+
+/**
+ * Frame cap for a requestAnimationFrame loop: says whether to draw this
+ * frame. It carries the leftover time forward, so a 45 fps cap on a 60 Hz
+ * screen draws 3 frames out of 4 (45 fps), not every other one (30 fps).
+ */
+export class FrameCap {
+  private next = -Infinity;
+
+  shouldDraw(nowMs: number, maxFps: number): boolean {
+    if (maxFps <= 0) return true;
+    const interval = 1000 / maxFps;
+    // 1 ms of slack: rAF timestamps jitter around the refresh period.
+    if (nowMs < this.next - 1) return false;
+    // Fell behind (tab hidden, long frame): restart the schedule from now.
+    this.next =
+      nowMs - this.next > interval ? nowMs + interval : this.next + interval;
+    return true;
+  }
 }

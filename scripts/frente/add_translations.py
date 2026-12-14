@@ -521,7 +521,7 @@ for _lang, _sections in STRINGS_V4.items():
     for _dotted, _entries in _sections.items():
         STRINGS[_lang].setdefault(_dotted, {}).update(_entries)
 
-# Version 4.3: device picker (phone, laptop or PC).
+# Version 4.5: device picker (phone, laptop or PC).
 STRINGS_V5 = {
     "en": {
         "frente.device": {

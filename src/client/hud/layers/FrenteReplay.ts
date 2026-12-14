@@ -199,6 +199,9 @@ export class FrenteReplay extends LitElement implements Controller {
 
   private startTimer() {
     this.stopTimer();
+    // Coarser recordings (DeviceProfile) hold more ticks a frame: step slower
+    // so 1x shows the same game time a second on every device.
+    const stepMs = (1000 / BASE_FPS) * (this.frameTicks / FRAME_TICKS);
     this.timer = window.setInterval(() => {
       if (!this.playing) return;
       if (this.frame >= this.frames - 1) {
@@ -207,7 +210,7 @@ export class FrenteReplay extends LitElement implements Controller {
       }
       this.frame = Math.min(this.frames - 1, this.frame + this.speed);
       this.paint();
-    }, 1000 / BASE_FPS);
+    }, stepMs);
   }
 
   private stopTimer() {

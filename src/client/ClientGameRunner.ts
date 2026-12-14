@@ -42,7 +42,12 @@ import { cancelPendingResume, setGameInProgress } from "./Cosmetics";
 import { CrowdControlController } from "./crowdcontrol/CrowdControlController";
 import { crowdControl } from "./crowdcontrol/CrowdControlService";
 import { isDesktopShell } from "./DesktopShell";
-import { deviceProfile } from "./DeviceProfile";
+import {
+  deviceProfile,
+  FrameCap,
+  lockDeviceProfile,
+  unlockDeviceProfile,
+} from "./DeviceProfile";
 import { GameHealth } from "./GameHealth";
 import { GameMetrics } from "./GameMetrics";
 import { createRenderer, GameRenderer } from "./hud/GameRenderer";
@@ -784,14 +789,17 @@ function mountWebGLFrameLoop(
   // synchronized camera-update + WebGL render.
   let rafId: number | null = null;
   // Frente Orbital: frame cap from the device picked at start (30 fps on a
-  // phone, 45 on a laptop, none on a PC). Frames in between are skipped.
-  let lastDrawn = -Infinity;
+  // phone, 45 on a laptop, none on a PC). Frames in between are skipped, but
+  // onFrame (metrics, health) still sees every one: the health check measures
+  // how smoothly the browser runs, not the cap, or a 30 fps phone would show
+  // the low-performance warning for good.
+  // The profile stays fixed while this loop runs (see lockDeviceProfile).
+  lockDeviceProfile();
+  const frameCap = new FrameCap();
   const driveFrame = (nowMs: number): void => {
     rafId = requestAnimationFrame(driveFrame);
-    const cap = deviceProfile().maxFps;
-    if (cap > 0 && nowMs - lastDrawn < 1000 / cap - 2) return;
-    lastDrawn = nowMs;
     onFrame(nowMs);
+    if (!frameCap.shouldDraw(nowMs, deviceProfile().maxFps)) return;
     syncCamera();
   };
   rafId = requestAnimationFrame(driveFrame);
@@ -806,6 +814,7 @@ function mountWebGLFrameLoop(
       rafId = null;
     }
     resizeObs.disconnect();
+    unlockDeviceProfile();
   };
 
   const builder = new WebGLFrameBuilder(view);
