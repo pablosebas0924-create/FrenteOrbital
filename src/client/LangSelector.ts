@@ -277,6 +277,8 @@ export class LangSelector extends LitElement {
       "settings-modal",
       "username-input",
       "game-mode-selector",
+      "frente-device-picker",
+      "frente-device-modal",
       "graphics-preset-selector",
       "user-setting",
       "o-modal",

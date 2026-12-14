@@ -1440,6 +1440,18 @@
     "allies_trade_on_desc": "Your ports and airports will only trade with allies (less gold, but allied trade pays +15%)",
     "based_on": "Frente Orbital is a modified version of OpenFront (AGPL-3.0). Not an official OpenFront game.",
     "day_minutes": "Day/night · day min",
+    "device": {
+      "change": "change",
+      "detected": "detected",
+      "laptop": "Laptop",
+      "laptop_desc": "45 fps and balanced effects",
+      "mobile": "Phone",
+      "mobile_desc": "30 fps, lower resolution and lighter effects: saves battery and stays cool",
+      "pc": "PC",
+      "pc_desc": "Full frame rate, full resolution and every effect",
+      "subtitle": "The game adjusts how much it asks of your device. You can change it later.",
+      "title": "Where are you playing?"
+    },
     "end": {
       "bombs": "Bombs",
       "destroyed": "Destroyed",

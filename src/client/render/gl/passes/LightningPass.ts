@@ -9,6 +9,7 @@
  * frame as thin quads in world space; nothing here touches the simulation.
  */
 
+import { deviceProfile } from "../../../DeviceProfile";
 import { frenteFx } from "../../FrenteFx";
 import type { UnitState } from "../../types";
 import { UT_RAILGUN_SHOT } from "../../types";
@@ -33,6 +34,14 @@ interface Shot {
   /** performance.now() when it landed, or -1 while in flight. */
   landedAt: number;
   seed: number;
+}
+
+/**
+ * Frente Orbital: scales a particle or segment count by the device picked at
+ * start (fewer on phones and laptops), never below `min`.
+ */
+function detail(n: number, min = 3): number {
+  return Math.max(min, Math.round(n * deviceProfile().fxDetail));
 }
 
 export class LightningPass {
@@ -210,7 +219,7 @@ export class LightningPass {
   private drawFires(now: number, px: number): void {
     const FIRE = 8;
     for (const f of frenteFx.fires) {
-      const n = Math.max(8, Math.floor(f.radius * 2.2));
+      const n = detail(Math.max(8, Math.floor(f.radius * 2.2)));
       const rand = mulberry(f.id * 101 + 7);
       for (let i = 0; i < n; i++) {
         const ang = rand() * Math.PI * 2;
@@ -250,11 +259,12 @@ export class LightningPass {
       const s = Math.max(0.3, Math.min(2.5, h.strength / 40));
       const spin = -(now / 1000) * (0.8 + s * 0.5) + h.id;
       const arms = 4;
+      const steps = detail(20, 8);
       for (let k = 0; k < arms; k++) {
         let x0 = h.x;
         let y0 = h.y;
-        for (let i = 1; i <= 20; i++) {
-          const t = i / 20;
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
           const ang = spin + (k * Math.PI * 2) / arms + t * 4.2;
           const r = h.radius * (0.15 + 0.85 * t);
           const x = h.x + Math.cos(ang) * r;
@@ -302,7 +312,7 @@ export class LightningPass {
     const ASH = 14;
     for (const c of frenteFx.ash) {
       const rand = mulberry(c.id * 37 + 3);
-      const n = Math.max(10, Math.floor(c.radius * 1.5));
+      const n = detail(Math.max(10, Math.floor(c.radius * 1.5)));
       for (let i = 0; i < n; i++) {
         const ang = rand() * Math.PI * 2 + now / 9000;
         const d = Math.sqrt(rand()) * c.radius;
@@ -392,7 +402,7 @@ export class LightningPass {
         const tt = t * 1.4 - k * 0.18;
         if (tt <= 0 || tt >= 1) continue;
         const r = s.radius * tt;
-        const segs = 40;
+        const segs = detail(40, 16);
         const rand = mulberry(Math.floor(now / 80) + k * 7);
         let prevX = 0;
         let prevY = 0;
@@ -418,7 +428,7 @@ export class LightningPass {
       if (s.kind === "volcano" && t < 0.7) {
         // Lava bombs flung out of the crater.
         const rand = mulberry(s.x * 31 + s.y);
-        for (let i = 0; i < 14; i++) {
+        for (let i = 0; i < detail(14, 4); i++) {
           const ang = rand() * Math.PI * 2;
           const reach = s.radius * (0.3 + rand() * 0.7) * Math.min(1, t * 2);
           const x = s.x + Math.cos(ang) * reach;

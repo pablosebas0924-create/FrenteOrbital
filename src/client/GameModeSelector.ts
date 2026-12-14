@@ -6,6 +6,7 @@ import { customElement, state } from "lit/decorators.js";
 import { ClientEnv } from "src/client/ClientEnv";
 import { getDesktopSessionState } from "./Auth";
 import { FRENTE_SELF_HOSTED } from "./components/FrenteConfig";
+import "./components/FrenteDevicePicker";
 import "./components/FrenteLogo";
 import "./components/OfIcon";
 import {
@@ -700,6 +701,10 @@ export class GameModeSelector extends LitElement {
           ></div>
           <div class="relative flex flex-col items-center gap-1 text-center">
             <frente-logo size="lg"></frente-logo>
+            <frente-device-picker
+              class="pointer-events-auto"
+              .locked=${this.inLobby}
+            ></frente-device-picker>
             <h2
               class="mt-3 text-lg sm:text-2xl font-bold text-white tracking-wide"
             >

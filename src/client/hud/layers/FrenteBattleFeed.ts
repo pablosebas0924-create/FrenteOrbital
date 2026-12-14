@@ -8,6 +8,7 @@ import { assetUrl } from "@openfront/shared/AssetUrls";
 import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { Controller } from "../../Controller";
+import { deviceProfile } from "../../DeviceProfile";
 import { currentNight, hiddenUnitIds } from "../../FrenteVision";
 import { isWarning, warningHitsMe } from "../../FrenteWarnings";
 import { frenteFx, ShieldPulseKind, ShockKind } from "../../render/FrenteFx";
@@ -16,8 +17,6 @@ import { GameView, PlayerView } from "../../view";
 
 /** How long a line stays on screen before fading (ms). */
 const SHOW_MS = 9000;
-/** Lines kept on screen at once. */
-const MAX_VISIBLE = 5;
 /** Lines kept in the history. */
 const MAX_HISTORY = 300;
 
@@ -295,7 +294,8 @@ export class FrenteBattleFeed extends LitElement implements Controller {
         };
         break;
       case "hurricane_landfall":
-        frenteFx.shakeUntil = performance.now() + 600;
+        if (deviceProfile().shake)
+          frenteFx.shakeUntil = performance.now() + 600;
         line = {
           icon: "🌪️",
           tone: "orange",
@@ -326,7 +326,8 @@ export class FrenteBattleFeed extends LitElement implements Controller {
         break;
       case "alien_start":
         this.shock(e, "alien", 30);
-        frenteFx.shakeUntil = performance.now() + 900;
+        if (deviceProfile().shake)
+          frenteFx.shakeUntil = performance.now() + 900;
         line = {
           icon: "👽",
           tone: "violet",
@@ -491,7 +492,7 @@ export class FrenteBattleFeed extends LitElement implements Controller {
       kind,
       at: performance.now(),
     });
-    if (kind === "quake" || kind === "volcano") {
+    if (deviceProfile().shake && (kind === "quake" || kind === "volcano")) {
       frenteFx.shakeUntil =
         performance.now() + (kind === "volcano" ? 1200 : 900);
     }
@@ -511,12 +512,17 @@ export class FrenteBattleFeed extends LitElement implements Controller {
     if (!this.game) return nothing;
     const recent = this.lines
       .filter((l) => this.now - l.at < SHOW_MS)
-      .slice(-MAX_VISIBLE);
+      .slice(-deviceProfile().feedLines);
     // In portrait below lg the build bar is a 66px column on the right edge:
     // the button and the toasts stay left of it, or they would cover it.
+    // Phones (DeviceProfile) get a smaller, shorter feed.
     return html`
       <div
-        class="pointer-events-none fixed right-2 top-[30%] z-[60] flex w-[min(20rem,80vw)] flex-col items-end gap-1 side-bar:right-[4.75rem] side-bar:w-[min(20rem,calc(100vw-5.5rem))]"
+        class="pointer-events-none fixed right-2 z-[60] flex flex-col items-end gap-1 side-bar:right-[4.75rem] ${
+          deviceProfile().feedLines <= 3
+            ? "top-[22%] w-[min(14rem,60vw)] text-[11px] side-bar:w-[min(14rem,calc(100vw-5.5rem))]"
+            : "top-[30%] w-[min(20rem,80vw)] side-bar:w-[min(20rem,calc(100vw-5.5rem))]"
+        }"
       >
         <button
           class="pointer-events-auto mb-1 rounded-md bg-black/60 px-2 py-0.5 text-xs font-semibold text-white/80 hover:bg-black/80"

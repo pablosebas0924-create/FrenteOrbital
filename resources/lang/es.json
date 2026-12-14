@@ -1120,6 +1120,18 @@
       "railgun": "Te apuntan con un cañón de rieles. Un escudo de pulso (rama Energía) puede desviar o detener los disparos que caigan en su zona.",
       "submarine": "Los submarinos se detectan cerca de buques de guerra, portaaviones y radares SAM. Mantén los tuyos lejos de ellos.",
       "warning": "Un fenómeno va a golpear tu territorio. Saca barcos y aviones de la zona marcada; Construcción antisísmica (Defensa civil 1) reduce los daños a la mitad."
+    },
+    "device": {
+      "title": "¿Dónde vas a jugar?",
+      "subtitle": "El juego ajusta cuánto exige a tu dispositivo. Puedes cambiarlo luego.",
+      "mobile": "Móvil",
+      "mobile_desc": "30 fps, menos resolución y efectos más ligeros: gasta menos batería y no se calienta",
+      "laptop": "Portátil",
+      "laptop_desc": "45 fps y efectos equilibrados",
+      "pc": "PC",
+      "pc_desc": "Todos los fps, resolución completa y todos los efectos",
+      "change": "cambiar",
+      "detected": "detectado"
     }
   },
   "friends": {

@@ -3,13 +3,12 @@ import { assetUrl } from "@openfront/shared/AssetUrls";
 import { html, LitElement, nothing } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import { Controller } from "../../Controller";
+import { deviceProfile } from "../../DeviceProfile";
 import { translateText } from "../../Utils";
 import { GameView, PlayerView } from "../../view";
 
-/** Game ticks between two recorded frames (2 s of game time). */
+/** Game ticks between two recorded frames until the device is read. */
 const FRAME_TICKS = 20;
-/** The recorded grid is at most this many cells across. */
-const MAX_GRID = 360;
 /** A full copy every this many frames, so seeking stays fast. */
 const KEYFRAME_EVERY = 30;
 /** Frames per second shown at 1x. */
@@ -60,6 +59,7 @@ export class FrenteReplay extends LitElement implements Controller {
   @query("canvas#frente-replay-canvas") private canvas?: HTMLCanvasElement;
 
   private step = 1;
+  private frameTicks = FRAME_TICKS;
   private gw = 0;
   private gh = 0;
   private land: Uint8Array = new Uint8Array(0);
@@ -109,14 +109,17 @@ export class FrenteReplay extends LitElement implements Controller {
         this.markers.push({ frame: this.frames, kind: e.kind });
       }
     }
-    if (g.ticks() % FRAME_TICKS === 0 || this.frames === 0) this.record();
+    if (g.ticks() % this.frameTicks === 0 || this.frames === 0) this.record();
   }
 
   private setupGrid() {
     const g = this.game;
+    // Coarser and less often on phones and laptops (DeviceProfile).
+    const profile = deviceProfile();
+    this.frameTicks = profile.replayFrameTicks;
     this.step = Math.max(
       1,
-      Math.ceil(Math.max(g.width(), g.height()) / MAX_GRID),
+      Math.ceil(Math.max(g.width(), g.height()) / profile.replayGrid),
     );
     this.gw = Math.ceil(g.width() / this.step);
     this.gh = Math.ceil(g.height() / this.step);
@@ -305,7 +308,7 @@ export class FrenteReplay extends LitElement implements Controller {
   }
 
   private clock(frame: number): string {
-    const secs = Math.floor((frame * FRAME_TICKS) / 10);
+    const secs = Math.floor((frame * this.frameTicks) / 10);
     return `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(
       secs % 60,
     ).padStart(2, "0")}`;

@@ -42,6 +42,7 @@ import { cancelPendingResume, setGameInProgress } from "./Cosmetics";
 import { CrowdControlController } from "./crowdcontrol/CrowdControlController";
 import { crowdControl } from "./crowdcontrol/CrowdControlService";
 import { isDesktopShell } from "./DesktopShell";
+import { deviceProfile } from "./DeviceProfile";
 import { GameHealth } from "./GameHealth";
 import { GameMetrics } from "./GameMetrics";
 import { createRenderer, GameRenderer } from "./hud/GameRenderer";
@@ -782,10 +783,16 @@ function mountWebGLFrameLoop(
   // renderer's captured frame callback (which draws). One RAF = one
   // synchronized camera-update + WebGL render.
   let rafId: number | null = null;
+  // Frente Orbital: frame cap from the device picked at start (30 fps on a
+  // phone, 45 on a laptop, none on a PC). Frames in between are skipped.
+  let lastDrawn = -Infinity;
   const driveFrame = (nowMs: number): void => {
+    rafId = requestAnimationFrame(driveFrame);
+    const cap = deviceProfile().maxFps;
+    if (cap > 0 && nowMs - lastDrawn < 1000 / cap - 2) return;
+    lastDrawn = nowMs;
     onFrame(nowMs);
     syncCamera();
-    rafId = requestAnimationFrame(driveFrame);
   };
   rafId = requestAnimationFrame(driveFrame);
 

@@ -521,6 +521,41 @@ for _lang, _sections in STRINGS_V4.items():
     for _dotted, _entries in _sections.items():
         STRINGS[_lang].setdefault(_dotted, {}).update(_entries)
 
+# Version 4.3: device picker (phone, laptop or PC).
+STRINGS_V5 = {
+    "en": {
+        "frente.device": {
+            "title": "Where are you playing?",
+            "subtitle": "The game adjusts how much it asks of your device. You can change it later.",
+            "mobile": "Phone",
+            "mobile_desc": "30 fps, lower resolution and lighter effects: saves battery and stays cool",
+            "laptop": "Laptop",
+            "laptop_desc": "45 fps and balanced effects",
+            "pc": "PC",
+            "pc_desc": "Full frame rate, full resolution and every effect",
+            "change": "change",
+            "detected": "detected",
+        },
+    },
+    "es": {
+        "frente.device": {
+            "title": "¿Dónde vas a jugar?",
+            "subtitle": "El juego ajusta cuánto exige a tu dispositivo. Puedes cambiarlo luego.",
+            "mobile": "Móvil",
+            "mobile_desc": "30 fps, menos resolución y efectos más ligeros: gasta menos batería y no se calienta",
+            "laptop": "Portátil",
+            "laptop_desc": "45 fps y efectos equilibrados",
+            "pc": "PC",
+            "pc_desc": "Todos los fps, resolución completa y todos los efectos",
+            "change": "cambiar",
+            "detected": "detectado",
+        },
+    },
+}
+for _lang, _sections in STRINGS_V5.items():
+    for _dotted, _entries in _sections.items():
+        STRINGS[_lang].setdefault(_dotted, {}).update(_entries)
+
 TITLE = "Frente Orbital"
 
 # Keys from earlier Frente Orbital versions (bombers, orbital cannon, space
