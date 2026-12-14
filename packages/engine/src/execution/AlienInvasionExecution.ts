@@ -26,7 +26,18 @@ import { AttackExecution } from "./AttackExecution";
 import { PlayerExecution } from "./PlayerExecution";
 import { flyToward, frenteEvent } from "./StrikeUtil";
 
-export const ALIEN_ID = "ALIENS";
+/**
+ * The aliens' player ID. Clients name it in their intents (attacking them,
+ * an embargo, an emoji…), so it must pass the wire's ID check
+ * (GAME_ID_REGEX: 8–10 letters or digits): "ALIENS" alone got every player
+ * who attacked them kicked with invalid_message.
+ */
+export const ALIEN_ID = "ALIENS00";
+
+/** The ID of the n-th alien faction in a game (1, 2, …): always valid. */
+export function alienPlayerId(n: number): string {
+  return n <= 1 ? ALIEN_ID : `ALIENS${String(n).padStart(2, "0")}`;
+}
 export const ALIEN_NAME = "Invasores";
 
 /** The invasion lands this many ticks (min, max) after the game starts. */
@@ -144,8 +155,9 @@ export class AlienInvasionExecution implements Execution {
       this.active = false;
       return;
     }
-    let id = ALIEN_ID;
-    for (let n = 2; mg.hasPlayer(id); n++) id = `${ALIEN_ID}${n}`;
+    let n = 1;
+    while (mg.hasPlayer(alienPlayerId(n))) n++;
+    const id = alienPlayerId(n);
     const info = new PlayerInfo(ALIEN_NAME, PlayerType.Nation, null, id);
     const team =
       mg.config().gameConfig().gameMode === GameMode.Team

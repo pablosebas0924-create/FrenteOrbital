@@ -9,10 +9,12 @@ import {
   GameUpdate,
   GameUpdateType,
 } from "@openfront/engine-api/game/GameUpdates";
+import { IntentSchema } from "@openfront/engine-api/Schemas";
 import { Config } from "@openfront/engine-lib/configuration/Config";
 import {
   AlienInvasionExecution,
   ALIEN_NAME,
+  alienPlayerId,
 } from "@openfront/engine/execution/AlienInvasionExecution";
 import { AlliesOnlyTradeExecution } from "@openfront/engine/execution/AlliesOnlyTradeExecution";
 import { AttackExecution } from "@openfront/engine/execution/AttackExecution";
@@ -936,6 +938,16 @@ describe("Frente Orbital — tech tree and aliens", () => {
     const ships = alien!.units(UnitType.AlienShip);
     expect(ships.length).toBeGreaterThan(0);
     expect(attacker.canSendAllianceRequest(alien!)).toBe(false);
+    // Attacking them is a valid intent (an ID out of the wire's format got
+    // the attacker kicked with invalid_message).
+    for (const id of [alien!.id(), alienPlayerId(2), alienPlayerId(99)]) {
+      const attack = IntentSchema.safeParse({
+        type: "attack",
+        targetID: id,
+        troops: 1000,
+      });
+      expect(attack.success, id).toBe(true);
+    }
 
     const gold = attacker.gold();
     ships[0].modifyHealth(-100_000, attacker);
