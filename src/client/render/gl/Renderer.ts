@@ -41,6 +41,7 @@ import { DefenseCoveragePass } from "./passes/DefenseCoveragePass";
 import { FalloutBloomPass } from "./passes/FalloutBloomPass";
 import { FalloutLightPass } from "./passes/FalloutLightPass";
 import { FxPass } from "./passes/fx-pass";
+import { HurricaneCloudPass } from "./passes/HurricaneCloudPass";
 import { LightmapPass } from "./passes/LightmapPass";
 import { LightningPass } from "./passes/LightningPass";
 import { MapLayerPass } from "./passes/MapLayerPass";
@@ -145,6 +146,7 @@ export class GPURenderer {
   private selectionBoxPass: SelectionBoxPass;
   private moveIndicatorPass: MoveIndicatorPass;
   private lightningPass: LightningPass;
+  private hurricaneCloudPass: HurricaneCloudPass;
   private nukeTrajectoryPass: NukeTrajectoryPass;
   private nukeTelegraphPass: NukeTelegraphPass;
   private emZones = new Float32Array(24);
@@ -598,6 +600,7 @@ export class GPURenderer {
     this.selectionBoxPass = new SelectionBoxPass(gl);
     this.moveIndicatorPass = new MoveIndicatorPass(gl, this.settings);
     this.lightningPass = new LightningPass(gl, this.mapW);
+    this.hurricaneCloudPass = new HurricaneCloudPass(gl);
     this.nukeTrajectoryPass = new NukeTrajectoryPass(gl, this.settings);
     this.nukeTelegraphPass = new NukeTelegraphPass(gl, this.settings);
 
@@ -1437,6 +1440,11 @@ export class GPURenderer {
     this.worldTextPass.tick(zoom, textBounds);
     this.worldTextPass.draw(cam, zoom);
 
+    // Frente Orbital: hurricane clouds go over everything on the map, names
+    // and labels included, so what happens under a storm can't be seen.
+    // Alt view (the strategic overlay) still shows the map clean.
+    if (!this.altView) this.hurricaneCloudPass.draw(cam);
+
     gl.disable(gl.BLEND);
   }
 
@@ -1552,6 +1560,7 @@ export class GPURenderer {
     this.selectionBoxPass.dispose();
     this.moveIndicatorPass.dispose();
     this.lightningPass.dispose();
+    this.hurricaneCloudPass.dispose();
     this.nukeTrajectoryPass.dispose();
     this.nukeTelegraphPass.dispose();
     this.barPass.dispose();

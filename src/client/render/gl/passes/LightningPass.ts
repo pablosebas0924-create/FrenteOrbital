@@ -145,7 +145,7 @@ export class LightningPass {
     }
     this.drawStorms(now, px);
     this.drawFires(now, px);
-    this.drawHurricanes(now, px);
+    // Hurricanes are drawn as clouds by HurricaneCloudPass.
     this.drawAsh(now, px);
     this.drawShocks(now, px);
     this.drawPulses(now, px);
@@ -245,63 +245,6 @@ export class LightningPass {
           2 * px,
           0.45,
           FIRE,
-        );
-      }
-    }
-  }
-
-  /** Hurricanes: a big spiral with an eye, its size and speed set by strength. */
-  private drawHurricanes(now: number, px: number): void {
-    const WIND = 2;
-    const RAIN = 10;
-    for (const h of frenteFx.hurricanes) {
-      // Engine strength runs 0–100; 0.3–2.5 here.
-      const s = Math.max(0.3, Math.min(2.5, h.strength / 40));
-      const spin = -(now / 1000) * (0.8 + s * 0.5) + h.id;
-      const arms = 4;
-      const steps = detail(20, 8);
-      for (let k = 0; k < arms; k++) {
-        let x0 = h.x;
-        let y0 = h.y;
-        for (let i = 1; i <= steps; i++) {
-          const t = i / steps;
-          const ang = spin + (k * Math.PI * 2) / arms + t * 4.2;
-          const r = h.radius * (0.15 + 0.85 * t);
-          const x = h.x + Math.cos(ang) * r;
-          const y = h.y + Math.sin(ang) * r;
-          const a = (0.25 + s * 0.12) * Math.sin(Math.PI * t);
-          this.segment(x0, y0, x, y, 14 * px, a * 0.45, WIND);
-          this.segment(x0, y0, x, y, 3 * px, a, k % 2 === 0 ? WIND + 1 : RAIN);
-          x0 = x;
-          y0 = y;
-        }
-      }
-      // The eye.
-      const eye = h.radius * 0.12;
-      for (let i = 0; i < 12; i++) {
-        const a0 = (i / 12) * Math.PI * 2;
-        const a1 = ((i + 1) / 12) * Math.PI * 2;
-        this.segment(
-          h.x + Math.cos(a0) * eye,
-          h.y + Math.sin(a0) * eye,
-          h.x + Math.cos(a1) * eye,
-          h.y + Math.sin(a1) * eye,
-          3 * px,
-          0.7,
-          WIND + 1,
-        );
-      }
-      const beat = Math.floor(now / 120) + h.id * 13;
-      if (beat % 11 === 0) {
-        const rand = mulberry(beat * 17 + h.id);
-        this.sparks(
-          h.x + (rand() - 0.5) * h.radius,
-          h.y + (rand() - 0.5) * h.radius,
-          4,
-          h.radius * 0.2,
-          beat,
-          0.9,
-          px,
         );
       }
     }

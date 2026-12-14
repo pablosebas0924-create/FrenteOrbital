@@ -1,5 +1,5 @@
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
-import { nightLevel } from "./render/FrenteFx";
+import { frenteFx, nightLevel } from "./render/FrenteFx";
 import { TRAIL_TYPES } from "./render/types";
 import type { GameView, PlayerView } from "./view";
 
@@ -22,12 +22,16 @@ const NIGHT_VISION = 22;
  * never the simulation):
  *  - submarines are only ever drawn for their owner;
  *  - at night, enemy ships and planes far from your territory and units are
- *    hidden.
+ *    hidden;
+ *  - inside a hurricane nobody else's ships, planes or saucers show: the
+ *    storm's clouds (HurricaneCloudPass) cover it, and their health bars,
+ *    lights and wakes must not give them away through the clouds.
  * Returns the ids of the units not to draw.
  */
 export function hiddenUnitIds(game: GameView): Set<number> {
   const hidden = new Set<number>();
   const me = game.myPlayer();
+  hideInsideHurricanes(game, me, hidden);
   // Spectators see everything, and so does a defeated player who stays to
   // watch: with no land or units left, the dark would hide every ship.
   if (me === null || !me.isAlive()) return hidden;
@@ -82,6 +86,34 @@ export function hiddenUnitIds(game: GameView): Set<number> {
     hidden.add(u.id());
   }
   return hidden;
+}
+
+/** Mobile units the hurricane clouds hide (structures are just covered). */
+const STORM_HIDDEN: ReadonlySet<UnitType> = new Set([
+  ...NIGHT_HIDDEN,
+  UnitType.AlienShip,
+]);
+
+function hideInsideHurricanes(
+  game: GameView,
+  me: PlayerView | null,
+  hidden: Set<number>,
+): void {
+  const storms = frenteFx.hurricanes;
+  if (storms.length === 0) return;
+  for (const u of game.units(...STORM_HIDDEN)) {
+    if (!u.isActive() || u.owner() === me) continue;
+    const x = game.x(u.tile());
+    const y = game.y(u.tile());
+    for (const h of storms) {
+      const dx = x - h.x;
+      const dy = y - h.y;
+      if (dx * dx + dy * dy <= h.radius * h.radius) {
+        hidden.add(u.id());
+        break;
+      }
+    }
+  }
 }
 
 function cellKey(cx: number, cy: number): number {

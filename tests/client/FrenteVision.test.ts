@@ -1,5 +1,6 @@
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
 import { hiddenUnitIds, trailUnitIds } from "../../src/client/FrenteVision";
+import { frenteFx } from "../../src/client/render/FrenteFx";
 import type { GameView } from "../../src/client/view";
 
 const W = 200;
@@ -108,5 +109,27 @@ describe("Frente Orbital fog of war", () => {
     const out: number[] = [];
     trailUnitIds(units as never, new Set([10]), out);
     expect(out).toEqual([11]);
+  });
+
+  test("nobody sees what happens inside a hurricane but the owner", () => {
+    const me = player(1);
+    const enemy = player(2);
+    const inStorm = unit(10, UnitType.Warship, enemy, 100, 100);
+    const mine = unit(11, UnitType.Warship, me, 102, 100);
+    const outside = unit(12, UnitType.Warship, enemy, 5, 100);
+    frenteFx.hurricanes = [{ id: 1, x: 100, y: 100, radius: 10, strength: 60 }];
+    try {
+      // Even a spectator can't see through the clouds.
+      for (const viewer of [me, null]) {
+        const hidden = hiddenUnitIds(
+          fakeGame(viewer, [inStorm, mine, outside]),
+        );
+        expect(hidden.has(10)).toBe(true);
+        expect(hidden.has(12)).toBe(false);
+      }
+      expect(hiddenUnitIds(fakeGame(me, [mine])).has(11)).toBe(false);
+    } finally {
+      frenteFx.hurricanes = [];
+    }
   });
 });
