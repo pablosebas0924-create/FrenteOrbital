@@ -203,6 +203,7 @@ export class PlayerImpl implements Player {
   private lastEmbargoAllTick: Tick = -1;
   private _alliesOnlyTrade = false;
   private _alien = false;
+  private _railgunFiredAt: number | null = null;
   private _tech: TechLevels = noTech();
   private _research: {
     branch: TechBranch;
@@ -1303,6 +1304,14 @@ export class PlayerImpl implements Player {
     return this._alien;
   }
 
+  railgunFiredAt(): number | null {
+    return this._railgunFiredAt;
+  }
+
+  setRailgunFiredAt(tick: number): void {
+    this._railgunFiredAt = tick;
+  }
+
   setAlien(alien: boolean): void {
     this._alien = alien;
   }
@@ -2275,6 +2284,7 @@ export class PlayerImpl implements Player {
       alliesOnlyTrade: this._alliesOnlyTrade,
       frente: { ...this._frente },
       alien: this._alien,
+      railgunFiredAt: this._railgunFiredAt,
       tech: { ...this._tech },
       research: this._research === null ? null : { ...this._research },
       incomingAttacks: this._incomingAttacks.map((a) => w.attack(a)),
@@ -2360,6 +2370,7 @@ export class PlayerImpl implements Player {
       ? { ...s.frente }
       : { destroyed: 0, lost: 0, maxTiles: 0, bombs: 0, railgunShots: 0 };
     this._alien = s.alien ?? false;
+    this._railgunFiredAt = s.railgunFiredAt ?? null;
     this._tech = { ...noTech(), ...s.tech };
     this._research = s.research ? { ...s.research } : null;
     this._incomingAttacks = s.incomingAttacks.map((i) => r.attack(i));
@@ -2447,6 +2458,7 @@ export const PlayerSnapshot = snapshotType({
       })
       .optional(),
     alien: z.boolean().optional(),
+    railgunFiredAt: z.number().int().nullable().optional(),
     tech: z
       .object({
         naval: zInt(),

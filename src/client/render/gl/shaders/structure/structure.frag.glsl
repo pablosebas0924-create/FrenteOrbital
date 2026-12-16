@@ -116,8 +116,20 @@ float sdPolygon(vec2 p, float R, float n, float rot) {
 
 // Per-structure-type shape SDF.
 // Atlas indices: 0=City, 1=Port, 2=Factory, 3=DefensePost, 4=SAM, 5=Silo,
-// 6=Airport, 7=Military Base, 8=Railgun, 9=Pulse Shield (Frente Orbital)
+// 6=Airport, 7=Military Base, 8=Railgun, 9=Pulse Shield (Frente Orbital),
+// 10=alien spire, 11=alien beam tower (the aliens' own buildings)
 float shapeSDF(vec2 p, float R) {
+  if (vAtlasIdx > 10.5) {
+    // Beam tower → an organic, rippling disc.
+    float a = atan(p.y, p.x);
+    return length(p) - R * (0.88 + 0.09 * sin(a * 7.0 + uTime * 1.5));
+  }
+  if (vAtlasIdx > 9.5) {
+    // Spire → a sharp four-pointed crystal.
+    float a = atan(p.y, p.x);
+    float k = pow(abs(cos(a * 2.0)), 3.0);
+    return (length(p) - R * (0.62 + 0.38 * k)) * 0.8;
+  }
   if (vAtlasIdx > 8.5)
     return sdPolygon(p, R, 7.0, PI * 0.5);    // Pulse Shield → heptagon
   if (vAtlasIdx > 7.5)
@@ -212,6 +224,14 @@ void main() {
     borderColor.rgb = mix(borderColor.rgb, tierCol, 0.85);
   }
 
+  // Frente Orbital: alien buildings — a black hull, a pulsing green glow.
+  bool alien = vAtlasIdx > 9.5;
+  float alienPulse = 0.5 + 0.5 * sin(uTime * 2.6 + vOwnerID);
+  if (alien && vUnderConstruction < 0.5 && uAltView == 0) {
+    fillColor.rgb = vec3(0.035, 0.07, 0.04);
+    borderColor.rgb = mix(vec3(0.25, 0.85, 0.15), vec3(0.7, 1.0, 0.5), alienPulse);
+  }
+
   vec4 bgColor = mix(borderColor, fillColor, borderMask);
 
   // Sample icon from atlas (white on transparent)
@@ -250,6 +270,9 @@ void main() {
       glyphColor =
         fillLum < 0.25 ? uIconColor : darken(fillColor.rgb, uIconDarken);
     }
+  }
+  if (alien && uAltView == 0) {
+    glyphColor = mix(vec3(0.4, 1.0, 0.25), vec3(0.85, 1.0, 0.7), alienPulse);
   }
   vec3 finalRGB = mix(bgColor.rgb, glyphColor, iconAlpha);
 

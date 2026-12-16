@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Append the Frente Orbital structure icons (Airport, Military Base,
-Railgun, Pulse Shield) to
+Railgun, Pulse Shield, and the aliens' spire and beam tower) to
 resources/atlases/icon-atlas.png (64px white icons, one column each).
 
 Needs rsvg-convert. Usage: python3 scripts/frente/build_icon_atlas.py
@@ -21,6 +21,8 @@ EXTRA = [
     "MilitaryBaseIconWhite.svg",
     "RailgunIconWhite.svg",
     "PulseShieldIconWhite.svg",
+    "AlienSpireIconWhite.svg",
+    "AlienBeamIconWhite.svg",
 ]
 
 

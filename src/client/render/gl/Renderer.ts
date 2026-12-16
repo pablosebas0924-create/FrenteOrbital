@@ -45,6 +45,7 @@ import { HurricaneCloudPass } from "./passes/HurricaneCloudPass";
 import { LightmapPass } from "./passes/LightmapPass";
 import { LightningPass } from "./passes/LightningPass";
 import { MapLayerPass } from "./passes/MapLayerPass";
+import { MothershipPass } from "./passes/MothershipPass";
 import { MoveIndicatorPass } from "./passes/MoveIndicatorPass";
 import { NamePass } from "./passes/name-pass";
 import { NightCompositePass } from "./passes/NightCompositePass";
@@ -147,6 +148,7 @@ export class GPURenderer {
   private moveIndicatorPass: MoveIndicatorPass;
   private lightningPass: LightningPass;
   private hurricaneCloudPass: HurricaneCloudPass;
+  private mothershipPass: MothershipPass;
   private nukeTrajectoryPass: NukeTrajectoryPass;
   private nukeTelegraphPass: NukeTelegraphPass;
   private emZones = new Float32Array(24);
@@ -601,6 +603,7 @@ export class GPURenderer {
     this.moveIndicatorPass = new MoveIndicatorPass(gl, this.settings);
     this.lightningPass = new LightningPass(gl, this.mapW);
     this.hurricaneCloudPass = new HurricaneCloudPass(gl);
+    this.mothershipPass = new MothershipPass(gl);
     this.nukeTrajectoryPass = new NukeTrajectoryPass(gl, this.settings);
     this.nukeTelegraphPass = new NukeTelegraphPass(gl, this.settings);
 
@@ -1444,6 +1447,8 @@ export class GPURenderer {
     // and labels included, so what happens under a storm can't be seen.
     // Alt view (the strategic overlay) still shows the map clean.
     if (!this.altView) this.hurricaneCloudPass.draw(cam);
+    // The alien saucers fly above even the storms.
+    if (!this.altView) this.mothershipPass.draw(cam);
 
     gl.disable(gl.BLEND);
   }
@@ -1561,6 +1566,7 @@ export class GPURenderer {
     this.moveIndicatorPass.dispose();
     this.lightningPass.dispose();
     this.hurricaneCloudPass.dispose();
+    this.mothershipPass.dispose();
     this.nukeTrajectoryPass.dispose();
     this.nukeTelegraphPass.dispose();
     this.barPass.dispose();

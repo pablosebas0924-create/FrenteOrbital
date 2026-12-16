@@ -47,7 +47,19 @@ export interface FxShock {
   dur?: number;
 }
 
+/** Alien saucers coming down from the sky onto their landing sites. */
+export interface FxMothership {
+  sites: { x: number; y: number }[];
+  /** Saucer size in tiles (half its width). */
+  size: number;
+  /** performance.now() when they appeared. */
+  at: number;
+  /** How long (ms) until they touch down. */
+  descent: number;
+}
+
 export const frenteFx = {
+  motherships: [] as FxMothership[],
   storms: [] as FxStorm[],
   fires: [] as FxStorm[],
   hurricanes: [] as FxHurricane[],
@@ -56,6 +68,8 @@ export const frenteFx = {
   shocks: [] as FxShock[],
   /** 0 = full day, 1 = deep night. */
   night: 0,
+  /** smallIDs of the alien factions (their buildings are drawn their way). */
+  alienOwners: new Set<number>(),
   /** Units the fog of war hides (enemy submarines, enemies in the dark). */
   hidden: new Set<number>(),
   /** Screen shake left (ms timestamp until which the camera shakes). */
@@ -63,6 +77,7 @@ export const frenteFx = {
   /** What the camera shows (world tiles), for sound attenuation. */
   view: { cx: 0, cy: 0, halfW: 1e9, halfH: 1e9 },
   reset(): void {
+    this.motherships = [];
     this.storms = [];
     this.fires = [];
     this.hurricanes = [];
@@ -71,6 +86,7 @@ export const frenteFx = {
     this.shocks = [];
     this.night = 0;
     this.hidden = new Set();
+    this.alienOwners = new Set();
     this.shakeUntil = 0;
   },
   hasAnything(): boolean {
@@ -80,7 +96,8 @@ export const frenteFx = {
       this.hurricanes.length > 0 ||
       this.ash.length > 0 ||
       this.pulses.length > 0 ||
-      this.shocks.length > 0
+      this.shocks.length > 0 ||
+      this.motherships.length > 0
     );
   },
 };

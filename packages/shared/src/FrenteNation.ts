@@ -154,6 +154,39 @@ export function frenteFlagDataUrl(d: FrenteNation): string {
   return "data:image/svg+xml;utf8," + encodeURIComponent(frenteFlagSvg(d));
 }
 
+/**
+ * The aliens fly no flag: their emblem is a glossy green alien head with
+ * big black eyes, on a clear field, the size of a flag (60×40).
+ */
+export function alienEmblemSvg(): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40" width="60" height="40">
+<defs>
+<radialGradient id="h" cx="0.38" cy="0.28" r="0.8">
+<stop offset="0" stop-color="#d6ff8a"/><stop offset="0.35" stop-color="#7fdc3a"/>
+<stop offset="0.8" stop-color="#2f9418"/><stop offset="1" stop-color="#17520b"/>
+</radialGradient>
+<radialGradient id="e" cx="0.4" cy="0.35" r="0.75">
+<stop offset="0" stop-color="#2c4a22"/><stop offset="0.55" stop-color="#0b140a"/>
+<stop offset="1" stop-color="#000"/>
+</radialGradient>
+</defs>
+<path d="M30 1.5C43.5 1.5 47 12.5 43 21.5C39.5 29.5 34 38.5 30 38.5C26 38.5 20.5 29.5 17 21.5C13 12.5 16.5 1.5 30 1.5Z" fill="url(#h)" stroke="#0f3a07" stroke-width="0.9"/>
+<ellipse cx="23.2" cy="20.5" rx="6.6" ry="3.5" transform="rotate(32 23.2 20.5)" fill="url(#e)"/>
+<ellipse cx="36.8" cy="20.5" rx="6.6" ry="3.5" transform="rotate(-32 36.8 20.5)" fill="url(#e)"/>
+<ellipse cx="21.6" cy="18.9" rx="1.6" ry="0.9" transform="rotate(32 21.6 18.9)" fill="#fff" opacity="0.85"/>
+<ellipse cx="35.2" cy="18.9" rx="1.6" ry="0.9" transform="rotate(-32 35.2 18.9)" fill="#fff" opacity="0.85"/>
+<ellipse cx="25.4" cy="22.6" rx="1.2" ry="0.5" transform="rotate(32 25.4 22.6)" fill="#9cff6a" opacity="0.5"/>
+<ellipse cx="39" cy="22.6" rx="1.2" ry="0.5" transform="rotate(-32 39 22.6)" fill="#9cff6a" opacity="0.5"/>
+<circle cx="29" cy="29.2" r="0.45" fill="#14400a"/><circle cx="31" cy="29.2" r="0.45" fill="#14400a"/>
+<path d="M27.6 32.6Q30 33.8 32.4 32.6" fill="none" stroke="#14400a" stroke-width="0.6" stroke-linecap="round"/>
+<ellipse cx="24.5" cy="7.5" rx="6" ry="2.6" transform="rotate(-18 24.5 7.5)" fill="#fff" opacity="0.4"/>
+</svg>`;
+}
+
+export function alienEmblemDataUrl(): string {
+  return "data:image/svg+xml;utf8," + encodeURIComponent(alienEmblemSvg());
+}
+
 /** A colour from an index, spread around the hue wheel. */
 function hueColor(index: number, sat: number, light: number): string {
   const h = (index * 137.508) % 360;

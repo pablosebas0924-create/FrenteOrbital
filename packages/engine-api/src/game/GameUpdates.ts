@@ -231,6 +231,7 @@ export type FrenteEventKind =
   | "shield_up"
   // Submarines and aliens
   | "sub_sunk"
+  | "alien_incoming"
   | "alien_start"
   | "alien_end"
   | "alien_bounty"

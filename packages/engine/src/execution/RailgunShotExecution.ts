@@ -196,6 +196,8 @@ export class RailgunShotExecution implements Execution {
       .units(UnitType.Railgun)
       .find((g) => g.tile() === spawn && !g.isInCooldown());
     gun?.launch();
+    // The reload belongs to the player, not the gun (see RailgunExecution).
+    if (gun !== undefined) this.player.setRailgunFiredAt(this.mg.ticks());
     this.gun = gun ?? null;
     this.chargeLeft = mg.config().railgunChargeTicks();
     this.shot = this.player.buildUnit(UnitType.RailgunShot, spawn, {

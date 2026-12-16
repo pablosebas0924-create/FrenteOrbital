@@ -35,6 +35,7 @@ import { TerrainMapData } from "@openfront/engine-lib/game/TerrainMapLoader";
 import { TerraNulliusImpl } from "@openfront/engine-lib/game/TerraNulliusImpl";
 import { UnitGrid } from "@openfront/engine-lib/game/UnitGrid";
 import {
+  alienEmblemDataUrl,
   frenteDesignKey,
   frenteFlagDataUrl,
   type FrenteNation,
@@ -84,7 +85,7 @@ export class GameView implements GameLike {
     smallID: number,
     id?: string,
   ): PlayerCosmetics {
-    // The alien invaders: toxic green, a black field and a ring "eye".
+    // The aliens: toxic green, and no flag — their emblem, an alien head.
     if (id?.startsWith("ALIENS")) {
       const alien: FrenteNation = {
         colors: ["#39ff14", "#0b0f0b", "#b4ff9a"],
@@ -93,7 +94,7 @@ export class GameView implements GameLike {
       };
       return {
         frente: alien,
-        flag: frenteFlagDataUrl(alien),
+        flag: alienEmblemDataUrl(),
         color: { color: alien.colors[0] },
       };
     }

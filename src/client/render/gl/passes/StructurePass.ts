@@ -14,6 +14,7 @@
  *   FrameSnapshot.units → filter structures → instance VBO → GPU
  */
 
+import { frenteFx } from "../../FrenteFx";
 import type { GhostPreviewData, RendererConfig, UnitState } from "../../types";
 import {
   UT_AIRPORT,
@@ -63,7 +64,14 @@ const STRUCTURE_ORDER = [
   UT_PULSE_SHIELD,
 ] as const;
 
-const ATLAS_COLS = STRUCTURE_ORDER.length;
+/**
+ * Frente Orbital: the aliens' buildings look nothing like ours — their own
+ * columns after ours: a spire (their defence posts, and anything else they
+ * hold) and a beam tower (their SAMs).
+ */
+const ALIEN_SPIRE_COL = STRUCTURE_ORDER.length;
+const ALIEN_BEAM_COL = STRUCTURE_ORDER.length + 1;
+const ATLAS_COLS = STRUCTURE_ORDER.length + 2;
 
 // ---------------------------------------------------------------------------
 // Instance data layout
@@ -126,6 +134,9 @@ export class StructurePass {
 
   /** unitType string → atlas column index (0–5) */
   private typeToAtlasCol = new Map<string, number>();
+  /** Frente Orbital: whose structures were last drawn as alien. */
+  private alienOwners: ReadonlySet<number> = new Set();
+  private lastUnits: Map<number, UnitState> | null = null;
   private mapW: number;
 
   /** Build-button hover highlight: bitmask of atlas columns (0 = off). */
@@ -315,11 +326,17 @@ export class StructurePass {
 
   updateStructures(units: Map<number, UnitState>): void {
     let count = 0;
+    this.lastUnits = units;
+    this.alienOwners = frenteFx.alienOwners;
 
     for (const unit of units.values()) {
       if (!unit.isActive) continue;
-      const atlasIdx = this.typeToAtlasCol.get(unit.unitType);
+      let atlasIdx = this.typeToAtlasCol.get(unit.unitType);
       if (atlasIdx === undefined) continue;
+      if (this.alienOwners.has(unit.ownerID)) {
+        atlasIdx =
+          unit.unitType === UT_SAM_LAUNCHER ? ALIEN_BEAM_COL : ALIEN_SPIRE_COL;
+      }
 
       this.instanceBuf.ensureCapacity(count + 1);
 
@@ -378,6 +395,10 @@ export class StructurePass {
   }
 
   draw(cameraMatrix: Float32Array, zoom: number): void {
+    // New alien factions since the structures were last laid out.
+    if (this.alienOwners !== frenteFx.alienOwners && this.lastUnits !== null) {
+      this.updateStructures(this.lastUnits);
+    }
     const hasGhost =
       this.ghost !== null && this.typeToAtlasCol.has(this.ghost.ghostType);
     if (this.instanceCount === 0 && !hasGhost) return;
@@ -403,6 +424,10 @@ export class StructurePass {
       scales[i] = cfg?.scale ?? 1.0;
       fills[i] = cfg?.iconFill ?? 0.6;
     }
+    scales[ALIEN_SPIRE_COL] = 1.25;
+    fills[ALIEN_SPIRE_COL] = 0.62;
+    scales[ALIEN_BEAM_COL] = 1.1;
+    fills[ALIEN_BEAM_COL] = 0.62;
     gl.uniform1fv(this.uShapeScales, scales);
     gl.uniform1fv(this.uIconFills, fills);
 

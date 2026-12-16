@@ -12,6 +12,7 @@ import {
 import { IntentSchema } from "@openfront/engine-api/Schemas";
 import { Config } from "@openfront/engine-lib/configuration/Config";
 import {
+  ALIEN_DESCENT_TICKS,
   AlienInvasionExecution,
   ALIEN_NAME,
   alienPlayerId,
@@ -157,6 +158,31 @@ describe("Frente Orbital — air and space", () => {
     expect(game.units(UnitType.EMField)).toHaveLength(1);
     executeTicks(game, game.config().railgunCooldown());
     expect(gun.isInCooldown()).toBe(false);
+  });
+
+  test("scrapping the railgun and building another doesn't skip its reload", () => {
+    constructionExecution(game, attacker, 10, 10, UnitType.Railgun);
+    constructionExecution(game, defender, 175, 175, UnitType.City);
+    constructionExecution(game, attacker, 175, 175, UnitType.RailgunShot);
+    const firedAt = attacker.railgunFiredAt();
+    expect(firedAt).not.toBeNull();
+    executeTicks(game, game.config().railgunChargeTicks() + 30);
+
+    // Scrap it and put up a new one at once: still reloading.
+    attacker.units(UnitType.Railgun)[0].delete(false);
+    executeTicks(game, 2);
+    constructionExecution(game, attacker, 20, 20, UnitType.Railgun);
+    const fresh = attacker.units(UnitType.Railgun)[0];
+    expect(fresh.isInCooldown()).toBe(true);
+    constructionExecution(game, attacker, 160, 160, UnitType.RailgunShot);
+    expect(game.units(UnitType.RailgunShot)).toHaveLength(0);
+
+    // Reloaded on the original schedule, not a fresh one.
+    executeTicks(
+      game,
+      game.config().railgunCooldown() - (game.ticks() - firedAt!) + 2,
+    );
+    expect(fresh.isInCooldown()).toBe(false);
   });
 
   test("the EM zone locks the land, shrinks for 5 minutes and is gone", () => {
@@ -952,6 +978,54 @@ describe("Frente Orbital — tech tree and aliens", () => {
     const gold = attacker.gold();
     ships[0].modifyHealth(-100_000, attacker);
     expect(attacker.gold() - gold).toBe(game.config().alienBounty());
+  });
+
+  test("a mothership drops them on several random places, with buildings of their own", async () => {
+    await landGame();
+    game.addExecution(new PlayerExecution(attacker));
+    game.addExecution(new PlayerExecution(defender));
+    // A city of ours where they may come down.
+    constructionExecution(game, defender, 170, 170, UnitType.City);
+    const kinds: FrenteEventUpdate[] = [];
+    const add = game.addUpdate.bind(game);
+    game.addUpdate = (u: GameUpdate) => {
+      if (u.type === GameUpdateType.FrenteEvent) {
+        kinds.push(u as FrenteEventUpdate);
+      }
+      add(u);
+    };
+    // Not a test landing: the mothership shows up first.
+    game.config().gameConfig().alienInvasion = {
+      enabled: true,
+      chance: 100,
+      minute: 1,
+    };
+    game.addExecution(new AlienInvasionExecution(false, 4242));
+    executeTicks(game, 605);
+    const incoming = kinds.find((e) => e.kind === "alien_incoming");
+    expect(incoming).toBeDefined();
+    expect(game.players().some((p) => p.isAlien())).toBe(false);
+    const sites = incoming!.points!;
+    expect(sites.length).toBeGreaterThanOrEqual(2);
+    // Then they come down at every site.
+    executeTicks(game, ALIEN_DESCENT_TICKS + 2);
+    const alien = game.players().find((p) => p.isAlien())!;
+    expect(alien.name()).toBe("Aliens");
+    for (const t of sites) expect(game.owner(t)).toBe(alien);
+    // Their own spire and beam tower at each site, and none of ours.
+    const own = alien.units(UnitType.DefensePost, UnitType.SAMLauncher);
+    expect(own.length).toBe(sites.length * 2);
+    // A human structure they take is torn down.
+    const city = defender.units(UnitType.City)[0];
+    if (city !== undefined) {
+      alien.conquer(city.tile());
+      executeTicks(game, 12);
+      expect(alien.units(UnitType.City)).toHaveLength(0);
+      expect(city.isActive()).toBe(false);
+    }
+    expect(
+      alien.units(UnitType.DefensePost, UnitType.SAMLauncher),
+    ).toHaveLength(sites.length * 2);
   });
 
   test("where the aliens land depends on the game, not the map", async () => {

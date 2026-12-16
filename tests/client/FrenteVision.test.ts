@@ -75,6 +75,18 @@ describe("Frente Orbital fog of war", () => {
     expect(hidden.has(11)).toBe(false);
   });
 
+  test("at night, warships and carriers stay visible, yours and theirs", () => {
+    const me = player(1);
+    const enemy = player(2);
+    const theirWarship = unit(10, UnitType.Warship, enemy, 150, 100);
+    const theirCarrier = unit(11, UnitType.AircraftCarrier, enemy, 160, 100);
+    const myWarship = unit(12, UnitType.Warship, me, 190, 190);
+    const hidden = hiddenUnitIds(
+      fakeGame(me, [theirWarship, theirCarrier, myWarship]),
+    );
+    expect(hidden.size).toBe(0);
+  });
+
   test("at night, your own units see enemy ships close to them", () => {
     const me = player(1);
     const enemy = player(2);

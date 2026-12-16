@@ -128,7 +128,7 @@ export class SoundEffectController implements Controller {
 
     // Frente Orbital: natural phenomena, shields, aliens.
     for (const e of updates[GameUpdateType.FrenteEvent] ?? []) {
-      if (e.kind === "alien_start") {
+      if (e.kind === "alien_incoming") {
         this.emit("alien-alarm");
         continue;
       }

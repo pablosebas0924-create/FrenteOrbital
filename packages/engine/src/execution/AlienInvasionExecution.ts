@@ -23,6 +23,7 @@ import type {
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
 import { AttackExecution } from "./AttackExecution";
+import { structureExecution } from "./ConstructionExecution";
 import { PlayerExecution } from "./PlayerExecution";
 import { flyToward, frenteEvent } from "./StrikeUtil";
 
@@ -38,7 +39,7 @@ export const ALIEN_ID = "ALIENS00";
 export function alienPlayerId(n: number): string {
   return n <= 1 ? ALIEN_ID : `ALIENS${String(n).padStart(2, "0")}`;
 }
-export const ALIEN_NAME = "Invasores";
+export const ALIEN_NAME = "Aliens";
 
 /** The invasion lands this many ticks (min, max) after the game starts. */
 const LANDING_WINDOW: [number, number] = [12 * 60 * 10, 22 * 60 * 10];
@@ -46,15 +47,27 @@ const LANDING_WINDOW: [number, number] = [12 * 60 * 10, 22 * 60 * 10];
 const ATTACK_TICKS = 30;
 /** A new alien ship launches this often while they hold land. */
 const SHIP_TICKS = 600;
+/**
+ * Between the mothership showing up in the sky ("alien_incoming") and the
+ * aliens touching down: the clients play the mothership crossing the sky
+ * and beaming the pods down meanwhile.
+ */
+export const ALIEN_DESCENT_TICKS = 80;
+/** The alien structures that go up at every landing site. */
+const ALIEN_STRUCTURES = [UnitType.DefensePost, UnitType.SAMLauncher] as const;
 
 /**
  * Frente Orbital — alien invasion. In some games (Config.alienInvasion:
- * chance and strength), halfway through, a neutral alien faction lands on
- * someone's territory, announced in the battle feed with its own alarm. It
- * attacks every nation around it and its flying saucers hunt ships, planes
- * and structures. Nobody can ally with it; shooting down a saucer pays a
- * bounty (UnitImpl). It ends when the aliens lose all their land, or when
- * they leave after a while (taking their saucers with them).
+ * chance and strength), halfway through, a mothership appears in the sky
+ * ("alien_incoming", with its own alarm) and drops the aliens on several
+ * random places of the map. They are a neutral faction from another world:
+ * no flag, their own buildings (a defence spire and a beam tower at every
+ * landing site, drawn differently by the clients) and no use for ours —
+ * any human structure they capture is torn down. They attack every nation
+ * around them and their flying saucers hunt ships, planes and structures.
+ * Nobody can ally with them; shooting down a saucer pays a bounty
+ * (UnitImpl). It ends when the aliens lose all their land, or when they
+ * leave after a while (taking their saucers with them).
  */
 export class AlienInvasionExecution implements Execution {
   private active = true;
@@ -64,6 +77,11 @@ export class AlienInvasionExecution implements Execution {
   private endTick = -1;
   private alien: Player | null = null;
   private lastShip = 0;
+  /** Where the pods come down (chosen when the mothership appears). */
+  private sites: TileRef[] = [];
+  private dropTick = -1;
+  /** Ids of the structures the aliens built (the rest they tear down). */
+  private own = new Set<number>();
 
   /**
    * `landNow`: the invasion comes right away (tests). `seed` comes from the
@@ -96,7 +114,11 @@ export class AlienInvasionExecution implements Execution {
 
   tick(ticks: number): void {
     if (this.alien === null) {
-      if (ticks >= this.landingTick) this.land(ticks);
+      if (this.sites.length === 0) {
+        if (ticks >= this.landingTick) this.approach(ticks);
+      } else if (ticks >= this.dropTick) {
+        this.land(ticks);
+      }
       return;
     }
     const alien = this.alien;
@@ -111,6 +133,7 @@ export class AlienInvasionExecution implements Execution {
       return;
     }
     if (ticks % ATTACK_TICKS === 0) this.attack();
+    if (ticks % 10 === 0) this.tearDownCaptured();
     const maxShips = this.shipCount() + 2;
     if (
       ticks - this.lastShip >= SHIP_TICKS &&
@@ -131,30 +154,53 @@ export class AlienInvasionExecution implements Execution {
     return this.strength(3);
   }
 
-  private land(ticks: number): void {
+  /** How many pods the mothership drops (2–6, more with strength). */
+  private podCount(): number {
+    return Math.min(6, Math.max(2, this.strength(3)));
+  }
+
+  /** The mothership appears: pick the landing sites and announce it. */
+  private approach(ticks: number): void {
     const mg = this.mg;
     // Mountains and other impassable terrain can't be owned.
     const landable = (t: TileRef) => mg.isLand(t) && !mg.isImpassable(t);
-    // Land on someone's territory: it's an invasion.
-    let site: TileRef | null = null;
-    for (let i = 0; i < 300 && site === null; i++) {
+    const spread = Math.floor(Math.min(mg.width(), mg.height()) / 6);
+    const sites: TileRef[] = [];
+    const want = this.podCount();
+    for (let i = 0; i < 600 && sites.length < want; i++) {
       const t = mg.ref(
         this.random.nextInt(0, mg.width()),
         this.random.nextInt(0, mg.height()),
       );
-      if (mg.isLand(t) && mg.owner(t).isPlayer()) site = t;
+      if (!landable(t)) continue;
+      // Spread out over the map; late in the search, settle for less room.
+      const room = i < 400 ? spread : Math.floor(spread / 3);
+      if (sites.some((s) => mg.manhattanDist(s, t) < room)) continue;
+      sites.push(t);
     }
-    for (let i = 0; i < 300 && site === null; i++) {
-      const t = mg.ref(
-        this.random.nextInt(0, mg.width()),
-        this.random.nextInt(0, mg.height()),
-      );
-      if (landable(t)) site = t;
-    }
-    if (site === null) {
+    if (sites.length === 0) {
       this.active = false;
       return;
     }
+    this.sites = sites;
+    this.dropTick = this.landNow ? ticks : ticks + ALIEN_DESCENT_TICKS;
+    // The label: in how many ticks they touch down (the clients' animation).
+    frenteEvent(
+      mg,
+      "alien_incoming",
+      null,
+      null,
+      sites[0],
+      String(this.landNow ? 0 : ALIEN_DESCENT_TICKS),
+      sites,
+    );
+    if (this.landNow) this.land(ticks);
+  }
+
+  private land(ticks: number): void {
+    const mg = this.mg;
+    const landable = (t: TileRef) => mg.isLand(t) && !mg.isImpassable(t);
+    const site = this.sites[0];
     let n = 1;
     while (mg.hasPlayer(alienPlayerId(n))) n++;
     const id = alienPlayerId(n);
@@ -165,11 +211,14 @@ export class AlienInvasionExecution implements Execution {
         : null;
     const alien = mg.addNation(info, team);
     alien.setAlien(true);
+    // Each pod takes a patch of land around it, whoever held it.
     const radius = this.strength(
-      Math.max(8, Math.floor(Math.min(mg.width(), mg.height()) / 25)),
+      Math.max(5, Math.floor(Math.min(mg.width(), mg.height()) / 40)),
     );
-    for (const t of mg.circleSearch(site, radius, landable)) {
-      alien.conquer(t);
+    for (const pod of this.sites) {
+      for (const t of mg.circleSearch(pod, radius, landable)) {
+        alien.conquer(t);
+      }
     }
     alien.setSpawnTile(site);
     // As many troops as the average nation, and then some.
@@ -182,13 +231,55 @@ export class AlienInvasionExecution implements Execution {
     mg.addExecution(new PlayerExecution(alien));
     this.alien = alien;
     this.endTick = ticks + mg.config().alienInvasionTicks();
+    this.tearDownCaptured();
+    this.raiseStructures(radius);
     for (let i = 0; i < this.shipCount(); i++) this.launchShip(ticks);
-    frenteEvent(mg, "alien_start", alien, null, site, "alien");
+    frenteEvent(
+      mg,
+      "alien_start",
+      alien,
+      null,
+      site,
+      String(this.sites.length),
+      this.sites,
+    );
+  }
+
+  /** Their own buildings at every landing site: a spire and a beam tower. */
+  private raiseStructures(radius: number): void {
+    const mg = this.mg;
+    const alien = this.alien!;
+    for (const pod of this.sites) {
+      if (mg.owner(pod) !== alien) continue;
+      const spots = [...mg.circleSearch(pod, Math.max(2, radius - 1))]
+        .filter((t) => mg.owner(t) === alien)
+        .sort((a, b) => mg.manhattanDist(pod, a) - mg.manhattanDist(pod, b));
+      ALIEN_STRUCTURES.forEach((type, i) => {
+        // The spire on the pod, the tower a few tiles off.
+        const tile = i === 0 ? pod : spots[Math.min(spots.length - 1, 6)];
+        if (tile === undefined) return;
+        const unit = alien.buildUnit(type, tile, {});
+        this.own.add(unit.id());
+        mg.addExecution(structureExecution(unit));
+      });
+    }
+  }
+
+  /** They have no use for our buildings: whatever they capture comes down. */
+  private tearDownCaptured(): void {
+    const alien = this.alien;
+    if (alien === null) return;
+    for (const u of alien.units()) {
+      if (Structures.has(u.type()) && !this.own.has(u.id())) u.delete(false);
+    }
   }
 
   private launchShip(ticks: number): void {
     const alien = this.alien!;
-    const home = alien.spawnTile();
+    // From one of the landing sites they still hold.
+    const held = this.sites.filter((t) => this.mg.owner(t) === alien);
+    const home =
+      held.length > 0 ? this.random.randElement(held) : alien.spawnTile();
     if (home === undefined) return;
     this.lastShip = ticks;
     const ship = alien.buildUnit(UnitType.AlienShip, home, {});
@@ -241,6 +332,9 @@ export class AlienInvasionExecution implements Execution {
       endTick: this.endTick,
       alien: this.alien === null ? null : w.player(this.alien),
       lastShip: this.lastShip,
+      sites: [...this.sites],
+      dropTick: this.dropTick,
+      own: [...this.own].sort((a, b) => a - b),
     });
   }
 
@@ -256,6 +350,9 @@ export class AlienInvasionExecution implements Execution {
     this.endTick = s.endTick;
     this.alien = s.alien === null ? null : r.player(s.alien);
     this.lastShip = s.lastShip;
+    this.sites = s.sites ?? [];
+    this.dropTick = s.dropTick ?? -1;
+    this.own = new Set(s.own ?? []);
   }
 }
 
@@ -412,6 +509,9 @@ const AlienInvasionStateSchema = z.object({
   endTick: zInt(),
   alien: zPlayerRef().nullable(),
   lastShip: zInt(),
+  sites: z.array(zInt()).optional(),
+  dropTick: zInt().optional(),
+  own: z.array(zInt()).optional(),
 });
 type AlienInvasionState = z.infer<typeof AlienInvasionStateSchema>;
 

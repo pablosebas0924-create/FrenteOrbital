@@ -116,6 +116,15 @@ export class FrenteBattleFeed extends LitElement implements Controller {
     for (const e of updates[GameUpdateType.FrenteEvent] ?? []) {
       this.onEvent(e);
     }
+    // Which players are aliens (their buildings are drawn differently);
+    // also picks them up in a replay or after joining late.
+    if (this.game.ticks() % 10 === 0) {
+      const ids = new Set<number>();
+      for (const p of this.game.players()) {
+        if (p.id().startsWith("ALIENS")) ids.add(p.smallID());
+      }
+      if (ids.size !== frenteFx.alienOwners.size) frenteFx.alienOwners = ids;
+    }
     // Day and night. What the dark and the sea hide is worked out in
     // GameView.update, before the units are drawn.
     frenteFx.night = currentNight(this.game);
@@ -324,8 +333,47 @@ export class FrenteBattleFeed extends LitElement implements Controller {
             : html`${t("sub_lost")} ${A}`,
         };
         break;
-      case "alien_start":
-        this.shock(e, "alien", 30);
+      case "alien_incoming": {
+        // The mothership: a saucer comes down over every landing site.
+        const g = this.game;
+        const sites = (e.points ?? [])
+          .filter((p) => g.isValidRef(p))
+          .map((p) => ({ x: g.x(p) + 0.5, y: g.y(p) + 0.5 }));
+        if (sites.length > 0) {
+          frenteFx.motherships.push({
+            sites,
+            size: Math.min(
+              40,
+              Math.max(8, Math.min(g.width(), g.height()) / 45),
+            ),
+            at: performance.now(),
+            // The label says in how many ticks they touch down.
+            descent: Number(e.label ?? 80) * 100,
+          });
+        }
+        line = {
+          icon: "🛸",
+          tone: "violet",
+          body: html`<b class="text-lime-300">${t("alien_incoming")}</b>
+            ${t("alien_incoming_hint")}`,
+        };
+        break;
+      }
+      case "alien_start": {
+        const g = this.game;
+        if (e.player !== null) {
+          frenteFx.alienOwners = new Set([...frenteFx.alienOwners, e.player]);
+        }
+        for (const p of e.points ?? (e.tile === null ? [] : [e.tile])) {
+          if (!g.isValidRef(p)) continue;
+          frenteFx.shocks.push({
+            x: g.x(p) + 0.5,
+            y: g.y(p) + 0.5,
+            radius: 30,
+            kind: "alien",
+            at: performance.now(),
+          });
+        }
         if (deviceProfile().shake)
           frenteFx.shakeUntil = performance.now() + 900;
         line = {
@@ -335,6 +383,7 @@ export class FrenteBattleFeed extends LitElement implements Controller {
             ${t("alien_start_hint")}`,
         };
         break;
+      }
       case "alien_end":
         line = {
           icon: "🛸",

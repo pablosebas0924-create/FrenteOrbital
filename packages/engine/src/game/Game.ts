@@ -561,6 +561,13 @@ export interface Player extends PlayerLike {
   isAlien(): boolean;
   setAlien(alien: boolean): void;
   /**
+   * Frente Orbital: tick of this player's last railgun shot (null if none).
+   * Kept on the player so scrapping the gun and building a new one doesn't
+   * skip its reload.
+   */
+  railgunFiredAt(): number | null;
+  setRailgunFiredAt(tick: number): void;
+  /**
    * Frente Orbital tech tree: researched level of each branch. A live,
    * read-only view (read every tick by fighters, quakes and crises): copy it
    * to keep it.

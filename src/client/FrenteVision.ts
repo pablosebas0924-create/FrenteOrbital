@@ -3,15 +3,24 @@ import { frenteFx, nightLevel } from "./render/FrenteFx";
 import { TRAIL_TYPES } from "./render/types";
 import type { GameView, PlayerView } from "./view";
 
-/** Mobile units that the dark hides when they are far from you. */
+/**
+ * Mobile units that the dark hides when they are far from you. Warships and
+ * aircraft carriers are not among them: big, lit warships stay on the map at
+ * night (hiding them read as warships vanishing).
+ */
 const NIGHT_HIDDEN: ReadonlySet<UnitType> = new Set([
   UnitType.TransportShip,
   UnitType.TradeShip,
-  UnitType.Warship,
-  UnitType.AircraftCarrier,
   UnitType.Submarine,
   UnitType.Fighter,
   UnitType.CargoPlane,
+]);
+
+/** What the hurricane clouds hide: every mobile unit of someone else. */
+const STORM_MOBILE: ReadonlySet<UnitType> = new Set([
+  ...NIGHT_HIDDEN,
+  UnitType.Warship,
+  UnitType.AircraftCarrier,
 ]);
 
 /** How far you see at full daylight and at the deepest night (tiles). */
@@ -35,11 +44,13 @@ export function hiddenUnitIds(game: GameView): Set<number> {
   // Spectators see everything, and so does a defeated player who stays to
   // watch: with no land or units left, the dark would hide every ship.
   if (me === null || !me.isAlive()) return hidden;
-  const friend = (p: PlayerView) => p === me || me.isFriendly(p);
+  const myId = me.smallID();
+  const friend = (p: PlayerView) =>
+    p === me || p.smallID() === myId || me.isFriendly(p);
 
   // Submarines: only their owner ever sees them on the map.
   for (const sub of game.units(UnitType.Submarine)) {
-    if (sub.owner() !== me) hidden.add(sub.id());
+    if (sub.owner().smallID() !== myId) hidden.add(sub.id());
   }
 
   const night = currentNight(game);
@@ -90,7 +101,7 @@ export function hiddenUnitIds(game: GameView): Set<number> {
 
 /** Mobile units the hurricane clouds hide (structures are just covered). */
 const STORM_HIDDEN: ReadonlySet<UnitType> = new Set([
-  ...NIGHT_HIDDEN,
+  ...STORM_MOBILE,
   UnitType.AlienShip,
 ]);
 
@@ -102,7 +113,7 @@ function hideInsideHurricanes(
   const storms = frenteFx.hurricanes;
   if (storms.length === 0) return;
   for (const u of game.units(...STORM_HIDDEN)) {
-    if (!u.isActive() || u.owner() === me) continue;
+    if (!u.isActive() || u.owner().smallID() === me?.smallID()) continue;
     const x = game.x(u.tile());
     const y = game.y(u.tile());
     for (const h of storms) {

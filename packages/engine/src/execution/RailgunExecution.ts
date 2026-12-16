@@ -24,6 +24,20 @@ export class RailgunExecution implements Execution {
 
   init(mg: Game, ticks: number): void {
     this.mg = mg;
+    // A gun built while the player's last one was still reloading starts
+    // reloading from that same shot: scrapping and rebuilding the railgun
+    // doesn't skip the cooldown.
+    const fired = this.railgun.owner().railgunFiredAt();
+    const queue = this.railgun.missileTimerQueue();
+    if (
+      fired !== null &&
+      ticks - fired < mg.config().railgunCooldown() &&
+      queue.length === 0
+    ) {
+      // launch() also tells the clients; then date it back to the shot.
+      this.railgun.launch();
+      queue[queue.length - 1] = fired;
+    }
   }
 
   tick(ticks: number): void {
