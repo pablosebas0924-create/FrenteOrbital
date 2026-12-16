@@ -8,7 +8,7 @@
  */
 
 import { deviceProfile } from "../../../DeviceProfile";
-import { frenteFx } from "../../FrenteFx";
+import { cloudStorms, frenteFx } from "../../FrenteFx";
 import { createProgram } from "../utils/GlUtils";
 
 import fragSrc from "../shaders/hurricane/hurricane.frag.glsl?raw";
@@ -71,7 +71,7 @@ export class HurricaneCloudPass {
   }
 
   draw(cameraMatrix: Float32Array): void {
-    const storms = frenteFx.hurricanes;
+    const storms = cloudStorms();
     if (storms.length === 0) {
       this.shown.clear();
       return;

@@ -1,5 +1,5 @@
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
-import { frenteFx, nightLevel } from "./render/FrenteFx";
+import { cloudStorms, nightLevel } from "./render/FrenteFx";
 import { TRAIL_TYPES } from "./render/types";
 import type { GameView, PlayerView } from "./view";
 
@@ -110,7 +110,7 @@ function hideInsideHurricanes(
   me: PlayerView | null,
   hidden: Set<number>,
 ): void {
-  const storms = frenteFx.hurricanes;
+  const storms = cloudStorms();
   if (storms.length === 0) return;
   for (const u of game.units(...STORM_HIDDEN)) {
     if (!u.isActive() || u.owner().smallID() === me?.smallID()) continue;

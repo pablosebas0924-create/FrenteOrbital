@@ -17,6 +17,18 @@ export interface FxHurricane extends FxStorm {
   strength: number;
 }
 
+/**
+ * Everything drawn as storm clouds: hurricanes, and the ordinary storms as
+ * smaller, weaker cloud masses (ids kept apart from the hurricanes').
+ */
+export function cloudStorms(): FxHurricane[] {
+  const out: FxHurricane[] = [...frenteFx.hurricanes];
+  for (const s of frenteFx.storms) {
+    out.push({ ...s, id: 1_000_000 + s.id, strength: 55 });
+  }
+  return out;
+}
+
 export type ShieldPulseKind = "deflect" | "stop" | "fail" | "up";
 
 export interface FxShieldPulse {

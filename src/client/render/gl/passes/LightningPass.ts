@@ -143,7 +143,7 @@ export class LightningPass {
         this.sparks(s.headX, s.headY, 8, 14, s.seed + this.roll, fade, px);
       }
     }
-    this.drawStorms(now, px);
+    // Storms are drawn as clouds by HurricaneCloudPass.
     this.drawFires(now, px);
     // Hurricanes are drawn as clouds by HurricaneCloudPass.
     this.drawAsh(now, px);
@@ -165,54 +165,6 @@ export class LightningPass {
     gl.drawArrays(gl.TRIANGLES, 0, this.count);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(null);
-  }
-
-  /** Storms: swirling grey wind bands, now and then a lightning flash. */
-  private drawStorms(now: number, px: number): void {
-    const STORM = 2;
-    for (const s of frenteFx.storms) {
-      const spin = (now / 1000) * 0.7 + s.id;
-      const arms = 7;
-      for (let k = 0; k < arms; k++) {
-        let px0 = s.x;
-        let py0 = s.y;
-        for (let i = 1; i <= 12; i++) {
-          const t = i / 12;
-          const ang = spin + (k * Math.PI * 2) / arms + t * 2.2;
-          const r = s.radius * (0.12 + 0.88 * t);
-          const x = s.x + Math.cos(ang) * r;
-          const y = s.y + Math.sin(ang) * r;
-          const a = 0.32 * Math.sin(Math.PI * t);
-          this.segment(px0, py0, x, y, 9 * px, a * 0.5, STORM);
-          this.segment(px0, py0, x, y, 2.5 * px, a, STORM + 1);
-          px0 = x;
-          py0 = y;
-        }
-      }
-      // Dashed outline so the edge of the slow zone is clear.
-      const dashes = 36;
-      for (let i = 0; i < dashes; i += 2) {
-        const a0 = (i / dashes) * Math.PI * 2 - spin * 0.3;
-        const a1 = ((i + 1) / dashes) * Math.PI * 2 - spin * 0.3;
-        this.segment(
-          s.x + Math.cos(a0) * s.radius,
-          s.y + Math.sin(a0) * s.radius,
-          s.x + Math.cos(a1) * s.radius,
-          s.y + Math.sin(a1) * s.radius,
-          2 * px,
-          0.35,
-          STORM + 1,
-        );
-      }
-      // A lightning flash every few seconds.
-      const beat = Math.floor(now / 140) + s.id * 17;
-      if (beat % 19 === 0) {
-        const rand = mulberry(beat * 31 + s.id);
-        const sx = s.x + (rand() - 0.5) * s.radius;
-        const sy = s.y + (rand() - 0.5) * s.radius;
-        this.sparks(sx, sy, 3, s.radius * 0.25, beat, 0.9, px);
-      }
-    }
   }
 
   /** Wildfires: flickering flame tongues over the burning ground. */
