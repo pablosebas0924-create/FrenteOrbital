@@ -54,6 +54,7 @@ import type { EngineConfig } from "../configuration/EngineConfig";
 import { AbstractGraph } from "../pathfinding/algorithms/AbstractGraph";
 import { PathFinder } from "../pathfinding/types";
 import type { ExecRecord, SnapshotWriter } from "../snapshot/SnapshotContext";
+import type { DebtAccount } from "./FrenteDebt";
 import type { FrenteWeather } from "./FrenteWeather";
 import { RailNetwork } from "./RailNetwork";
 import { Stats } from "./Stats";
@@ -580,6 +581,11 @@ export interface Player extends PlayerLike {
   canStartResearch(branch: TechBranch): boolean;
   /** Finishes a research whose time is up; returns its branch. */
   completeResearch(ticks: number): TechBranch | null;
+  /**
+   * Frente Orbital credit: this player's loans (a live view; FrenteDebt's
+   * functions change it).
+   */
+  debtAccount(): DebtAccount;
   /** Whether the tech tree (when on) lets this player have `type`. */
   hasTechFor(type: UnitType): boolean;
   recordEmbargoAll(): void;

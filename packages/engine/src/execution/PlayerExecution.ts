@@ -10,6 +10,11 @@ import { zInt, zPlayerRef } from "@openfront/engine-lib/snapshot/SnapshotType";
 import { getMode, simpleHash } from "@openfront/engine-lib/Util";
 import { z } from "zod";
 import { EngineConfig } from "../configuration/EngineConfig";
+import {
+  debtIncomePercent,
+  debtInstability,
+  totalDebt,
+} from "../game/FrenteDebt";
 import { Execution, Game, Player } from "../game/Game";
 import {
   bumpTraversalGeneration,
@@ -115,6 +120,18 @@ export class PlayerExecution implements Execution {
       goldFromWorkers =
         (goldFromWorkers * BigInt(this.config.crisisIncomePercent(relief))) /
         100n;
+    }
+    // Frente Orbital: unstable debt (> 50% of credit limit) drags down worker
+    // income proportionally to instability (up to -50% at 100% debt).
+    if (this.config.debt().enabled) {
+      const inst = debtInstability(
+        totalDebt(this.player.debtAccount()),
+        this.config.debtLimit(this.player.numTilesOwned()),
+      );
+      if (inst > 0) {
+        goldFromWorkers =
+          (goldFromWorkers * BigInt(debtIncomePercent(inst))) / 100n;
+      }
     }
     this.player.addGold(goldFromWorkers);
 

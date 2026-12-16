@@ -63,6 +63,7 @@ const EVENT_SOUNDS: Partial<Record<string, SoundEffect>> = {
   hurricane_start: "hurricane-wind",
   hurricane_landfall: "hurricane-wind",
   volcano: "volcano-erupt",
+  debt_catastrophe: "volcano-erupt",
   shield_up: "shield-up",
   shield_deflect: "shield-deflect",
   shield_stop: "shield-stop",
@@ -134,6 +135,14 @@ export class SoundEffectController implements Controller {
       }
       if (e.kind === "alien_bounty") {
         if (e.player === this.game.myPlayer()?.smallID()) this.emit("ka-ching");
+        continue;
+      }
+      if (
+        e.kind === "debt_warning" ||
+        e.kind === "debt_unstable" ||
+        e.kind === "debt_unrest"
+      ) {
+        if (e.player === this.game.myPlayer()?.smallID()) this.emit("message");
         continue;
       }
       // A phenomenon about to hit your land: a short alert.

@@ -85,6 +85,7 @@ const UPDATE_TYPE_ROUTING: Record<
   FrenteEvent: "misc",
   FrenteWeather: "misc",
   FrenteTech: "misc",
+  FrenteDebt: "misc",
 };
 
 /**

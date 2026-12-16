@@ -16,6 +16,8 @@ import { CargoPlaneExecutionSnapshot } from "../execution/CargoPlaneExecution";
 import { CityExecutionSnapshot } from "../execution/CityExecution";
 import { ConstructionExecutionSnapshot } from "../execution/ConstructionExecution";
 import { CrowdControlExecutionSnapshot } from "../execution/CrowdControlExecution";
+import { DebtExecutionSnapshot } from "../execution/DebtExecution";
+import { DebtLedgerExecutionSnapshot } from "../execution/DebtLedgerExecution";
 import { DefensePostExecutionSnapshot } from "../execution/DefensePostExecution";
 import { DeleteUnitExecutionSnapshot } from "../execution/DeleteUnitExecution";
 import { DonateGoldExecutionSnapshot } from "../execution/DonateGoldExecution";
@@ -132,4 +134,6 @@ export const EXECUTION_SNAPSHOT_TYPES = [
   RailgunExecutionSnapshot,
   RailgunShotExecutionSnapshot,
   EMFieldExecutionSnapshot,
+  DebtExecutionSnapshot,
+  DebtLedgerExecutionSnapshot,
 ] as unknown as readonly ExecutionSnapshotType<unknown>[];

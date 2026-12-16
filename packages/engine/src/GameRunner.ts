@@ -43,6 +43,7 @@ import { EngineConfig } from "./configuration/EngineConfig";
 import { applyEditorCommand } from "./editor/EditorCommands";
 import { AlienInvasionExecution } from "./execution/AlienInvasionExecution";
 import { structureExecution } from "./execution/ConstructionExecution";
+import { DebtLedgerExecution } from "./execution/DebtLedgerExecution";
 import { DoomsdayClockExecution } from "./execution/DoomsdayClockExecution";
 import { Executor } from "./execution/ExecutionManager";
 import { PlayerExecution } from "./execution/PlayerExecution";
@@ -321,6 +322,10 @@ export class GameRunner {
     }
     // Frente Orbital: finishes research (idle when the tech tree is off).
     this.game.addExecution(new TechTreeExecution());
+    // Frente Orbital: credit deadlines and defaults.
+    if (this.game.config().debt().enabled) {
+      this.game.addExecution(new DebtLedgerExecution());
+    }
     if (this.game.config().doomsdayClockConfig().enabled) {
       this.game.addExecution(new DoomsdayClockExecution());
     }

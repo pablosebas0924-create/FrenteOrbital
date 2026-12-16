@@ -131,6 +131,18 @@ export class ConstructionExecution implements Execution {
         spawnTile,
         carrier === undefined ? {} : { targetUnit: carrier },
       );
+      // Frente Orbital: direct multi-level construction (e.g. x5, x15) buys
+      // levels 2..targetLevel immediately before construction timer starts.
+      const targetLevel = Math.min(
+        this.amount ?? 1,
+        this.mg.config().maxStructureLevel(),
+      );
+      if (targetLevel > 1 && info.upgradable) {
+        for (let lvl = 1; lvl < targetLevel; lvl++) {
+          if (!this.player.canUpgradeUnit(this.structure)) break;
+          this.player.upgradeUnit(this.structure);
+        }
+      }
       const duration = info.constructionDuration ?? 0;
       if (duration > 0) {
         this.structure.setUnderConstruction(true);

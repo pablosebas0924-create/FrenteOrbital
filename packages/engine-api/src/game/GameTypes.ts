@@ -420,7 +420,7 @@ export function maxBulkAmount(bu: BuildableUnit, gold: Gold): number {
 // than structure upgrades — x2 is the standard play against a single SAM.
 export const NUKE_BULK_STEPS: readonly number[] = [2, 5];
 
-export const STRUCTURE_BULK_STEPS: readonly number[] = [5, 10];
+export const STRUCTURE_BULK_STEPS: readonly number[] = [5, 15];
 
 export interface PlayerProfile {
   relations: Record<number, Relation>;

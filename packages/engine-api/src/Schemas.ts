@@ -44,6 +44,7 @@ export type Intent =
   | EmbargoAllIntent
   | AlliesOnlyTradeIntent
   | ResearchIntent
+  | DebtIntent
   | UpgradeStructureIntent
   | DeleteUnitIntent
   | KickPlayerIntent
@@ -60,6 +61,7 @@ export type BoatAttackIntent = z.infer<typeof BoatAttackIntentSchema>;
 export type EmbargoAllIntent = z.infer<typeof EmbargoAllIntentSchema>;
 export type AlliesOnlyTradeIntent = z.infer<typeof AlliesOnlyTradeIntentSchema>;
 export type ResearchIntent = z.infer<typeof ResearchIntentSchema>;
+export type DebtIntent = z.infer<typeof DebtIntentSchema>;
 export type CancelBoatIntent = z.infer<typeof CancelBoatIntentSchema>;
 export type AllianceRequestIntent = z.infer<typeof AllianceRequestIntentSchema>;
 export type AllianceRejectIntent = z.infer<typeof AllianceRejectIntentSchema>;
@@ -416,6 +418,14 @@ export const GameConfigSchema = z.compile(
         nightMinutes: zb.uint({ min: 1, max: 60 }).optional(),
       })
       .optional(),
+    // Credit: nations may borrow gold up to a limit and must pay back half of
+    // each loan within repayMinutes, or default (see engine game/FrenteDebt).
+    debt: z
+      .object({
+        enabled: z.boolean().optional(),
+        repayMinutes: zb.uint({ min: 1, max: 30 }).optional(),
+      })
+      .optional(),
   }),
 );
 
@@ -554,6 +564,13 @@ export const AlliesOnlyTradeIntentSchema = z.object({
 export const ResearchIntentSchema = z.object({
   type: z.literal("research"),
   branch: z.enum(["naval", "air", "nuclear", "energy", "civil"]),
+});
+
+// Frente Orbital: borrow gold on credit, or pay some of the debt back.
+export const DebtIntentSchema = z.object({
+  type: z.literal("debt"),
+  action: z.enum(["borrow", "repay"]),
+  amount: zb.uint({ max: 1_000_000_000 }),
 });
 
 export const DonateGoldIntentSchema = z.object({
@@ -756,6 +773,7 @@ export const IntentSchema = z.compile(
     CrowdControlIntentSchema,
     AlliesOnlyTradeIntentSchema,
     ResearchIntentSchema,
+    DebtIntentSchema,
   ]),
 );
 

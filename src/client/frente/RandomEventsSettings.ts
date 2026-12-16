@@ -6,7 +6,8 @@ import { translateText } from "../Utils";
 /**
  * Frente Orbital — lobby settings: random events and natural phenomena
  * (minutes between them, how often each rarity comes up, how strong they
- * are), the tech tree, the alien invasion and the day/night cycle. Shared by
+ * are), the tech tree, the alien invasion, the day/night cycle and credit
+ * (borrowing gold, with 5 or 10 minutes to pay half of it back). Shared by
  * the host lobby and the singleplayer setup.
  */
 export interface RandomEventsUi {
@@ -30,6 +31,8 @@ export interface RandomEventsUi {
   dayNight: boolean;
   dayMinutes?: number;
   nightMinutes?: number;
+  /** Credit: minutes to pay back half of each loan (5 or 10); off if unset. */
+  debtMinutes?: 5 | 10;
 }
 
 export const DEFAULT_RANDOM_EVENTS: RandomEventsUi = {
@@ -46,6 +49,7 @@ export function frenteConfigExtras(s: RandomEventsUi): {
   techTree: boolean;
   alienInvasion: { enabled: boolean; chance: number; strength: number };
   dayNight: { enabled: boolean; dayMinutes: number; nightMinutes: number };
+  debt: { enabled: boolean; repayMinutes: number };
 } {
   return {
     techTree: s.techTree,
@@ -58,6 +62,10 @@ export function frenteConfigExtras(s: RandomEventsUi): {
       enabled: s.dayNight,
       dayMinutes: s.dayMinutes ?? 8,
       nightMinutes: s.nightMinutes ?? 4,
+    },
+    debt: {
+      enabled: s.debtMinutes !== undefined,
+      repayMinutes: s.debtMinutes ?? 5,
     },
   };
 }
@@ -180,6 +188,40 @@ export function renderRandomEventsCards(
       <span class="text-xl">🔬</span>
       <span class="text-center text-xs font-bold uppercase tracking-wide"
         >${translateText("frente.tech_tree")}</span
+      >
+    </button>`,
+    html`<button
+      type="button"
+      class="flex min-h-[100px] w-full flex-col items-center justify-center gap-2 rounded-xl border p-3 transition-all ${
+        s.debtMinutes !== undefined
+          ? "border-amber-400/60 bg-amber-500/20 text-white"
+          : "border-white/10 bg-white/5 text-white/60 hover:bg-white/10"
+      }"
+      title=${translateText("frente.debt.setting_hint")}
+      @click=${() =>
+        onChange({
+          ...s,
+          // Off → 5 min → 10 min → off.
+          debtMinutes:
+            s.debtMinutes === undefined
+              ? 5
+              : s.debtMinutes === 5
+                ? 10
+                : undefined,
+        })}
+    >
+      <span class="text-xl">🏦</span>
+      <span class="text-center text-xs font-bold uppercase tracking-wide"
+        >${translateText("frente.debt.setting")}</span
+      >
+      <span class="text-center text-[11px] text-white/70"
+        >${
+          s.debtMinutes === undefined
+            ? translateText("frente.debt.setting_off")
+            : translateText("frente.debt.setting_minutes", {
+                minutes: s.debtMinutes,
+              })
+        }</span
       >
     </button>`,
     card(

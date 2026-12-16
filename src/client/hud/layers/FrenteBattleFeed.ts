@@ -164,7 +164,8 @@ export class FrenteBattleFeed extends LitElement implements Controller {
     const b = this.player(e.other);
     const A = this.nation(a);
     const B = this.nation(b);
-    const t = (key: string) => translateText(`frente.feed.${key}`);
+    const t = (key: string, params?: Record<string, string | number>) =>
+      translateText(`frente.feed.${key}`, params);
     let line: Omit<FeedLine, "id" | "at" | "clock"> | null = null;
     switch (e.kind) {
       case "nuke_launch": {
@@ -435,6 +436,68 @@ export class FrenteBattleFeed extends LitElement implements Controller {
         };
         break;
       }
+      case "debt_warning": {
+        // Only your own deadline.
+        const me = this.game.myPlayer();
+        if (a === null || a !== me) break;
+        line = {
+          icon: "⏳",
+          tone: "orange",
+          body: html`${t("debt_warning")}
+            <span class="text-amber-300"
+              >(${renderNumber(Number(e.label ?? 0))} 💰)</span
+            >`,
+        };
+        break;
+      }
+      case "debt_unstable": {
+        // Only your own debt crossing above 50% of limit.
+        const me = this.game.myPlayer();
+        if (a === null || a !== me) break;
+        line = {
+          icon: "⚠️",
+          tone: "orange",
+          body: html`${t("debt_unstable")}
+            <span class="text-orange-300">(${e.label ?? 0}%)</span>`,
+        };
+        break;
+      }
+      case "debt_unrest": {
+        // Only your own debt-driven border unrest.
+        const me = this.game.myPlayer();
+        if (a === null || a !== me) break;
+        line = {
+          icon: "🔥",
+          tone: "orange",
+          body: html`${t("debt_unrest")}
+            <span class="text-red-300">(${e.label ?? 0}%)</span>`,
+        };
+        break;
+      }
+      case "debt_default":
+        line = {
+          icon: "🏦",
+          tone: "red",
+          body: html`${A} ${t("debt_default")}
+            <span class="text-red-300"
+              >(${renderNumber(Number(e.label ?? 0))} 💰)</span
+            >`,
+        };
+        break;
+      case "debt_catastrophe":
+        this.shock(e, "volcano", 16);
+        line = {
+          icon: "💥",
+          tone: "red",
+          body: html`${A}
+            ${t("debt_catastrophe", {
+              land: e.points?.[2] ?? 50,
+            })}
+            <span class="text-red-300"
+              >(${renderNumber(Number(e.label ?? 0))} 💰)</span
+            >`,
+        };
+        break;
       case "research_done": {
         // Only your own research (and your allies') makes the feed.
         const me = this.game.myPlayer();

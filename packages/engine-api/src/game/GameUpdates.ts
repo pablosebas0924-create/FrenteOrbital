@@ -128,6 +128,7 @@ export enum GameUpdateType {
   FrenteEvent,
   FrenteWeather,
   FrenteTech,
+  FrenteDebt,
 }
 
 export type GameUpdate =
@@ -156,7 +157,8 @@ export type GameUpdate =
   | DonateEventUpdate
   | FrenteEventUpdate
   | FrenteWeatherUpdate
-  | FrenteTechUpdate;
+  | FrenteTechUpdate
+  | FrenteDebtUpdate;
 
 export interface BonusEventUpdate {
   type: GameUpdateType.BonusEvent;
@@ -235,7 +237,13 @@ export type FrenteEventKind =
   | "alien_start"
   | "alien_end"
   | "alien_bounty"
-  | "research_done";
+  | "research_done"
+  // Credit (label: gold owed or instability percent)
+  | "debt_warning"
+  | "debt_unstable"
+  | "debt_unrest"
+  | "debt_default"
+  | "debt_catastrophe";
 
 export interface FrenteEventUpdate {
   type: GameUpdateType.FrenteEvent;
@@ -283,6 +291,26 @@ export interface FrenteTechUpdate {
     branch: string | null;
     startTick: number;
     endTick: number;
+  }[];
+}
+
+/**
+ * Frente Orbital credit: every nation that owes gold or has defaulted (sent
+ * every second while credit is on; a nation missing from it owes nothing).
+ */
+export interface FrenteDebtUpdate {
+  type: GameUpdateType.FrenteDebt;
+  players: {
+    player: number;
+    /** Gold owed in all. */
+    debt: number;
+    /** Tick of the next repayment deadline, or -1. */
+    nextDue: number;
+    /** Gold still to pay back before nextDue to avoid defaulting. */
+    nextNeed: number;
+    defaulted: boolean;
+    /** Current debt instability (0 = safe <=50% limit, 1..100 = unstable). */
+    instability: number;
   }[];
 }
 

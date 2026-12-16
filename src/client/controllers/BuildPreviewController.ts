@@ -912,10 +912,19 @@ export class BuildPreviewController implements Controller {
     u: BuildableUnit,
   ): { cost: number; multiplier: number; canAfford: boolean } {
     const isNuke = u.type === UnitType.AtomBomb;
-    const multiplier =
-      u.canUpgrade !== false || isNuke
+    const isBulkStructure =
+      !this.uiState.preventStacking &&
+      u.canBuild !== false &&
+      Boolean(this.game.config?.()?.unitInfo?.(u.type)?.upgradable);
+    const rawMultiplier =
+      u.canUpgrade !== false || isNuke || isBulkStructure
         ? (this.uiState.upgradeMultiplier ?? 1)
         : 1;
+    const maxLevel = this.game.config?.()?.maxStructureLevel?.() ?? 15;
+    const multiplier =
+      isBulkStructure && u.canUpgrade === false
+        ? Math.min(rawMultiplier, maxLevel)
+        : rawMultiplier;
     const cost = bulkCost(u, multiplier);
     // Spectators and dead players only preview: nothing is affordable.
     if (!myPlayer?.isAlive()) {
@@ -1222,6 +1231,16 @@ export class BuildPreviewController implements Controller {
       }
 
       const isNuke = unitType === UnitType.AtomBomb;
+      const isBulkStructure =
+        !preventStacking &&
+        Boolean(this.game.config?.()?.unitInfo?.(unitType)?.upgradable);
+      const rawAmount = this.uiState.upgradeMultiplier || 1;
+      const maxLevel = this.game.config?.()?.maxStructureLevel?.() ?? 15;
+      const amount = isNuke
+        ? rawAmount
+        : isBulkStructure && rawAmount > 1
+          ? Math.min(rawAmount, maxLevel)
+          : undefined;
       const rocketDirectionUp =
         unitType === UnitType.AtomBomb || unitType === UnitType.HydrogenBomb
           ? this.uiState.rocketDirectionUp
@@ -1231,7 +1250,7 @@ export class BuildPreviewController implements Controller {
           unitType,
           targetTile,
           rocketDirectionUp,
-          isNuke ? this.uiState.upgradeMultiplier || 1 : undefined,
+          amount,
         ),
       );
       if (endsPlacement || !shouldPreserveGhostAfterBuild(unitType)) {

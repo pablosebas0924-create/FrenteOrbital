@@ -16,6 +16,7 @@ import { AttackExecution } from "./AttackExecution";
 import { BoatRetreatExecution } from "./BoatRetreatExecution";
 import { ConstructionExecution } from "./ConstructionExecution";
 import { CrowdControlExecution } from "./CrowdControlExecution";
+import { DebtExecution } from "./DebtExecution";
 import { DeleteUnitExecution } from "./DeleteUnitExecution";
 import { DonateGoldExecution } from "./DonateGoldExecution";
 import { DonateTroopsExecution } from "./DonateTroopExecution";
@@ -120,6 +121,8 @@ export class Executor {
         return new AlliesOnlyTradeExecution(player, intent.enabled);
       case "research":
         return new ResearchExecution(player, intent.branch);
+      case "debt":
+        return new DebtExecution(player, intent.action, intent.amount);
       case "build_unit":
         return new ConstructionExecution(
           player,

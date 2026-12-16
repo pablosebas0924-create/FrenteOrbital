@@ -34,6 +34,7 @@ const COPIED_KEYS = [
   "techTree",
   "alienInvasion",
   "dayNight",
+  "debt",
   "anonymizeNames",
   "nameReveals",
   "nameRevealPublicIds",

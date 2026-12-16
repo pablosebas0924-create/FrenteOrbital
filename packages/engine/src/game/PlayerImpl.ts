@@ -77,6 +77,7 @@ import type {
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
 import { AttackImpl } from "./AttackImpl";
+import { copyDebtAccount, DebtAccount, emptyDebtAccount } from "./FrenteDebt";
 import {
   Alliance,
   AllianceRequest,
@@ -210,6 +211,7 @@ export class PlayerImpl implements Player {
     startTick: number;
     endTick: number;
   } | null = null;
+  private _debt: DebtAccount = emptyDebtAccount();
   private _frente: FrenteStats = {
     destroyed: 0,
     lost: 0,
@@ -1353,6 +1355,10 @@ export class PlayerImpl implements Player {
     return r.branch;
   }
 
+  debtAccount(): DebtAccount {
+    return this._debt;
+  }
+
   hasTechFor(type: UnitType): boolean {
     if (!this.mg.config().techTreeEnabled()) return true;
     const need = techRequirement(type);
@@ -1698,11 +1704,14 @@ export class PlayerImpl implements Player {
       const buildNew =
         canBuild !== false && (canUpgrade === false || includeBuildPreview);
 
-      // Cumulative bulk-upgrade totals. Each upgrade raises the unit's level
-      // and the constructed count, so step n costs the same as if the player
-      // already had n extra units — cost(mg, this, n).
+      // Cumulative bulk totals for upgrading or directly constructing an
+      // upgradable structure at level 1..MAX_UPGRADE_AMOUNT. Each level raises
+      // the constructed count, so step n costs cost(mg, this, n).
       let upgradeCosts: Gold[] | undefined;
-      if (canUpgrade !== false) {
+      if (
+        canUpgrade !== false ||
+        (canBuild !== false && this.canUpgradeUnitType(u))
+      ) {
         upgradeCosts = new Array<Gold>(MAX_UPGRADE_AMOUNT);
         let total = 0n;
         for (let n = 0; n < MAX_UPGRADE_AMOUNT; n++) {
@@ -2287,6 +2296,7 @@ export class PlayerImpl implements Player {
       railgunFiredAt: this._railgunFiredAt,
       tech: { ...this._tech },
       research: this._research === null ? null : { ...this._research },
+      debt: copyDebtAccount(this._debt),
       incomingAttacks: this._incomingAttacks.map((a) => w.attack(a)),
       outgoingAttacks: this._outgoingAttacks.map((a) => w.attack(a)),
       outgoingLandAttacks: this._outgoingLandAttacks.map((a) => w.attack(a)),
@@ -2373,6 +2383,7 @@ export class PlayerImpl implements Player {
     this._railgunFiredAt = s.railgunFiredAt ?? null;
     this._tech = { ...noTech(), ...s.tech };
     this._research = s.research ? { ...s.research } : null;
+    this._debt = s.debt ? copyDebtAccount(s.debt) : emptyDebtAccount();
     this._incomingAttacks = s.incomingAttacks.map((i) => r.attack(i));
     this._outgoingAttacks = s.outgoingAttacks.map((i) => r.attack(i));
     this._outgoingLandAttacks = s.outgoingLandAttacks.map((i) => r.attack(i));
@@ -2475,6 +2486,21 @@ export const PlayerSnapshot = snapshotType({
         endTick: zInt(),
       })
       .nullable()
+      .optional(),
+    debt: z
+      .object({
+        loans: z.array(
+          z.object({
+            owed: z.bigint(),
+            periodStart: z.bigint(),
+            dueTick: zInt(),
+            warned: z.boolean(),
+          }),
+        ),
+        defaulted: z.boolean(),
+        penaltyDebt: z.bigint(),
+        unstableWarned: z.boolean().optional(),
+      })
       .optional(),
     incomingAttacks: z.array(zRef()),
     outgoingAttacks: z.array(zRef()),

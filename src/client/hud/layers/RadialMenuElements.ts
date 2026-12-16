@@ -471,18 +471,30 @@ function createMenuElements(
           const isStackableNuke =
             item.unitType === UnitType.AtomBomb &&
             buildableUnit.canBuild !== false;
-          if (
-            (params.uiState?.preventStacking && !isStackableNuke) ||
-            (buildableUnit.canUpgrade === false && !isStackableNuke) ||
-            !params.buildMenu.canBuildOrUpgrade(item)
-          ) {
+          const isUpgradableStructure =
+            Structures.has(item.unitType) &&
+            (buildableUnit.upgradeCosts !== undefined ||
+              Boolean(
+                params.game.config()?.unitInfo?.(item.unitType)?.upgradable,
+              ));
+          const isBulkBuildStructure =
+            isUpgradableStructure &&
+            buildableUnit.canUpgrade === false &&
+            buildableUnit.canBuild !== false;
+          const canBulk =
+            isStackableNuke ||
+            (buildableUnit.canUpgrade !== false &&
+              !params.uiState?.preventStacking) ||
+            isBulkBuildStructure;
+          if (!canBulk || !params.buildMenu.canBuildOrUpgrade(item)) {
             return [];
           }
           // Always four slots in fixed positions for muscle memory — laid
           // out clockwise from the top: x1, the two fixed steps, then the
-          // largest amount the player can execute right now (bombs: top x1,
-          // right x2, bottom x5, left xMax). max is capped by gold, and for
-          // nukes by loaded silo tubes; slots beyond it render disabled.
+          // largest amount the player can execute right now (structures:
+          // x1, x5, x15, xMax; bombs: x1, x2, x5, xMax). max is capped by
+          // gold, structure level cap (15), and for nukes by loaded silo
+          // tubes; slots beyond it render disabled.
           // With no executable amount past x1 there is nothing to choose —
           // return no submenu so the click falls through to an immediate x1
           // (see action below).
@@ -490,6 +502,24 @@ function createMenuElements(
           let maxAmount = maxBulkAmount(buildableUnit, myPlayer?.gold() ?? 0n);
           if (isStackableNuke) {
             maxAmount = Math.min(maxAmount, myPlayer?.readyMissileCount() ?? 0);
+          } else if (isUpgradableStructure) {
+            const maxLevel = params.game.config()?.maxStructureLevel?.();
+            if (maxLevel !== undefined) {
+              if (
+                buildableUnit.canUpgrade !== false &&
+                !params.uiState?.preventStacking
+              ) {
+                const existing = params.game.unit?.(buildableUnit.canUpgrade);
+                if (existing !== undefined) {
+                  maxAmount = Math.min(
+                    maxAmount,
+                    Math.max(0, maxLevel - existing.level()),
+                  );
+                }
+              } else {
+                maxAmount = Math.min(maxAmount, maxLevel);
+              }
+            }
           }
           if (maxAmount <= 1) {
             return [];
@@ -520,9 +550,14 @@ function createMenuElements(
               icon: "",
               tooltipItems: [
                 {
-                  text: translateText("radial_menu.upgrade_x", {
-                    amount: amount.toString(),
-                  }),
+                  text: translateText(
+                    isBulkBuildStructure
+                      ? "radial_menu.build_x"
+                      : "radial_menu.upgrade_x",
+                    {
+                      amount: amount.toString(),
+                    },
+                  ),
                   className: "title",
                 },
                 {
@@ -533,21 +568,26 @@ function createMenuElements(
               disabled: (p: MenuElementParams) =>
                 !executable || (p.game.myPlayer()?.gold() ?? 0n) < cost,
               action: (p: MenuElementParams) => {
-                if (p.uiState?.preventStacking && !isStackableNuke) return;
-                if (isStackableNuke) {
+                const isUpgrade =
+                  !isStackableNuke &&
+                  buildableUnit.canUpgrade !== false &&
+                  !p.uiState?.preventStacking;
+                if (isUpgrade) {
                   p.eventBus.emit(
-                    new BuildUnitIntentEvent(
+                    new SendUpgradeStructureIntentEvent(
+                      buildableUnit.canUpgrade as number,
                       buildableUnit.type,
-                      p.tile,
-                      p.uiState?.rocketDirectionUp,
                       amount,
                     ),
                   );
                 } else {
                   p.eventBus.emit(
-                    new SendUpgradeStructureIntentEvent(
-                      buildableUnit.canUpgrade as number,
+                    new BuildUnitIntentEvent(
                       buildableUnit.type,
+                      p.tile,
+                      isStackableNuke
+                        ? p.uiState?.rocketDirectionUp
+                        : undefined,
                       amount,
                     ),
                   );

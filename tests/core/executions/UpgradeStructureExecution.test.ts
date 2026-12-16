@@ -6,6 +6,7 @@ import {
   PlayerType,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import { ConstructionExecution } from "@openfront/engine/execution/ConstructionExecution";
 import { UpgradeStructureExecution } from "@openfront/engine/execution/UpgradeStructureExecution";
 import { describe, expect, it } from "vitest";
 import { setup } from "../../util/Setup";
@@ -156,5 +157,86 @@ describe("UpgradeStructureExecution", () => {
 
     expect(city.level()).toBe(6);
     expect(goldBefore - player.gold()).toBe(bu.upgradeCosts![4]);
+  });
+
+  test("ConstructionExecution directly builds a new structure at x5 and x15", async () => {
+    const game = await setup(
+      "plains",
+      { instantBuild: true, infiniteGold: false, infiniteTroops: false },
+      [new PlayerInfo("p1", PlayerType.Human, null, "p1")],
+    );
+    const player = game.player("p1");
+
+    const landTiles: TileRef[] = [];
+    for (let x = 0; x < game.width() && landTiles.length < 2; x++) {
+      for (let y = 0; y < game.height() && landTiles.length < 2; y++) {
+        const ref = game.ref(x, y);
+        if (game.isLand(ref) && !game.hasOwner(ref)) {
+          const farEnough = landTiles.every(
+            (t) => game.manhattanDist(t, ref) > 40,
+          );
+          if (farEnough) {
+            player.conquer(ref);
+            landTiles.push(ref);
+          }
+        }
+      }
+    }
+    expect(landTiles).toHaveLength(2);
+
+    game.endSpawnPhase();
+    player.addGold(500_000_000n);
+
+    // Direct x5 build on empty land: upgradeCosts is populated and matches exact spend.
+    const bu5 = player
+      .buildableUnits(landTiles[0])
+      .find((b) => b.type === UnitType.City)!;
+    expect(bu5.canBuild).not.toBe(false);
+    expect(bu5.canUpgrade).toBe(false);
+    expect(bu5.upgradeCosts).toHaveLength(MAX_UPGRADE_AMOUNT);
+
+    const goldBefore5 = player.gold();
+    game.addExecution(
+      new ConstructionExecution(
+        player,
+        UnitType.City,
+        landTiles[0],
+        undefined,
+        5,
+      ),
+    );
+    game.executeNextTick();
+    game.executeNextTick();
+
+    const city5 = player
+      .units(UnitType.City)
+      .find((u) => u.tile() === landTiles[0])!;
+    expect(city5).toBeDefined();
+    expect(city5.level()).toBe(5);
+    expect(goldBefore5 - player.gold()).toBe(bu5.upgradeCosts![4]);
+
+    // Direct x15 build (and capping above 15 at maxStructureLevel = 15).
+    const bu15 = player
+      .buildableUnits(landTiles[1])
+      .find((b) => b.type === UnitType.City)!;
+    const goldBefore15 = player.gold();
+    game.addExecution(
+      new ConstructionExecution(
+        player,
+        UnitType.City,
+        landTiles[1],
+        undefined,
+        20,
+      ),
+    );
+    game.executeNextTick();
+    game.executeNextTick();
+
+    const city15 = player
+      .units(UnitType.City)
+      .find((u) => u.tile() === landTiles[1])!;
+    expect(city15).toBeDefined();
+    expect(city15.level()).toBe(15);
+    expect(goldBefore15 - player.gold()).toBe(bu15.upgradeCosts![14]);
   });
 });

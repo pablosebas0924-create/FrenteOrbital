@@ -52,6 +52,7 @@ const HUD_TAGS = [
   // Frente Orbital
   "frente-battle-feed",
   "frente-tech-tree",
+  "frente-credit",
   "frente-replay",
 ] as const;
 

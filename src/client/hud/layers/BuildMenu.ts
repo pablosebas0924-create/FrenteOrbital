@@ -2,8 +2,10 @@ import { TileRef } from "@openfront/engine-api/game/GameMap";
 import {
   BuildableUnit,
   BuildMenus,
+  bulkCost,
   Gold,
   PlayerBuildableUnitType,
+  STRUCTURE_BULK_STEPS,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
 import { renderNumber } from "@openfront/engine-lib/Format";
@@ -368,6 +370,46 @@ export class BuildMenu extends LitElement implements Controller {
       font-weight: bold;
       font-size: 14px;
     }
+    .build-multiplier-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .build-multiplier-btn {
+      padding: 4px 12px;
+      border-radius: 9999px;
+      border: 1px solid #444;
+      background: #2c2c2c;
+      color: #ddd;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      transition:
+        background-color 0.1s,
+        border-color 0.1s;
+    }
+    .build-multiplier-btn:hover {
+      background: #3a3a3a;
+      border-color: #666;
+    }
+    .build-multiplier-btn.active {
+      background: #d97706;
+      border-color: #fbbf24;
+      color: #fff;
+    }
+    .build-mult-badge {
+      position: absolute;
+      top: -10px;
+      left: -10px;
+      background-color: #d97706;
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: bold;
+      border: 1px solid #fbbf24;
+    }
     /* Frente Orbital: the unit card under the grid. */
     .unit-card {
       /* Stays in view at the bottom while the grid scrolls, and is never
@@ -502,19 +544,53 @@ export class BuildMenu extends LitElement implements Controller {
   @state()
   private hovered: UnitType | null = null;
 
-  public canBuildOrUpgrade(item: BuildItemDisplay): boolean {
-    if (this.game?.myPlayer() === null || this.playerBuildables === null) {
+  /** Direct build/upgrade multiplier selected in the build menu (x1, x5, x15). */
+  @state()
+  private buildAmount = 1;
+
+  private isUpgradable(unitType: PlayerBuildableUnitType): boolean {
+    return Boolean(this.game?.config()?.unitInfo?.(unitType)?.upgradable);
+  }
+
+  private effectiveAmount(bu: BuildableUnit, requested = 1): number {
+    if (requested <= 1 || !this.isUpgradable(bu.type)) return 1;
+    const maxLevel = this.game?.config()?.maxStructureLevel?.() ?? 15;
+    if (bu.canUpgrade !== false && !this.uiState?.preventStacking) {
+      const existing = this.game?.unit?.(bu.canUpgrade);
+      if (existing !== undefined) {
+        return Math.min(requested, Math.max(1, maxLevel - existing.level()));
+      }
+    }
+    return Math.min(requested, maxLevel);
+  }
+
+  public canBuildOrUpgrade(item: BuildItemDisplay, amount = 1): boolean {
+    const player = this.game?.myPlayer();
+    if (
+      player === null ||
+      player === undefined ||
+      this.playerBuildables === null
+    ) {
       return false;
     }
     const unit = this.playerBuildables.find((u) => u.type === item.unitType);
-    if (this.uiState.preventStacking) return !!unit && unit.canBuild !== false;
-    return unit ? unit.canBuild !== false || unit.canUpgrade !== false : false;
+    if (!unit) return false;
+    const allowed = this.uiState.preventStacking
+      ? unit.canBuild !== false
+      : unit.canBuild !== false || unit.canUpgrade !== false;
+    if (!allowed) return false;
+    const eff = this.effectiveAmount(unit, amount);
+    if (eff > 1) {
+      return player.gold() >= bulkCost(unit, eff);
+    }
+    return true;
   }
 
-  public cost(item: BuildItemDisplay): Gold {
+  public cost(item: BuildItemDisplay, amount = 1): Gold {
     for (const bu of this.playerBuildables ?? []) {
       if (bu.type === item.unitType) {
-        return bu.cost;
+        const eff = this.effectiveAmount(bu, amount);
+        return eff > 1 ? bulkCost(bu, eff) : bu.cost;
       }
     }
     return 0n;
@@ -529,12 +605,18 @@ export class BuildMenu extends LitElement implements Controller {
     return player.totalUnitLevels(item.unitType).toString();
   }
 
-  public sendBuildOrUpgrade(buildableUnit: BuildableUnit, tile: TileRef): void {
+  public sendBuildOrUpgrade(
+    buildableUnit: BuildableUnit,
+    tile: TileRef,
+    amount = 1,
+  ): void {
+    const eff = this.effectiveAmount(buildableUnit, amount);
     if (buildableUnit.canUpgrade !== false && !this.uiState.preventStacking) {
       this.eventBus.emit(
         new SendUpgradeStructureIntentEvent(
           buildableUnit.canUpgrade,
           buildableUnit.type,
+          eff,
         ),
       );
     } else if (buildableUnit.canBuild !== false) {
@@ -544,18 +626,41 @@ export class BuildMenu extends LitElement implements Controller {
           ? this.uiState.rocketDirectionUp
           : undefined;
       this.eventBus.emit(
-        new BuildUnitIntentEvent(buildableUnit.type, tile, rocketDirectionUp),
+        new BuildUnitIntentEvent(
+          buildableUnit.type,
+          tile,
+          rocketDirectionUp,
+          eff > 1 ? eff : undefined,
+        ),
       );
     }
     this.hideMenu();
   }
 
   render() {
+    const amountChoices = [1, ...STRUCTURE_BULK_STEPS];
     return html`
       <div
         class="build-menu ${this._hidden ? "hidden" : ""}"
         @contextmenu=${(e: MouseEvent) => e.preventDefault()}
       >
+        <div class="build-multiplier-bar">
+          ${amountChoices.map(
+            (amt) => html`
+              <button
+                type="button"
+                class="build-multiplier-btn ${
+                  this.buildAmount === amt ? "active" : ""
+                }"
+                @click=${() => (this.buildAmount = amt)}
+              >
+                ${translateText("build_menu.upgrade_amount", {
+                  amount: amt.toString(),
+                })}
+              </button>
+            `,
+          )}
+        </div>
         ${this.filteredBuildTable.map(
           (row) => html`
             <div class="build-row">
@@ -566,17 +671,30 @@ export class BuildMenu extends LitElement implements Controller {
                 if (buildableUnit === undefined) {
                   return html``;
                 }
-                const enabled = this.canBuildOrUpgrade(item);
+                const eff = this.effectiveAmount(
+                  buildableUnit,
+                  this.buildAmount,
+                );
+                const enabled = this.canBuildOrUpgrade(item, this.buildAmount);
                 return html`
                   <button
                     class="build-button"
                     @click=${() =>
-                      this.sendBuildOrUpgrade(buildableUnit, this.clickedTile)}
+                      this.sendBuildOrUpgrade(
+                        buildableUnit,
+                        this.clickedTile,
+                        this.buildAmount,
+                      )}
                     @mouseenter=${() => (this.hovered = item.unitType)}
                     @focus=${() => (this.hovered = item.unitType)}
                     ?disabled=${!enabled}
-                    title=${enabled ? "" : this.whyNot(buildableUnit)}
+                    title=${enabled ? "" : this.whyNot(buildableUnit, eff)}
                   >
+                    ${
+                      eff > 1
+                        ? html`<span class="build-mult-badge">x${eff}</span>`
+                        : ""
+                    }
                     <img
                       src=${item.icon}
                       alt="${item.unitType}"
@@ -593,7 +711,9 @@ export class BuildMenu extends LitElement implements Controller {
                     >
                     <span class="build-cost" translate="no">
                       ${renderNumber(
-                        this.game && this.game.myPlayer() ? this.cost(item) : 0,
+                        this.game && this.game.myPlayer()
+                          ? this.cost(item, this.buildAmount)
+                          : 0,
                       )}
                       <img
                         src=${goldCoinIcon}
@@ -622,7 +742,7 @@ export class BuildMenu extends LitElement implements Controller {
   }
 
   /** Why a unit can't be built here and now. */
-  private whyNot(bu: BuildableUnit): string {
+  private whyNot(bu: BuildableUnit, amount = 1): string {
     if (bu.techLocked) {
       const research = researchNeeded(bu.type);
       return research === null
@@ -630,7 +750,8 @@ export class BuildMenu extends LitElement implements Controller {
         : translateText("frente.guide.locked", { research });
     }
     const gold = this.game?.myPlayer()?.gold() ?? 0n;
-    if (gold < bu.cost) return translateText("build_menu.not_enough_money");
+    const need = amount > 1 ? bulkCost(bu, amount) : bu.cost;
+    if (gold < need) return translateText("build_menu.not_enough_money");
     return translateText("frente.guide.cant_here");
   }
 
@@ -647,9 +768,13 @@ export class BuildMenu extends LitElement implements Controller {
     }
     const text = guideText(entry.id);
     const bu = this.playerBuildables?.find((b) => b.type === entry.type);
+    const eff = bu ? this.effectiveAmount(bu, this.buildAmount) : 1;
     const enabled =
       bu !== undefined &&
-      this.canBuildOrUpgrade({ unitType: bu.type, icon: entry.icon });
+      this.canBuildOrUpgrade(
+        { unitType: bu.type, icon: entry.icon },
+        this.buildAmount,
+      );
     return html`<div class="unit-card">
       <div class="unit-card-head">
         <img src=${assetUrl(entry.icon)} alt="" width="22" height="22" />
@@ -671,7 +796,7 @@ export class BuildMenu extends LitElement implements Controller {
           ? html`<div
               class=${bu.techLocked ? "unit-card-lock" : "unit-card-why"}
             >
-              ${bu.techLocked ? "🔬 " : "⛔ "}${this.whyNot(bu)}
+              ${bu.techLocked ? "🔬 " : "⛔ "}${this.whyNot(bu, eff)}
             </div>`
           : ""
       }

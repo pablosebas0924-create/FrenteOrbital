@@ -33,6 +33,7 @@ import { ControlPanel } from "./layers/ControlPanel";
 import { EmojiTable } from "./layers/EmojiTable";
 import { EventsDisplay } from "./layers/EventsDisplay";
 import { FrenteBattleFeed } from "./layers/FrenteBattleFeed";
+import { FrenteCredit } from "./layers/FrenteCredit";
 import { FrenteReplay } from "./layers/FrenteReplay";
 import { FrenteTechTree } from "./layers/FrenteTechTree";
 import { GameLeftSidebar } from "./layers/GameLeftSidebar";
@@ -294,6 +295,13 @@ export function createRenderer(
   techTree.game = game;
   techTree.eventBus = eventBus;
 
+  const credit = document.querySelector("frente-credit") as FrenteCredit;
+  if (!(credit instanceof FrenteCredit)) {
+    console.error("credit panel not found");
+  }
+  credit.game = game;
+  credit.eventBus = eventBus;
+
   const frenteReplay = document.querySelector("frente-replay") as FrenteReplay;
   if (!(frenteReplay instanceof FrenteReplay)) {
     console.error("replay not found");
@@ -408,6 +416,7 @@ export function createRenderer(
     headsUpMessage,
     battleFeed,
     techTree,
+    credit,
     frenteReplay,
     multiTabModal,
     inGamePromo,
@@ -438,6 +447,7 @@ export function createRenderer(
     headsUpMessage,
     battleFeed,
     techTree,
+    credit,
     frenteReplay,
     multiTabModal,
     inGamePromo,

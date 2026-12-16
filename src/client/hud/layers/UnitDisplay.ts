@@ -3,6 +3,7 @@ import {
   BuildMenus,
   Gold,
   PlayerBuildableUnitType,
+  STRUCTURE_BULK_STEPS,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
 import { renderNumber } from "@openfront/engine-lib/Format";
@@ -959,7 +960,47 @@ export class UnitDisplay extends LitElement implements Controller {
             )}
           </div>
         </div>
-        ${this.renderUnitTooltip(needs)}
+        ${this.renderMultiplierBar()} ${this.renderUnitTooltip(needs)}
+      </div>
+    `;
+  }
+
+  private renderMultiplierBar() {
+    const selected = this.uiState.ghostStructure;
+    if (
+      selected === null ||
+      !this.game.config()?.unitInfo?.(selected)?.upgradable
+    ) {
+      return nothing;
+    }
+    const current = this.uiState.upgradeMultiplier || 1;
+    const choices = [1, ...STRUCTURE_BULK_STEPS];
+    return html`
+      <div
+        class="unit-display-multiplier pointer-events-auto absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 flex items-center gap-1 rounded-full border border-white/15 bg-slate-900/90 px-1.5 py-0.5 shadow-lg side-bar:bottom-auto side-bar:top-0 side-bar:left-auto side-bar:right-full side-bar:translate-x-0 side-bar:mr-1.5 side-bar:mb-0 side-bar:flex-col"
+        @pointerdown=${(e: Event) => e.stopPropagation()}
+        @click=${(e: Event) => e.stopPropagation()}
+      >
+        ${choices.map(
+          (amt) => html`
+            <button
+              type="button"
+              class="rounded-full px-2 py-0.5 text-[11px] font-bold transition-colors ${
+                current === amt
+                  ? "bg-amber-500 text-slate-950"
+                  : "text-white/80 hover:bg-white/15"
+              }"
+              @click=${() => {
+                this.uiState.upgradeMultiplier = amt;
+                this.requestUpdate();
+              }}
+            >
+              ${translateText("build_menu.upgrade_amount", {
+                amount: amt.toString(),
+              })}
+            </button>
+          `,
+        )}
       </div>
     `;
   }

@@ -198,6 +198,14 @@ export class SendResearchIntentEvent implements GameEvent {
   constructor(public readonly branch: TechBranch) {}
 }
 
+/** Frente Orbital: borrow gold on credit, or pay some debt back. */
+export class SendDebtIntentEvent implements GameEvent {
+  constructor(
+    public readonly action: "borrow" | "repay",
+    public readonly amount: number,
+  ) {}
+}
+
 /** Frente Orbital: trade only with allies (and teammates). */
 export class SendAlliesOnlyTradeIntentEvent implements GameEvent {
   constructor(public readonly enabled: boolean) {}
@@ -375,6 +383,13 @@ export class Transport {
     );
     this.subscribe(SendResearchIntentEvent, (e) =>
       this.sendIntent({ type: "research", branch: e.branch }),
+    );
+    this.subscribe(SendDebtIntentEvent, (e) =>
+      this.sendIntent({
+        type: "debt",
+        action: e.action,
+        amount: Math.max(0, Math.floor(e.amount)),
+      }),
     );
     this.subscribe(BuildUnitIntentEvent, (e) => this.onBuildUnitIntent(e));
 

@@ -338,6 +338,25 @@ export class Config {
       minute: c.minute ?? null,
     };
   }
+  /**
+   * Credit (GameConfig.debt, off unless enabled): whether nations may borrow,
+   * and how long they have to pay back half of each loan (ticks).
+   */
+  debt(): { enabled: boolean; repayTicks: number } {
+    const c = this.gameConfig().debt ?? {};
+    return {
+      enabled: c.enabled === true,
+      repayTicks: (c.repayMinutes ?? 5) * 600,
+    };
+  }
+  /**
+   * Most a nation may owe: its land is the collateral (400 gold a tile,
+   * between 1M and 20M). Up to 50% of this limit is safe; going past 50%
+   * makes the nation increasingly unstable and risks a catastrophe on default.
+   */
+  debtLimit(tilesOwned: number): bigint {
+    return BigInt(Math.min(20_000_000, Math.max(1_000_000, tilesOwned * 400)));
+  }
   /** Gold for shooting down an alien ship. */
   alienBounty(): bigint {
     return 400_000n;

@@ -200,8 +200,14 @@ describe.each(VARIANTS)("full game snapshots: %s", (_, overrides) => {
       // Runs during the spawn phase and finishes inside init, so it is never
       // alive at a tick boundary. BasicExecutions.test.ts covers it directly.
       // CrowdControl needs a crowdControl game; CrowdControlExecution.test.ts.
-      // Research (Frente Orbital) also finishes inside init; FrenteOrbital.test.ts.
-      const neverStored = new Set(["Pause", "CrowdControl", "Research"]);
+      // Research and Debt (Frente Orbital) also finish inside init;
+      // FrenteOrbital.test.ts and FrenteDebt.test.ts.
+      const neverStored = new Set([
+        "Pause",
+        "CrowdControl",
+        "Research",
+        "Debt",
+      ]);
       const missing = EXECUTION_SNAPSHOT_TYPES.map((t) => t.name).filter(
         (name) => !reference.execTypes.has(name) && !neverStored.has(name),
       );

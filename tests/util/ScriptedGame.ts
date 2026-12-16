@@ -93,6 +93,8 @@ export function scriptedGameStart(
       // Frente Orbital: the aliens land early so their executions get
       // snapshotted too.
       alienInvasion: { enabled: true, chance: 100, minute: 1 },
+      // Credit on, so its ledger gets snapshotted too.
+      debt: { enabled: true, repayMinutes: 5 },
       ...overrides,
     },
     players: SCRIPTED_HUMANS.map((clientID, i) => ({

@@ -561,14 +561,14 @@ describe("RadialMenuElements", () => {
       (mockGame as any).myPlayer = vi.fn(() => ({ gold: () => 249n }));
       expect(cityElement!.subMenu!(mockParams)).toHaveLength(0);
 
-      // 999 covers four upgrades: always the fixed x1/x5/x10/xMax slots,
+      // 999 covers four upgrades: always the fixed x1/x5/x15/xMax slots,
       // with unexecutable steps disabled and the max slot at x4.
       (mockGame as any).myPlayer = vi.fn(() => ({ gold: () => 999n }));
       let options = cityElement!.subMenu!(mockParams);
       expect(options.map((o) => o.id)).toEqual([
         `upgrade_${UnitType.City}_1`,
         `upgrade_${UnitType.City}_5`,
-        `upgrade_${UnitType.City}_10`,
+        `upgrade_${UnitType.City}_15`,
         `upgrade_${UnitType.City}_max`,
       ]);
       expect(options.map((o) => o.disabled(mockParams))).toEqual([
@@ -591,6 +591,44 @@ describe("RadialMenuElements", () => {
         true,
         false,
       ]);
+    });
+
+    it("offers x1/x5/x15/xMax submenu when building a new upgradable structure", () => {
+      const costs = Array.from({ length: 15 }, (_, i) => BigInt((i + 1) * 100));
+      mockPlayerActions.buildableUnits = [
+        {
+          type: UnitType.City,
+          canBuild: 42 as any,
+          canUpgrade: false,
+          cost: 100n,
+          upgradeCosts: costs,
+        },
+      ];
+      (mockGame as any).myPlayer = vi.fn(() => ({ gold: () => 10_000n }));
+
+      const subMenu = buildMenuElement.subMenu!(mockParams);
+      const cityElement = subMenu.find((item) => item.id === "build_City");
+      const options = cityElement!.subMenu!(mockParams);
+      expect(options.map((o) => o.id)).toEqual([
+        `upgrade_${UnitType.City}_1`,
+        `upgrade_${UnitType.City}_5`,
+        `upgrade_${UnitType.City}_15`,
+        `upgrade_${UnitType.City}_max`,
+      ]);
+      expect(options.map((o) => o.disabled(mockParams))).toEqual([
+        false,
+        false,
+        false,
+        false,
+      ]);
+      // Selecting x15 emits a direct BuildUnitIntentEvent with amount = 15.
+      options[2].action!(mockParams);
+      expect(mockParams.eventBus.emit).toHaveBeenLastCalledWith(
+        expect.any(BuildUnitIntentEvent),
+      );
+      expect(mockParams.eventBus.emit).toHaveBeenLastCalledWith(
+        expect.objectContaining({ unit: UnitType.City, amount: 15 }),
+      );
     });
 
     it("caps the nuke bulk amount at loaded silo tubes", () => {
