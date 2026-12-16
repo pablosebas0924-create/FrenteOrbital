@@ -872,12 +872,11 @@ const STYLE = html`<style>
   .fo-debt-range {
     accent-color: #f59e0b;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .fo-debt-vignette,
-    .fo-debt-alarm,
-    .fo-debt-panel-alarm,
-    .fo-debt-banner {
-      animation: none;
-    }
+  /* The game's Reduce motion setting (class on <html>), not the system's. */
+  .reduce-motion .fo-debt-vignette,
+  .reduce-motion .fo-debt-alarm,
+  .reduce-motion .fo-debt-panel-alarm,
+  .reduce-motion .fo-debt-banner {
+    animation: none;
   }
 </style>`;
