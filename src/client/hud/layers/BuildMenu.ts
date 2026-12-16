@@ -371,6 +371,7 @@ export class BuildMenu extends LitElement implements Controller {
       font-size: 14px;
     }
     .build-multiplier-bar {
+      order: -1;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -644,23 +645,6 @@ export class BuildMenu extends LitElement implements Controller {
         class="build-menu ${this._hidden ? "hidden" : ""}"
         @contextmenu=${(e: MouseEvent) => e.preventDefault()}
       >
-        <div class="build-multiplier-bar">
-          ${amountChoices.map(
-            (amt) => html`
-              <button
-                type="button"
-                class="build-multiplier-btn ${
-                  this.buildAmount === amt ? "active" : ""
-                }"
-                @click=${() => (this.buildAmount = amt)}
-              >
-                ${translateText("build_menu.upgrade_amount", {
-                  amount: amt.toString(),
-                })}
-              </button>
-            `,
-          )}
-        </div>
         ${this.filteredBuildTable.map(
           (row) => html`
             <div class="build-row">
@@ -736,6 +720,23 @@ export class BuildMenu extends LitElement implements Controller {
             </div>
           `,
         )}
+        <div class="build-multiplier-bar">
+          ${amountChoices.map(
+            (amt) => html`
+              <button
+                type="button"
+                class="build-multiplier-btn ${
+                  this.buildAmount === amt ? "active" : ""
+                }"
+                @click=${() => (this.buildAmount = amt)}
+              >
+                ${translateText("build_menu.upgrade_amount", {
+                  amount: amt.toString(),
+                })}
+              </button>
+            `,
+          )}
+        </div>
         ${this.renderCard()}
       </div>
     `;

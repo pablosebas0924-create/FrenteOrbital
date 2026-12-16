@@ -2164,8 +2164,8 @@
     "visit_store": "Visitar tienda"
   },
   "radial_menu": {
-    "delete_unit_description": "Clic para eliminar la unidad más cercana",
     "build_x": "Construir x{amount}",
+    "delete_unit_description": "Clic para eliminar la unidad más cercana",
     "delete_unit_title": "Eliminar unidad",
     "upgrade_x": "Mejorar x{amount}"
   },

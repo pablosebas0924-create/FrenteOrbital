@@ -3468,8 +3468,8 @@
     "visit_store": "Visit store"
   },
   "radial_menu": {
-    "delete_unit_description": "Click to delete the nearest unit",
     "build_x": "Build x{amount}",
+    "delete_unit_description": "Click to delete the nearest unit",
     "delete_unit_title": "Delete Unit",
     "upgrade_x": "Upgrade x{amount}"
   },
