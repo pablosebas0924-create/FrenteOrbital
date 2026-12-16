@@ -631,6 +631,39 @@ describe("RadialMenuElements", () => {
       );
     });
 
+    it("with stacking off, builds a new structure at x5/x15 instead of upgrading the nearby one", () => {
+      const costs = Array.from({ length: 15 }, (_, i) => BigInt((i + 1) * 100));
+      mockPlayerActions.buildableUnits = [
+        {
+          type: UnitType.City,
+          canBuild: 42 as any,
+          canUpgrade: 7,
+          cost: 100n,
+          upgradeCosts: costs,
+        },
+      ];
+      (mockGame as any).myPlayer = vi.fn(() => ({ gold: () => 10_000n }));
+      (mockGame as any).unit = vi.fn(() => ({ level: () => 13 }));
+      const params = {
+        ...mockParams,
+        uiState: { preventStacking: true } as any,
+      };
+
+      const subMenu = buildMenuElement.subMenu!(params);
+      const cityElement = subMenu.find((item) => item.id === "build_City");
+      const options = cityElement!.subMenu!(params);
+      // The nearby level-13 city does not cap a brand new one.
+      expect(options).toHaveLength(4);
+      expect(options[2].disabled(params)).toBe(false);
+      options[2].action!(params);
+      expect(params.eventBus.emit).toHaveBeenLastCalledWith(
+        expect.any(BuildUnitIntentEvent),
+      );
+      expect(params.eventBus.emit).toHaveBeenLastCalledWith(
+        expect.objectContaining({ unit: UnitType.City, amount: 15 }),
+      );
+    });
+
     it("caps the nuke bulk amount at loaded silo tubes", () => {
       const enemyPlayer = {
         id: () => 2,

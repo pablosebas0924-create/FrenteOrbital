@@ -477,10 +477,13 @@ function createMenuElements(
               Boolean(
                 params.game.config()?.unitInfo?.(item.unitType)?.upgradable,
               ));
+          // A new structure built straight at level x5/x15: there is none
+          // to upgrade here, or stacking is off so a new one is built anyway.
           const isBulkBuildStructure =
             isUpgradableStructure &&
-            buildableUnit.canUpgrade === false &&
-            buildableUnit.canBuild !== false;
+            buildableUnit.canBuild !== false &&
+            (buildableUnit.canUpgrade === false ||
+              params.uiState?.preventStacking === true);
           const canBulk =
             isStackableNuke ||
             (buildableUnit.canUpgrade !== false &&

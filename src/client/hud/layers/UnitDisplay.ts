@@ -975,6 +975,7 @@ export class UnitDisplay extends LitElement implements Controller {
     }
     const current = this.uiState.upgradeMultiplier || 1;
     const choices = [1, ...STRUCTURE_BULK_STEPS];
+    if (!choices.includes(current)) choices.push(current);
     return html`
       <div
         class="unit-display-multiplier pointer-events-auto absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 flex items-center gap-1 rounded-full border border-white/15 bg-slate-900/90 px-1.5 py-0.5 shadow-lg side-bar:bottom-auto side-bar:top-0 side-bar:left-auto side-bar:right-full side-bar:translate-x-0 side-bar:mr-1.5 side-bar:mb-0 side-bar:flex-col"

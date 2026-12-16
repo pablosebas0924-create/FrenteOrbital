@@ -16,8 +16,11 @@ import {
   borrow,
   catastropheProfile,
   checkDeadlines,
+  debtDesertion,
+  debtGoldFlightPercent,
   debtIncomePercent,
   debtInstability,
+  debtTier,
   emptyDebtAccount,
   INSTABILITY_TICK_INTERVAL,
   INSTABILITY_UNREST_INTERVAL,
@@ -52,7 +55,7 @@ describe("credit rules", () => {
     expect(debtInstability(500_001n, limit)).toBe(1);
   });
 
-  test("borrowing above 50% scales interest up to 35% and respects the limit", () => {
+  test("borrowing above 50% scales interest up to 60% and respects the limit", () => {
     const a = emptyDebtAccount();
     const limit = 1_000_000n;
     // Safe loan: 10%
@@ -62,13 +65,14 @@ describe("credit rules", () => {
     const highRate = loanInterestPercent(0n, 750_000n, limit);
     expect(midRate > 10n).toBe(true);
     expect(highRate > midRate).toBe(true);
-    expect(loanInterestPercent(900_000n, 100_000n, limit)).toBe(35n);
+    expect(loanInterestPercent(900_000n, 100_000n, limit)).toBe(60n);
 
     const max = maxBorrow(a, limit);
     expect(max > 0n).toBe(true);
     expect(borrow(a, 5_000_000n, limit, 0, REPAY_TICKS)).toBe(max);
     expect(totalDebt(a) <= limit).toBe(true);
-    expect(borrow(a, 1_000n, limit, 0, REPAY_TICKS)).toBe(0n);
+    // Interest steps can leave a sliver of room, never 1% of the limit.
+    expect(limit - totalDebt(a) < limit / 100n).toBe(true);
     expect(debtInstability(totalDebt(a), limit)).toBe(100);
   });
 
@@ -86,11 +90,36 @@ describe("credit rules", () => {
     expect(low.catastrophic).toBe(true);
     expect(low.tileLossPercent).toBeGreaterThan(25);
     expect(high.tileLossPercent).toBeGreaterThan(low.tileLossPercent);
-    expect(max.tileLossPercent).toBe(85);
-    expect(max.troopLossPercent).toBe(95);
-    expect(max.structureLossPercent).toBe(90);
-    expect(max.surchargePercent).toBe(100);
+    expect(max.tileLossPercent).toBe(90);
+    expect(max.troopLossPercent).toBe(98);
+    expect(max.structureLossPercent).toBe(95);
+    expect(max.unitLossPercent).toBe(95);
+    expect(max.surchargePercent).toBe(150);
+    // Any unstable default breaks every alliance.
+    expect(low.breakAlliances).toBe(true);
     expect(max.breakAlliances).toBe(true);
+  });
+
+  test("instability tiers escalate penalties: income, desertion and capital flight", () => {
+    expect(debtTier(0)).toBe(0);
+    expect(debtTier(1)).toBe(1);
+    expect(debtTier(24)).toBe(1);
+    expect(debtTier(25)).toBe(2);
+    expect(debtTier(50)).toBe(3);
+    expect(debtTier(75)).toBe(4);
+    expect(debtTier(100)).toBe(4);
+
+    expect(debtIncomePercent(100)).toBe(25);
+    expect(debtIncomePercent(50)).toBe(63);
+
+    expect(debtDesertion(100_000, 0)).toBe(0);
+    // 5% of the army every 5 seconds at full instability.
+    expect(debtDesertion(100_000, 100)).toBe(5_000);
+    expect(debtDesertion(100_000, 50)).toBe(2_500);
+
+    expect(debtGoldFlightPercent(74)).toBe(0);
+    expect(debtGoldFlightPercent(75)).toBe(9);
+    expect(debtGoldFlightPercent(100)).toBe(12);
   });
 
   test("paying half back before the deadline rolls the loan over", () => {
@@ -322,6 +351,62 @@ describe("credit in a game", () => {
       ),
     ).toBe(0);
     expect(borrower.debtAccount().unstableWarned).toBe(false);
+  });
+
+  test("riots start at tier 2 (debt > 62.5%) and tear border land away", async () => {
+    await creditGame({ enabled: true, repayMinutes: 5 });
+    for (let i = 0; i < 4; i++) {
+      borrower.buildUnit(UnitType.City, game.ref(10 + i * 3, 15), {}, true);
+    }
+    const seen = recordUpdates();
+    // 540k at ~20% interest => ~648k owed of 1M => instability ~30 (tier 2).
+    game.addExecution(new DebtExecution(borrower, "borrow", 540_000));
+    executeTicks(game, 1);
+    const limit = game.config().debtLimit(borrower.numTilesOwned());
+    const inst = debtInstability(totalDebt(borrower.debtAccount()), limit);
+    expect(debtTier(inst)).toBe(2);
+    const tilesBefore = borrower.numTilesOwned();
+    executeTicks(game, INSTABILITY_UNREST_INTERVAL + 2);
+    expect(borrower.numTilesOwned()).toBeLessThan(tilesBefore);
+    const riot = seen.find(
+      (u) =>
+        u.type === GameUpdateType.FrenteEvent &&
+        (u as FrenteEventUpdate).kind === "debt_unrest",
+    ) as FrenteEventUpdate | undefined;
+    expect(riot?.points?.[1]).toBeGreaterThan(0);
+    // Tier 2 riots spare the buildings.
+    expect(riot?.points?.[2]).toBe(0);
+    expect(borrower.units(UnitType.City).length).toBe(4);
+    const tierEvent = seen.find(
+      (u) =>
+        u.type === GameUpdateType.FrenteEvent &&
+        (u as FrenteEventUpdate).kind === "debt_unstable",
+    ) as FrenteEventUpdate | undefined;
+    expect(tierEvent?.points?.[0]).toBe(2);
+  });
+
+  test("at collapse tier riots raze buildings and the treasury flees", async () => {
+    await creditGame({ enabled: true, repayMinutes: 5 });
+    for (let i = 0; i < 6; i++) {
+      borrower.buildUnit(UnitType.City, game.ref(10 + i * 3, 15), {}, true);
+    }
+    const seen = recordUpdates();
+    game.addExecution(new DebtExecution(borrower, "borrow", 5_000_000));
+    executeTicks(game, 1);
+    const troops = borrower.troops();
+    borrower.setGold(1_000_000n);
+    executeTicks(game, INSTABILITY_UNREST_INTERVAL + 2);
+    const riot = seen.find(
+      (u) =>
+        u.type === GameUpdateType.FrenteEvent &&
+        (u as FrenteEventUpdate).kind === "debt_unrest",
+    ) as FrenteEventUpdate | undefined;
+    expect(riot).toBeDefined();
+    expect(riot?.points?.[2]).toBe(2);
+    expect(riot?.points?.[3]).toBeGreaterThan(0);
+    expect(borrower.units(UnitType.City).length).toBe(4);
+    // Desertion every 5 s at 5%: three rounds cost well over 10% of the army.
+    expect(borrower.troops()).toBeLessThan(troops * 0.9);
   });
 
   test("defaulting while heavily indebted unleashes a catastrophe that sinks the country", async () => {

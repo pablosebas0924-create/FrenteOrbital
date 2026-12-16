@@ -48,8 +48,18 @@ export interface FxShieldPulse {
   at: number;
 }
 
-/** "warning": a phenomenon announced there, about to strike. */
-export type ShockKind = "quake" | "tsunami" | "volcano" | "alien" | "warning";
+/**
+ * "warning": a phenomenon announced there, about to strike. "debt_collapse":
+ * a nation sinking under its debt; "riot": a debt riot tearing a border.
+ */
+export type ShockKind =
+  | "quake"
+  | "tsunami"
+  | "volcano"
+  | "alien"
+  | "warning"
+  | "debt_collapse"
+  | "riot";
 
 export interface FxShock {
   x: number;

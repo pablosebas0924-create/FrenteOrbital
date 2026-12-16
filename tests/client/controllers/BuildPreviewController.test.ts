@@ -281,19 +281,53 @@ describe("BuildPreviewController confirm with the pointer off the map", () => {
     expect((emitted[0] as BuildUnitIntentEvent).tile).toBe(0);
   });
 
-  test("held placement uses the single-build cost rather than bulk upgrades", () => {
-    const { controller } = makeController(3, 4);
+  test("held placement with stacking off builds new: x1 single cost, x5 direct level-5 build", () => {
+    const { controller, emitted } = makeController(3, 4);
     const c = controller as any;
+    const cfg = c.game.config?.() ?? {};
+    c.game.config = () => ({
+      ...cfg,
+      unitInfo: () => ({ upgradable: true }),
+      maxStructureLevel: () => 15,
+    });
     c.uiState.preventStacking = true;
-    c.uiState.upgradeMultiplier = 5;
+    c.uiState.upgradeMultiplier = 1;
     Object.assign(c.ghostUnit.buildableUnit, {
       canUpgrade: 7,
       cost: 2n,
-      upgradeCosts: [20n],
+      upgradeCosts: [2n, 6n, 12n, 20n, 30n],
     });
-    const preview = c.buildGhostPreviewData(43, "none");
+    let preview = c.buildGhostPreviewData(43, "none");
     expect(preview.cost).toBe(2);
     expect(preview.multiplier).toBe(1);
+
+    // x5 stays a brand new structure (never an upgrade of unit 7).
+    c.uiState.upgradeMultiplier = 5;
+    preview = c.buildGhostPreviewData(43, "none");
+    expect(preview.cost).toBe(30);
+    expect(preview.multiplier).toBe(5);
+    c.createStructure(43);
+    const intent = emitted.find((e) => e instanceof BuildUnitIntentEvent) as
+      | BuildUnitIntentEvent
+      | undefined;
+    expect(intent?.amount).toBe(5);
+  });
+
+  test("upgrading only counts the levels left before the level cap", () => {
+    const { controller } = makeController(3, 4);
+    const c = controller as any;
+    c.uiState.preventStacking = false;
+    c.uiState.upgradeMultiplier = 15;
+    Object.assign(c.ghostUnit.buildableUnit, {
+      canUpgrade: 7,
+      cost: 2n,
+      upgradeCosts: Array.from({ length: 15 }, (_, i) => BigInt((i + 1) * 10)),
+    });
+    c.game.unit = () => ({ level: () => 12, tile: () => 43 });
+    const preview = c.buildGhostPreviewData(43, "none");
+    // Level 12 of 15: three upgrades, not fifteen.
+    expect(preview.multiplier).toBe(3);
+    expect(preview.cost).toBe(30);
   });
 
   test("a pending confirmation on an invalid held tile keeps the tool", async () => {

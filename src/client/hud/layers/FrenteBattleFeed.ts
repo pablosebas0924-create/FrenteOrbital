@@ -511,30 +511,42 @@ export class FrenteBattleFeed extends LitElement implements Controller {
         break;
       }
       case "debt_unstable": {
-        // Only your own debt crossing above 50% of limit.
+        // Only your own debt climbing a tier (points[0], 1..4).
         const me = this.game.myPlayer();
         if (a === null || a !== me) break;
+        const tier = Math.min(4, Math.max(1, e.points?.[0] ?? 1));
         line = {
-          icon: "⚠️",
-          tone: "orange",
-          body: html`${t("debt_unstable")}
+          icon: tier >= 4 ? "☠️" : tier >= 3 ? "🚨" : "⚠️",
+          tone: tier >= 3 ? "red" : "orange",
+          body: html`<b>${t(`debt_tier_${tier}`)}</b>
             <span class="text-orange-300">(${e.label ?? 0}%)</span>`,
         };
         break;
       }
       case "debt_unrest": {
-        // Only your own debt-driven border unrest.
+        // The riot shows on the map for everyone; the line only for you.
+        this.shock(e, "riot", 10);
         const me = this.game.myPlayer();
         if (a === null || a !== me) break;
+        const [, lost = 0, hit = 0, fled = 0] = e.points ?? [];
         line = {
           icon: "🔥",
-          tone: "orange",
+          tone: "red",
           body: html`${t("debt_unrest")}
-            <span class="text-red-300">(${e.label ?? 0}%)</span>`,
+            <span class="text-red-300"
+              >${[
+                lost > 0 ? t("debt_unrest_tiles", { n: lost }) : "",
+                hit > 0 ? t("debt_unrest_buildings", { n: hit }) : "",
+                fled > 0 ? `−${renderNumber(fled)} 💰` : "",
+              ]
+                .filter((x) => x !== "")
+                .join(" · ")}</span
+            >`,
         };
         break;
       }
       case "debt_default":
+        this.shock(e, "riot", 8);
         line = {
           icon: "🏦",
           tone: "red",
@@ -545,7 +557,7 @@ export class FrenteBattleFeed extends LitElement implements Controller {
         };
         break;
       case "debt_catastrophe":
-        this.shock(e, "volcano", 16);
+        this.shock(e, "debt_collapse", 16);
         line = {
           icon: "💥",
           tone: "red",
@@ -667,6 +679,15 @@ export class FrenteBattleFeed extends LitElement implements Controller {
     if (deviceProfile().shake && (kind === "quake" || kind === "volcano")) {
       frenteFx.shakeUntil =
         performance.now() + (kind === "volcano" ? 1200 : 900);
+    }
+    // A nation sinking under its debt shakes the screen for longer, and
+    // hardest when it is your own.
+    if (deviceProfile().shake && kind === "debt_collapse") {
+      const mine = e.player === g.myPlayer()?.smallID();
+      frenteFx.shakeUntil = Math.max(
+        frenteFx.shakeUntil,
+        performance.now() + (mine ? 2800 : 1400),
+      );
     }
   }
 

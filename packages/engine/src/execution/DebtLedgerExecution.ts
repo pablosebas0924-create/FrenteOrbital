@@ -9,8 +9,14 @@ import {
   applyDefault,
   catastropheProfile,
   checkDeadlines,
+  DEBT_FLIGHT_INSTABILITY,
+  DEBT_RIOT_INSTABILITY,
+  DEBT_WRECK_INSTABILITY,
   debtAccountIsClear,
+  debtDesertion,
+  debtGoldFlightPercent,
   debtInstability,
+  debtTier,
   emptyDebtAccount,
   GARNISH_EVERY_TICKS,
   GARNISH_PERCENT,
@@ -46,9 +52,11 @@ const CATASTROPHE_MILITARY_UNITS: readonly UnitType[] = [
 
 /**
  * Frente Orbital — runs credit when the game has it on:
- * - tracks each indebted nation's instability (> 50% of its credit limit);
- * - applies progressive instability penalties (troop desertion, and at high
- *   instability border secession and infrastructure decay);
+ * - tracks each indebted nation's instability (> 50% of its credit limit)
+ *   and announces every tier it climbs (see DebtRules.debtTier);
+ * - applies progressive instability penalties: troop desertion every 5 s,
+ *   and riots every 15 s from tier 2 (border secession, then wrecked and
+ *   razed buildings and capital flight);
  * - checks every loan's deadline and defaults nations that miss one:
  *   - safe zone (<= 50% limit): moderate bankruptcy;
  *   - unstable zone (> 50% limit): escalating national catastrophe that sinks
@@ -100,19 +108,28 @@ export class DebtLedgerExecution implements Execution {
       if (account.loans.length > 0 && p.isAlive()) {
         const limit = this.mg.config().debtLimit(p.numTilesOwned());
         const inst = debtInstability(totalDebt(account), limit);
-        if (inst > 0 && !account.unstableWarned) {
+        const tier = debtTier(inst);
+        if (tier > account.warnedTier) {
+          // Each tier climbed is announced (points[0] = the tier).
+          account.warnedTier = tier;
           account.unstableWarned = true;
-          frenteEvent(this.mg, "debt_unstable", p, null, null, String(inst));
+          frenteEvent(this.mg, "debt_unstable", p, null, null, String(inst), [
+            tier,
+          ]);
           changed = true;
-        } else if (inst === 0 && account.unstableWarned) {
+        } else if (tier === 0 && account.warnedTier > 0) {
+          account.warnedTier = 0;
           account.unstableWarned = false;
           changed = true;
         }
         if (inst > 0 && ticks % INSTABILITY_TICK_INTERVAL === 0) {
-          const desert = Math.floor((p.troops() * inst * 3) / 10_000);
+          const desert = debtDesertion(p.troops(), inst);
           if (desert > 0) p.removeTroops(desert);
         }
-        if (inst >= 50 && ticks % INSTABILITY_UNREST_INTERVAL === 0) {
+        if (
+          inst >= DEBT_RIOT_INSTABILITY &&
+          ticks % INSTABILITY_UNREST_INTERVAL === 0
+        ) {
           this.applyUnrest(p, inst, ticks);
           changed = true;
         }
@@ -130,41 +147,70 @@ export class DebtLedgerExecution implements Execution {
   }
 
   /**
-   * Severe instability (>= 50, i.e. debt >= 75% of credit limit): border
-   * tiles secede to chaos and, at critical levels (>= 75), structures decay.
+   * Riots (instability >= DEBT_RIOT_INSTABILITY, debt > 62.5% of the limit):
+   * border land secedes to neutral; from DEBT_WRECK_INSTABILITY a building
+   * loses a level; from DEBT_FLIGHT_INSTABILITY two buildings are hit (one at
+   * level 1 is razed) and part of the treasury flees the country. Sends
+   * "debt_unrest" with points [radius, tiles lost, buildings hit, gold fled].
    */
   private applyUnrest(p: Player, inst: number, ticks: number): void {
+    const mg = this.mg;
     const rand = new PseudoRandom((ticks * 31 + p.smallID() * 17) | 0);
-    let focusTile: TileRef | null = null;
+    const lost: TileRef[] = [];
     if (p.numTilesOwned() > 20) {
       const borders = Array.from(p.borderTiles()).sort((a, b) => a - b);
-      const maxLose = Math.floor(p.numTilesOwned() / 10);
+      const maxLose = Math.floor(p.numTilesOwned() / 8);
       const count = Math.min(
         borders.length,
         maxLose,
-        Math.max(1, Math.floor((borders.length * (inst - 40)) / 1000)),
+        Math.max(3, Math.floor((borders.length * inst) / 400)),
       );
       shuffleInPlace(borders, rand);
       for (let i = 0; i < count; i++) {
         const t = borders[i];
-        if (this.mg.owner(t) === p) {
+        if (mg.owner(t) === p) {
           p.relinquish(t);
-          focusTile ??= t;
+          lost.push(t);
         }
       }
     }
-    if (inst >= 75) {
+    let focusTile: TileRef | null = lost.length > 0 ? lost[0] : null;
+    let hit = 0;
+    if (inst >= DEBT_WRECK_INSTABILITY) {
       const structs = p
         .units(Structures.types)
         .filter((u) => u.isActive())
         .sort((a, b) => a.id() - b.id());
-      if (structs.length > 0) {
-        const victim = structs[rand.nextInt(0, structs.length)];
+      const hits = inst >= DEBT_FLIGHT_INSTABILITY ? 2 : 1;
+      for (let i = 0; i < hits && structs.length > 0; i++) {
+        const [victim] = structs.splice(rand.nextInt(0, structs.length), 1);
         focusTile ??= victim.tile();
         victim.decreaseLevel();
+        hit++;
       }
     }
-    frenteEvent(this.mg, "debt_unrest", p, null, focusTile, String(inst));
+    let fled = 0n;
+    const flight = debtGoldFlightPercent(inst);
+    if (flight > 0) {
+      fled = (p.gold() * BigInt(flight)) / 100n;
+      if (fled > 0n) p.removeGold(fled);
+    }
+    if (lost.length > 0) {
+      spawnBlastFx(
+        mg,
+        p,
+        lost,
+        Math.min(14, 2 + Math.floor(inst / 8)),
+        (ticks * 577 + p.smallID()) | 0,
+      );
+    }
+    const radius = Math.min(24, 6 + Math.floor(inst / 6));
+    frenteEvent(mg, "debt_unrest", p, null, focusTile, String(inst), [
+      radius,
+      lost.length,
+      hit,
+      Number(fled),
+    ]);
   }
 
   /**
@@ -179,7 +225,7 @@ export class DebtLedgerExecution implements Execution {
     const owed = applyDefault(account, BigInt(profile.surchargePercent));
     // Everything in the treasury goes to the creditors at once…
     p.removeGold(repay(account, p.gold()));
-    // …and troops desert (30% in safe zone, 55%–95% in unstable catastrophe).
+    // …and troops desert (30% in safe zone, 70%–98% in unstable catastrophe).
     p.removeTroops(Math.floor((p.troops() * profile.troopLossPercent) / 100));
     if (!profile.catastrophic) {
       frenteEvent(this.mg, "debt_default", p, null, null, owed.toString());
@@ -321,14 +367,14 @@ export class DebtLedgerExecution implements Execution {
         mg,
         p,
         lostTiles,
-        Math.min(20, 6 + Math.floor(inst / 6)),
+        Math.min(40, 12 + Math.floor(inst / 3)),
         (ticks * 997 + p.smallID()) | 0,
       );
     }
 
     const radius = Math.min(
-      60,
-      Math.max(12, Math.floor(Math.sqrt(Math.max(1, tiles.length)) / 2)),
+      90,
+      Math.max(16, Math.floor(Math.sqrt(Math.max(1, tiles.length)) * 0.8)),
     );
     frenteEvent(mg, "debt_catastrophe", p, null, centerTile, owed.toString(), [
       radius,

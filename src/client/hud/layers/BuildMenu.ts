@@ -545,9 +545,19 @@ export class BuildMenu extends LitElement implements Controller {
   @state()
   private hovered: UnitType | null = null;
 
-  /** Direct build/upgrade multiplier selected in the build menu (x1, x5, x15). */
-  @state()
-  private buildAmount = 1;
+  /**
+   * Direct build/upgrade multiplier (x1, x5, x15). Shared with the placement
+   * ghost's bar and the multiplier hotkeys through uiState, so every place
+   * shows and uses the same amount.
+   */
+  private get buildAmount(): number {
+    return Math.max(1, this.uiState?.upgradeMultiplier || 1);
+  }
+
+  private set buildAmount(amount: number) {
+    if (this.uiState) this.uiState.upgradeMultiplier = amount;
+    this.requestUpdate();
+  }
 
   private isUpgradable(unitType: PlayerBuildableUnitType): boolean {
     return Boolean(this.game?.config()?.unitInfo?.(unitType)?.upgradable);
@@ -639,7 +649,11 @@ export class BuildMenu extends LitElement implements Controller {
   }
 
   render() {
+    // A multiplier picked with the hotkeys (x10, x20…) shows as its own chip.
     const amountChoices = [1, ...STRUCTURE_BULK_STEPS];
+    if (!amountChoices.includes(this.buildAmount)) {
+      amountChoices.push(this.buildAmount);
+    }
     return html`
       <div
         class="build-menu ${this._hidden ? "hidden" : ""}"

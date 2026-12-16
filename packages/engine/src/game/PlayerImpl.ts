@@ -2500,6 +2500,7 @@ export const PlayerSnapshot = snapshotType({
         defaulted: z.boolean(),
         penaltyDebt: z.bigint(),
         unstableWarned: z.boolean().optional(),
+        warnedTier: zInt().optional(),
       })
       .optional(),
     incomingAttacks: z.array(zRef()),

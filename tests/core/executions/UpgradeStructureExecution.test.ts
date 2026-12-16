@@ -239,4 +239,72 @@ describe("UpgradeStructureExecution", () => {
     expect(city15.level()).toBe(15);
     expect(goldBefore15 - player.gold()).toBe(bu15.upgradeCosts![14]);
   });
+
+  test("direct x5 build buys only the levels the treasury covers, never going negative", async () => {
+    const game = await setup(
+      "plains",
+      { instantBuild: true, infiniteGold: false, infiniteTroops: false },
+      [new PlayerInfo("p1", PlayerType.Human, null, "p1")],
+    );
+    const player = game.player("p1");
+    let tile: TileRef | null = null;
+    for (let x = 0; x < game.width() && tile === null; x++) {
+      for (let y = 0; y < game.height() && tile === null; y++) {
+        const ref = game.ref(x, y);
+        if (game.isLand(ref) && !game.hasOwner(ref)) tile = ref;
+      }
+    }
+    player.conquer(tile!);
+    game.endSpawnPhase();
+    player.addGold(500_000_000n);
+    const bu = player
+      .buildableUnits(tile!)
+      .find((b) => b.type === UnitType.City)!;
+    // Exactly enough for three levels.
+    player.removeGold(player.gold());
+    player.addGold(bu.upgradeCosts![2]);
+    game.addExecution(
+      new ConstructionExecution(player, UnitType.City, tile!, undefined, 5),
+    );
+    game.executeNextTick();
+    game.executeNextTick();
+    const city = player.units(UnitType.City).find((u) => u.tile() === tile)!;
+    expect(city.level()).toBe(3);
+    expect(player.gold()).toBe(0n);
+  });
+
+  test("direct x5 build with a construction time finishes at level 5", async () => {
+    const game = await setup(
+      "plains",
+      { instantBuild: false, infiniteGold: false, infiniteTroops: false },
+      [new PlayerInfo("p1", PlayerType.Human, null, "p1")],
+    );
+    const player = game.player("p1");
+    let tile: TileRef | null = null;
+    for (let x = 0; x < game.width() && tile === null; x++) {
+      for (let y = 0; y < game.height() && tile === null; y++) {
+        const ref = game.ref(x, y);
+        if (game.isLand(ref) && !game.hasOwner(ref)) tile = ref;
+      }
+    }
+    player.conquer(tile!);
+    game.endSpawnPhase();
+    player.addGold(500_000_000n);
+    game.addExecution(
+      new ConstructionExecution(player, UnitType.City, tile!, undefined, 5),
+    );
+    game.executeNextTick();
+    game.executeNextTick();
+    const city = player.units(UnitType.City).find((u) => u.tile() === tile)!;
+    expect(city.level()).toBe(5);
+    expect(city.isUnderConstruction()).toBe(true);
+    // No stacking upgrades on top while it is still being built.
+    expect(player.canUpgradeUnit(city)).toBe(false);
+    const duration = game
+      .config()
+      .unitInfo(UnitType.City).constructionDuration!;
+    for (let i = 0; i < duration + 2; i++) game.executeNextTick();
+    expect(city.isUnderConstruction()).toBe(false);
+    expect(city.level()).toBe(5);
+  });
 });

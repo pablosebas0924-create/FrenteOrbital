@@ -912,19 +912,7 @@ export class BuildPreviewController implements Controller {
     u: BuildableUnit,
   ): { cost: number; multiplier: number; canAfford: boolean } {
     const isNuke = u.type === UnitType.AtomBomb;
-    const isBulkStructure =
-      !this.uiState.preventStacking &&
-      u.canBuild !== false &&
-      Boolean(this.game.config?.()?.unitInfo?.(u.type)?.upgradable);
-    const rawMultiplier =
-      u.canUpgrade !== false || isNuke || isBulkStructure
-        ? (this.uiState.upgradeMultiplier ?? 1)
-        : 1;
-    const maxLevel = this.game.config?.()?.maxStructureLevel?.() ?? 15;
-    const multiplier =
-      isBulkStructure && u.canUpgrade === false
-        ? Math.min(rawMultiplier, maxLevel)
-        : rawMultiplier;
+    const multiplier = this.bulkAmount(u);
     const cost = bulkCost(u, multiplier);
     // Spectators and dead players only preview: nothing is affordable.
     if (!myPlayer?.isAlive()) {
@@ -1021,9 +1009,41 @@ export class BuildPreviewController implements Controller {
     buildableUnit: BuildableUnit | null = this.ghostUnit?.buildableUnit ?? null,
   ): BuildableUnit | null {
     if (!buildableUnit) return null;
+    // Without stacking a new structure is built; its bulk totals (direct
+    // x5/x15 construction) are the same as the upgrade totals, so keep them.
     return preventStacking
-      ? { ...buildableUnit, canUpgrade: false, upgradeCosts: undefined }
+      ? {
+          ...buildableUnit,
+          canUpgrade: false,
+          upgradeCosts:
+            buildableUnit.canBuild !== false
+              ? buildableUnit.upgradeCosts
+              : undefined,
+        }
       : buildableUnit;
+  }
+
+  /**
+   * How many the selected multiplier really buys for `u` (the effective
+   * unit): bombs take it as is; upgrading a structure stops at the level cap
+   * (only the levels left count); building a new upgradable structure goes
+   * straight to that level (x5, x15), also capped; anything else is x1.
+   */
+  private bulkAmount(u: BuildableUnit): number {
+    const raw = Math.max(1, this.uiState.upgradeMultiplier || 1);
+    if (u.type === UnitType.AtomBomb) return raw;
+    const config = this.game.config?.();
+    const upgradable =
+      u.canUpgrade !== false || Boolean(config?.unitInfo?.(u.type)?.upgradable);
+    if (!upgradable) return 1;
+    const maxLevel = config?.maxStructureLevel?.() ?? 15;
+    if (u.canUpgrade !== false) {
+      const level = this.game.unit?.(u.canUpgrade)?.level?.();
+      return level === undefined
+        ? Math.min(raw, maxLevel)
+        : Math.min(raw, Math.max(1, maxLevel - level));
+    }
+    return u.canBuild !== false ? Math.min(raw, maxLevel) : 1;
   }
 
   private isGhostReadyForConfirm(
@@ -1218,7 +1238,7 @@ export class BuildPreviewController implements Controller {
         new SendUpgradeStructureIntentEvent(
           unit.canUpgrade,
           unit.type,
-          this.uiState.upgradeMultiplier || 1,
+          this.bulkAmount(unit),
         ),
       );
       this.removeGhostStructure();
@@ -1230,17 +1250,9 @@ export class BuildPreviewController implements Controller {
         return;
       }
 
-      const isNuke = unitType === UnitType.AtomBomb;
-      const isBulkStructure =
-        !preventStacking &&
-        Boolean(this.game.config?.()?.unitInfo?.(unitType)?.upgradable);
-      const rawAmount = this.uiState.upgradeMultiplier || 1;
-      const maxLevel = this.game.config?.()?.maxStructureLevel?.() ?? 15;
-      const amount = isNuke
-        ? rawAmount
-        : isBulkStructure && rawAmount > 1
-          ? Math.min(rawAmount, maxLevel)
-          : undefined;
+      const bulk = this.bulkAmount(unit);
+      const amount =
+        unitType === UnitType.AtomBomb || bulk > 1 ? bulk : undefined;
       const rocketDirectionUp =
         unitType === UnitType.AtomBomb || unitType === UnitType.HydrogenBomb
           ? this.uiState.rocketDirectionUp

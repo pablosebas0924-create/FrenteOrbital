@@ -5,8 +5,8 @@
  * - Safe zone (total debt <= 50% of limit): flat 10% interest, zero ongoing
  *   penalties, and standard bankruptcy if a deadline is missed.
  * - Unstable zone (total debt > 50% of limit): interest climbs from 10% up
- *   to 35%, worker income drops, troops desert, high debt triggers unrest,
- *   and missing a deadline unleashes a catastrophe that sinks the country
+ *   to 60%, worker income drops up to 75%, troops desert every 5 s, riots
+ *   tear land, buildings and gold away (see debtTier), and missing a deadline unleashes a catastrophe that sinks the country
  *   (scaled by how deep into the unstable zone the nation went).
  *
  * Only plain data and functions: PlayerImpl keeps the account (and snapshots
@@ -20,8 +20,14 @@ import {
   DEBT_MAX_RISK_INTEREST_PERCENT,
   DEBT_SAFE_THRESHOLD_PERCENT,
   DEBT_WARNING_TICKS,
+  DEBT_RIOT_INSTABILITY,
+  DEBT_WRECK_INSTABILITY,
+  DEBT_FLIGHT_INSTABILITY,
+  debtDesertion,
+  debtGoldFlightPercent,
   debtIncomePercent,
   debtInstability,
+  debtTier,
   DEFAULT_SAFE_TROOP_LOSS_PERCENT,
   DEFAULT_SURCHARGE_PERCENT,
   GARNISH_EVERY_TICKS,
@@ -42,8 +48,14 @@ export {
   DEBT_MAX_RISK_INTEREST_PERCENT,
   DEBT_SAFE_THRESHOLD_PERCENT,
   DEBT_WARNING_TICKS,
+  DEBT_RIOT_INSTABILITY,
+  DEBT_WRECK_INSTABILITY,
+  DEBT_FLIGHT_INSTABILITY,
+  debtDesertion,
+  debtGoldFlightPercent,
   debtIncomePercent,
   debtInstability,
+  debtTier,
   DEFAULT_SAFE_TROOP_LOSS_PERCENT,
   DEFAULT_SURCHARGE_PERCENT,
   GARNISH_EVERY_TICKS,
@@ -75,6 +87,8 @@ export interface DebtAccount {
   penaltyDebt: bigint;
   /** Whether the "debt entered unstable zone" notice has fired. */
   unstableWarned: boolean;
+  /** Highest debt tier (1..4) announced since the debt was last safe. */
+  warnedTier: number;
 }
 
 export function emptyDebtAccount(): DebtAccount {
@@ -83,17 +97,22 @@ export function emptyDebtAccount(): DebtAccount {
     defaulted: false,
     penaltyDebt: 0n,
     unstableWarned: false,
+    warnedTier: 0,
   };
 }
 
 export function copyDebtAccount(
-  a: Omit<DebtAccount, "unstableWarned"> & { unstableWarned?: boolean },
+  a: Omit<DebtAccount, "unstableWarned" | "warnedTier"> & {
+    unstableWarned?: boolean;
+    warnedTier?: number;
+  },
 ): DebtAccount {
   return {
     loans: a.loans.map((l) => ({ ...l })),
     defaulted: a.defaulted,
     penaltyDebt: a.penaltyDebt,
     unstableWarned: a.unstableWarned ?? false,
+    warnedTier: a.warnedTier ?? (a.unstableWarned ? 1 : 0),
   };
 }
 
@@ -221,5 +240,6 @@ export function applyDefault(
   a.loans = [];
   a.defaulted = true;
   a.unstableWarned = false;
+  a.warnedTier = 0;
   return a.penaltyDebt;
 }

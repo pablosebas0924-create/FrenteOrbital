@@ -272,6 +272,8 @@ export class LightningPass {
       tsunami: 3200,
       volcano: 4000,
       alien: 3000,
+      debt_collapse: 7000,
+      riot: 2800,
     };
     const durOf = (s: { kind: string; dur?: number }) =>
       s.dur ?? DUR[s.kind] ?? 3000;
@@ -281,6 +283,14 @@ export class LightningPass {
       const t = (now - s.at) / dur;
       if (s.kind === "warning") {
         this.drawWarning(s, now, t, px);
+        continue;
+      }
+      if (s.kind === "debt_collapse") {
+        this.drawDebtCollapse(s, now, t, px);
+        continue;
+      }
+      if (s.kind === "riot") {
+        this.drawRiot(s, now, t, px);
         continue;
       }
       const alpha = 1 - t;
@@ -337,6 +347,153 @@ export class LightningPass {
         // Ground cracks radiating from the epicentre.
         this.sparks(s.x, s.y, 7, s.radius * 0.35, s.x + s.y, alpha, px);
       }
+    }
+  }
+
+  /**
+   * A nation sinking under its debt: golden rings implode into its heart
+   * while red fault lines crack the land open, gold coins scatter and drain
+   * away, a red alarm ring blinks, and a final shockwave blows outward.
+   */
+  private drawDebtCollapse(
+    s: { x: number; y: number; radius: number },
+    now: number,
+    t: number,
+    px: number,
+  ): void {
+    const GOLD = 18;
+    const RED = 6;
+    const R = s.radius;
+    const fade = t > 0.85 ? (1 - t) / 0.15 : 1;
+    // 1. Alarm ring: a dashed red circle at full size, blinking hard.
+    const blink = Math.floor(now / 140) % 2 === 0 ? 1 : 0.35;
+    const dashes = 44;
+    const spin = -now / 2500;
+    for (let i = 0; i < dashes; i += 2) {
+      const a0 = (i / dashes) * Math.PI * 2 + spin;
+      const a1 = ((i + 1) / dashes) * Math.PI * 2 + spin;
+      const x0 = s.x + Math.cos(a0) * R;
+      const y0 = s.y + Math.sin(a0) * R;
+      const x1 = s.x + Math.cos(a1) * R;
+      const y1 = s.y + Math.sin(a1) * R;
+      this.segment(x0, y0, x1, y1, 9 * px, 0.35 * blink * fade, RED);
+      this.segment(x0, y0, x1, y1, 2.5 * px, blink * fade, RED + 1);
+    }
+    // 2. Golden rings collapsing inward: the treasury sucked dry.
+    if (t < 0.55) {
+      for (let k = 0; k < 4; k++) {
+        const tt = (t / 0.55) * 1.3 - k * 0.15;
+        if (tt <= 0 || tt >= 1) continue;
+        const r = R * (1 - tt);
+        const a = (1 - tt) * 0.9;
+        this.ring(s.x, s.y, r, 12 * px, a * 0.35, GOLD, now, 0);
+        this.ring(s.x, s.y, r, 3 * px, a, GOLD + 1, now, 0);
+      }
+    }
+    // 3. Fault lines tearing outward from the centre.
+    const grow = Math.min(1, t * 2.2);
+    const cracks = detail(14, 6);
+    const rand = mulberry(Math.floor(s.x * 7 + s.y * 13));
+    for (let i = 0; i < cracks; i++) {
+      let x = s.x;
+      let y = s.y;
+      let ang = (i / cracks) * Math.PI * 2 + rand() * 0.4;
+      const reach = R * (0.6 + rand() * 0.5) * grow;
+      const steps = 5;
+      for (let k = 0; k < steps; k++) {
+        ang += (rand() - 0.5) * 0.9;
+        const nx = x + Math.cos(ang) * (reach / steps);
+        const ny = y + Math.sin(ang) * (reach / steps);
+        const a = fade * (1 - k * 0.12);
+        this.segment(x, y, nx, ny, 7 * px, a * 0.4, RED);
+        this.segment(x, y, nx, ny, 2 * px, a, RED + 1);
+        x = nx;
+        y = ny;
+      }
+    }
+    // 4. Gold coins flung out and falling away.
+    const coins = detail(36, 10);
+    const crand = mulberry(Math.floor(s.x * 3 + s.y * 5) + 99);
+    for (let i = 0; i < coins; i++) {
+      const delay = crand() * 0.5;
+      const ang = crand() * Math.PI * 2;
+      const spread = 0.15 + crand() * 0.9;
+      const c = 0.5 + crand() * 0.6;
+      const ct = (t - delay) / 0.5;
+      if (ct <= 0 || ct >= 1) continue;
+      const d = R * spread * ct;
+      const x = s.x + Math.cos(ang) * d;
+      const y = s.y + Math.sin(ang) * d + ct * ct * R * 0.25;
+      const tw = 0.6 + 0.4 * Math.sin(now / 60 + i);
+      this.segment(x - c, y, x + c, y, c * 2, (1 - ct) * 0.4 * tw, GOLD);
+      this.segment(x - c / 2, y, x + c / 2, y, c, (1 - ct) * tw, GOLD + 1);
+    }
+    // 5. Final shockwave once the centre gives way.
+    if (t > 0.45) {
+      const st = (t - 0.45) / 0.55;
+      const r = R * (0.2 + st * 1.4);
+      const a = (1 - st) * 0.9;
+      this.ring(s.x, s.y, r, 16 * px, a * 0.3, RED, now, 1.2);
+      this.ring(s.x, s.y, r, 4 * px, a, RED + 1, now, 1.2);
+      this.ring(s.x, s.y, r * 0.8, 3 * px, a * 0.7, GOLD + 1, now, 0.6);
+    }
+  }
+
+  /** A debt riot: flames on the torn border and a jagged red burst. */
+  private drawRiot(
+    s: { x: number; y: number; radius: number },
+    now: number,
+    t: number,
+    px: number,
+  ): void {
+    const FIRE = 8;
+    const RED = 6;
+    const alpha = 1 - t;
+    const n = detail(Math.max(10, Math.floor(s.radius * 1.6)), 6);
+    const rand = mulberry(Math.floor(s.x * 11 + s.y * 17));
+    for (let i = 0; i < n; i++) {
+      const ang = rand() * Math.PI * 2;
+      const d = Math.sqrt(rand()) * s.radius * 0.8;
+      const x = s.x + Math.cos(ang) * d;
+      const y = s.y + Math.sin(ang) * d;
+      const flick = 0.5 + 0.5 * Math.sin(now / 70 + i * 2.1);
+      const h = (1.5 + rand() * 2.5) * (0.6 + 0.4 * flick);
+      const sway = Math.sin(now / 200 + i) * 0.5;
+      this.segment(x, y, x + sway, y - h, 6 * px, 0.4 * flick * alpha, FIRE);
+      this.segment(x, y, x + sway * 0.6, y - h * 0.6, 2 * px, alpha, FIRE + 1);
+    }
+    const tt = Math.min(1, t * 1.6);
+    this.ring(s.x, s.y, s.radius * tt, 10 * px, alpha * 0.3, RED, now, 1.4);
+    this.ring(s.x, s.y, s.radius * tt, 2.5 * px, alpha, RED + 1, now, 1.4);
+    if (t < 0.4) {
+      this.sparks(s.x, s.y, 5, s.radius * 0.4, Math.floor(now / 80), alpha, px);
+    }
+  }
+
+  /** A full circle, jagged by up to jag tiles (0 for a clean one). */
+  private ring(
+    cx: number,
+    cy: number,
+    r: number,
+    width: number,
+    alpha: number,
+    mode: number,
+    now: number,
+    jag: number,
+  ): void {
+    if (r <= 0.2 || alpha <= 0) return;
+    const segs = detail(40, 16);
+    const rand = mulberry(Math.floor(now / 80) + Math.floor(r * 10));
+    let prevX = 0;
+    let prevY = 0;
+    for (let i = 0; i <= segs; i++) {
+      const ang = (i / segs) * Math.PI * 2;
+      const j = jag > 0 ? (rand() - 0.5) * jag * 2 : 0;
+      const x = cx + Math.cos(ang) * (r + j);
+      const y = cy + Math.sin(ang) * (r + j);
+      if (i > 0) this.segment(prevX, prevY, x, y, width, alpha, mode);
+      prevX = x;
+      prevY = y;
     }
   }
 
