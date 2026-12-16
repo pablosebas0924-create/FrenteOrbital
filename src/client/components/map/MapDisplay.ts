@@ -1,3 +1,4 @@
+import { TESTING_MAPS } from "@openfront/engine-api/game/FrenteMaps";
 import {
   Difficulty,
   GameMapType,
@@ -166,7 +167,7 @@ export class MapDisplay extends LitElement {
                       this.selected ? "opacity-100" : "opacity-80"
                     } group-hover:opacity-100 transition-opacity duration-200"
                   />
-                  ${this.renderFavoriteButton()}
+                  ${this.renderFavoriteButton()} ${this.renderTestingBadge()}
                 </div>`
               : html`<div
                   class="w-full aspect-[2/1] text-red-400 transition-transform duration-200 rounded-lg bg-red-500/10 text-xs font-bold uppercase tracking-wider flex items-center justify-center"
@@ -193,6 +194,16 @@ export class MapDisplay extends LitElement {
         ></map-details>
       </div>
     `;
+  }
+
+  /** Frente Orbital: maps still being tried out say so. */
+  private renderTestingBadge() {
+    const map = maps.find((m) => m.id === this.mapKey);
+    if (map === undefined || !TESTING_MAPS.has(map.type)) return null;
+    return html`<span
+      class="absolute left-1.5 bottom-1.5 rounded-md bg-amber-400/90 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-black shadow"
+      >${translateText("map_component.testing")}</span
+    >`;
   }
 
   private renderMedals() {

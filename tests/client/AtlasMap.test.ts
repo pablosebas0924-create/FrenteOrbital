@@ -1,6 +1,5 @@
 import {
   GameMapType,
-  listedMaps,
   MapInfo,
   maps,
 } from "@openfront/engine-api/game/GameTypes";
@@ -112,8 +111,8 @@ describe("<atlas-map>", () => {
       .sort();
 
     expect(pinned).toEqual(
-      listedMaps
-        .filter((m) => m.location !== undefined)
+      maps
+        .filter((m) => !m.hidden && m.location !== undefined)
         .map((m) => m.id)
         .sort(),
     );

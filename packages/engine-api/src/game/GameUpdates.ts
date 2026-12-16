@@ -229,6 +229,10 @@ export type FrenteEventKind =
   | "volcano_warning"
   | "tsunami_warning"
   | "hurricane_warning"
+  // Meteors (Moon and Mars; points: [radius, ticks until impact] / [radius,
+  // units hit])
+  | "meteor_warning"
+  | "meteor"
   // Pulse shield raised (cosmetic: the dome shows for a moment)
   | "shield_up"
   // Submarines and aliens

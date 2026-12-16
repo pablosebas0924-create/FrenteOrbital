@@ -7,6 +7,7 @@ export const WARNING_KINDS: ReadonlySet<string> = new Set([
   "volcano_warning",
   "tsunami_warning",
   "hurricane_warning",
+  "meteor_warning",
 ]);
 
 export function isWarning(e: FrenteEventUpdate): boolean {

@@ -1,0 +1,181 @@
+{
+  "$schema": "../../../info.schema.json",
+  "id": "MarteFrente",
+  "name": "Marte Frente",
+  "translation_key": "map.martefrente",
+  "display_name": "Mars",
+  "categories": ["featured", "cosmic"],
+  "author": "Frente Orbital",
+  "description": "The real Mars from MGS MOLA elevation and the Viking colour mosaic. Dust storms, marsquakes and thin air. In testing.",
+  "featured_rank": 4,
+  "layers": [
+    {
+      "id": "marsviking",
+      "placement": "land",
+      "alpha": 0.92,
+      "nukeable": true
+    }
+  ],
+  "nations": [
+    {
+      "coordinates": [359, 555],
+      "flag": "",
+      "name": "Olympus Mons"
+    },
+    {
+      "coordinates": [529, 684],
+      "flag": "",
+      "name": "Tharsis"
+    },
+    {
+      "coordinates": [940, 808],
+      "flag": "",
+      "name": "Valles Marineris"
+    },
+    {
+      "coordinates": [1948, 1030],
+      "flag": "",
+      "name": "Hellas"
+    },
+    {
+      "coordinates": [1062, 1087],
+      "flag": "",
+      "name": "Argyre"
+    },
+    {
+      "coordinates": [2543, 507],
+      "flag": "",
+      "name": "Elysium"
+    },
+    {
+      "coordinates": [2314, 337],
+      "flag": "",
+      "name": "Utopia"
+    },
+    {
+      "coordinates": [1439, 523],
+      "flag": "",
+      "name": "Arabia Terra"
+    },
+    {
+      "coordinates": [1941, 635],
+      "flag": "",
+      "name": "Syrtis Major"
+    },
+    {
+      "coordinates": [2003, 557],
+      "flag": "",
+      "name": "Crater Jezero"
+    },
+    {
+      "coordinates": [2472, 742],
+      "flag": "",
+      "name": "Crater Gale"
+    },
+    {
+      "coordinates": [1357, 698],
+      "flag": "",
+      "name": "Meridiani"
+    },
+    {
+      "coordinates": [2764, 813],
+      "flag": "",
+      "name": "Crater Gusev"
+    },
+    {
+      "coordinates": [2077, 600],
+      "flag": "",
+      "name": "Isidis"
+    },
+    {
+      "coordinates": [1237, 313],
+      "flag": "",
+      "name": "Acidalia"
+    },
+    {
+      "coordinates": [1012, 527],
+      "flag": "",
+      "name": "Chryse"
+    },
+    {
+      "coordinates": [1326, 383],
+      "flag": "",
+      "name": "Cydonia"
+    },
+    {
+      "coordinates": [852, 390],
+      "flag": "",
+      "name": "Tempe Terra"
+    },
+    {
+      "coordinates": [131, 510],
+      "flag": "",
+      "name": "Amazonis"
+    },
+    {
+      "coordinates": [1361, 1050],
+      "flag": "",
+      "name": "Noachis"
+    },
+    {
+      "coordinates": [1727, 684],
+      "flag": "",
+      "name": "Terra Sabaea"
+    },
+    {
+      "coordinates": [2528, 970],
+      "flag": "",
+      "name": "Terra Cimmeria"
+    },
+    {
+      "coordinates": [2154, 1201],
+      "flag": "",
+      "name": "Promethei Terra"
+    },
+    {
+      "coordinates": [233, 1009],
+      "flag": "",
+      "name": "Terra Sirenum"
+    },
+    {
+      "coordinates": [428, 840],
+      "flag": "",
+      "name": "Daedalia"
+    },
+    {
+      "coordinates": [1400, 156],
+      "flag": "",
+      "name": "Vastitas Borealis"
+    },
+    {
+      "coordinates": [95, 333],
+      "flag": "",
+      "name": "Arcadia"
+    },
+    {
+      "coordinates": [590, 607],
+      "flag": "",
+      "name": "Ascraeus Mons"
+    },
+    {
+      "coordinates": [610, 754],
+      "flag": "",
+      "name": "Noctis Labyrinthus"
+    },
+    {
+      "coordinates": [2644, 1307],
+      "flag": "",
+      "name": "Planum Australe"
+    },
+    {
+      "coordinates": [2528, 723],
+      "flag": "",
+      "name": "Aeolis"
+    },
+    {
+      "coordinates": [1050, 684],
+      "flag": "",
+      "name": "Xanthe Terra"
+    }
+  ]
+}

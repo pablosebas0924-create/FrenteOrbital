@@ -861,10 +861,13 @@
       "debt_unrest": "Disturbios por la deuda: revueltas en la frontera y deterioro",
       "debt_unstable": "Tu deuda superó el 50% del límite: el país se vuelve inestable",
       "debt_warning": "Queda menos de un minuto para devolver la mitad de tu préstamo",
+      "dust_storm_end": "Una tormenta de polvo se ha asentado",
+      "dust_storm_start": "Se levanta una tormenta de polvo: los aviones dentro van a mitad de velocidad y el terreno que cubre cuesta conquistarlo",
       "eliminated": "ha sido eliminada",
       "empty": "Todavía no ha pasado nada.",
       "fire_end": "El incendio se ha apagado",
       "fire_start": "Se declara un incendio forestal",
+      "great_dust_storm_start": "Una gran tormenta de polvo cubre el planeta: los aviones van más lentos y el terreno que cubre cuesta conquistarlo",
       "hbomb": "una bomba de hidrógeno",
       "history": "Historial",
       "hurricane_end": "El huracán se disipa",
@@ -874,6 +877,8 @@
       "in_seconds": "en {s} s",
       "in_your_land": "¡En tu territorio!",
       "launched": "lanzó",
+      "meteor": "¡Impacto de meteorito!",
+      "meteor_warning": "Meteorito en camino",
       "mirv": "un MIRV",
       "quake": "¡Terremoto!",
       "quake_warning": "Terremoto inminente",
@@ -965,8 +970,16 @@
       "ph_alien_desc": "Una nave nodriza suelta una facción de otro planeta en lugares al azar del mapa, con sus propios edificios. Ataca a todos y no admite alianzas; cada platillo derribado da oro.",
       "ph_crisis": "Crisis económica",
       "ph_crisis_desc": "Reduce a la mitad los ingresos de una o dos de las naciones más fuertes durante un tiempo. Socorro económico (Defensa civil 2) la suaviza.",
+      "ph_dust_storm": "Tormenta de polvo (Marte)",
+      "ph_dust_storm_desc": "Se forma sobre la tierra. Los aviones dentro van a mitad de velocidad y el terreno que cubre cuesta conquistarlo. De vez en cuando una gran tormenta cubre buena parte del planeta.",
       "ph_hurricane": "Huracán",
       "ph_hurricane_desc": "Nace en el mar, se mueve, crece y se debilita. Arrastra y daña barcos y aviones; su llegada a tierra se avisa con antelación.",
+      "ph_mars": "Marte (en pruebas)",
+      "ph_mars_desc": "Relieve real de MOLA y color de las Viking. Gravedad menor (ataques y vuelos algo más rápidos), 80 % de tropas, ciudades más grandes, +10 % de oro. Sin mares; tormentas de polvo, terremotos marcianos y meteoritos. No se pueden cruzar los casquetes polares ni las paredes más empinadas de cañones y volcanes.",
+      "ph_meteor": "Meteorito (Luna y Marte)",
+      "ph_meteor_desc": "Se ve venir unos segundos antes. Destruye todo cerca del impacto, daña las estructuras de alrededor, deja un cráter vacío y quemado y el dueño pierde una décima parte de sus tropas. En la Luna caen en lluvias.",
+      "ph_moon": "La Luna (en pruebas)",
+      "ph_moon_desc": "Relieve y color reales de la sonda LRO. Gravedad baja (ataques, aviones y misiles más rápidos), menos tropas pero ciudades más grandes, +30 % de oro del helio-3. Sin mares ni clima: meteoritos y terremotos lunares.",
       "ph_night": "Día y noche",
       "ph_night_desc": "De noche solo ves los barcos y aviones enemigos cerca de tu territorio y tus unidades.",
       "ph_quake": "Terremoto",
@@ -1169,6 +1182,12 @@
       "pc_desc": "Todos los fps, resolución completa y todos los efectos",
       "change": "cambiar",
       "detected": "detectado"
+    },
+    "planet": {
+      "mars_rules": "un tercio de la gravedad de la Tierra — los ataques avanzan un 15 % más rápido y los aviones y misiles vuelan un 20 % más rápido. El terreno mantiene el 80 % de las tropas, las ciudades un 30 % más, +10 % de oro. Las tormentas de polvo frenan a los aviones y la conquista del terreno que cubren; hay terremotos marcianos y algún meteorito.",
+      "mars_title": "Marte (en pruebas):",
+      "moon_rules": "gravedad baja — los ataques avanzan un 30 % más rápido y los aviones y misiles vuelan un 50 % más rápido. Bases selladas: el terreno mantiene el 60 % de las tropas, pero cada ciudad aguanta un 60 % más. Helio-3: +30 % de oro. Sin aire ni mares: no hay clima, pero caen meteoritos y hay terremotos lunares.",
+      "moon_title": "La Luna (en pruebas):"
     }
   },
   "friends": {
@@ -1763,10 +1782,12 @@
     "lisbon": "Lisboa",
     "losangeles": "Los Ángeles",
     "luna": "Luna",
+    "lunafrente": "La Luna",
     "manicouagan": "Manicouagan",
     "map": "Mapa",
     "marenostrum": "Mare Nostrum",
     "mars": "Marte",
+    "martefrente": "Marte",
     "mena": "Oriente Medio y Norte de África",
     "middleeast": "Oriente Medio",
     "milkyway": "Vía láctea",
@@ -1843,10 +1864,13 @@
     "no_results": "No se han encontrado mapas",
     "search_maps": "Buscar mapas...",
     "search_results": "Resultados de Búsqueda",
+    "testing": "En pruebas",
     "unfavorite": "Quitar de favoritos"
   },
   "map_layers": {
-    "label": "etiqueta"
+    "label": "etiqueta",
+    "lunaroc": "Color de la Luna (LRO)",
+    "marsviking": "Color de Marte (Viking)"
   },
   "marketing_consent": {
     "body": "Noticias y actualizaciones por correo electrónico. Cámbialo en cualquier momento en tu cuenta.",

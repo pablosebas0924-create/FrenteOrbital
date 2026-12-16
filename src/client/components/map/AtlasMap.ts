@@ -1,7 +1,7 @@
 import {
   type GameMapId,
   GameMapType,
-  listedMaps,
+  maps,
   MapInfo,
 } from "@openfront/engine-api/game/GameTypes";
 import { assetUrl } from "@openfront/shared/AssetUrls";
@@ -27,7 +27,10 @@ interface AtlasPin {
 }
 
 // Continental pins first, so the regional pins drawn over them stay clickable.
-const pins: AtlasPin[] = listedMaps
+// Frente Orbital: the picker hides the atlas (its maps have no location);
+// the component itself still pins every stock map that has one.
+const pins: AtlasPin[] = maps
+  .filter((m) => !m.hidden)
   .flatMap((map) => {
     if (map.location === undefined) return [];
     const [x, y] = projectToAtlas(map.location.lat, map.location.lon);

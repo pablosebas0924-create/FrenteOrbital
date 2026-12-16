@@ -73,6 +73,8 @@ export interface FxMothership {
 }
 
 export const frenteFx = {
+  /** Which world the game is on (see PlanetRules): changes some looks. */
+  planet: "earth" as "earth" | "moon" | "mars",
   motherships: [] as FxMothership[],
   storms: [] as FxStorm[],
   fires: [] as FxStorm[],

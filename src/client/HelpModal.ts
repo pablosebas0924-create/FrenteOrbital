@@ -29,6 +29,10 @@ const PHENOMENA: readonly [string, string][] = [
   ["tsunami", "🌊"],
   ["hurricane", "🌪️"],
   ["volcano", "🌋"],
+  ["meteor", "☄️"],
+  ["dust_storm", "🟠"],
+  ["moon", "🌑"],
+  ["mars", "🔴"],
   ["alien", "👽"],
   ["night", "🌙"],
 ];

@@ -35,6 +35,7 @@ export class HurricaneCloudPass {
   private uTime: WebGLUniformLocation;
   private uDetail: WebGLUniformLocation;
   private uNight: WebGLUniformLocation;
+  private uDust: WebGLUniformLocation;
   /** What's on screen, eased toward the simulation's (it moves in steps). */
   private shown = new Map<number, Shown>();
   private last = 0;
@@ -46,6 +47,7 @@ export class HurricaneCloudPass {
     this.uTime = gl.getUniformLocation(this.program, "uTime")!;
     this.uDetail = gl.getUniformLocation(this.program, "uDetail")!;
     this.uNight = gl.getUniformLocation(this.program, "uNight")!;
+    this.uDust = gl.getUniformLocation(this.program, "uDust")!;
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     this.quad = gl.createBuffer()!;
@@ -122,6 +124,8 @@ export class HurricaneCloudPass {
     gl.uniform1f(this.uTime, now / 1000);
     gl.uniform1f(this.uDetail, deviceProfile().fxDetail);
     gl.uniform1f(this.uNight, frenteFx.night);
+    // On Mars the storms are dust: ochre, hazy, no lightning.
+    gl.uniform1f(this.uDust, frenteFx.planet === "mars" ? 1 : 0);
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.inst);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, n * FLOATS);

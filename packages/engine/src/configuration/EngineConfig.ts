@@ -13,6 +13,10 @@ import { PlayerLike } from "@openfront/engine-api/game/ReadViews";
 import { TeamCountConfig } from "@openfront/engine-api/Schemas";
 import { NukeType } from "@openfront/engine-api/StatsSchemas";
 import { Config } from "@openfront/engine-lib/configuration/Config";
+import {
+  percentOf,
+  scaled,
+} from "@openfront/engine-lib/configuration/PlanetRules";
 import { exp, log, pow2 } from "@openfront/engine-lib/DetMath";
 import {
   assertNever,
@@ -598,10 +602,13 @@ export class EngineConfig extends Config {
         attackerTroopLoss: mag / (attacker.type === PlayerType.Bot ? 10 : 5),
         defenderTroopLoss: 0,
         tickFraction:
-          within(
-            (TERRA_NULLIUS_COST_SCALE * tileCost) / attackTroops,
-            TERRA_NULLIUS_MIN_COST,
-            TERRA_NULLIUS_MAX_COST,
+          percentOf(
+            within(
+              (TERRA_NULLIUS_COST_SCALE * tileCost) / attackTroops,
+              TERRA_NULLIUS_MIN_COST,
+              TERRA_NULLIUS_MAX_COST,
+            ),
+            this.planet().attackCostPercent,
           ) / tickBudget,
       };
     }
@@ -661,13 +668,16 @@ export class EngineConfig extends Config {
     return {
       attackerTroopLoss,
       defenderTroopLoss,
+      // Frente Orbital: low gravity makes every advance quicker.
       tickFraction:
-        (speedCost *
-          tileCost *
-          largeAttackerSpeedBonus *
-          largeDefenderBonus *
-          traitorCostMod) /
-        input.borderSize,
+        percentOf(
+          speedCost *
+            tileCost *
+            largeAttackerSpeedBonus *
+            largeDefenderBonus *
+            traitorCostMod,
+          this.planet().attackCostPercent,
+        ) / input.borderSize,
     };
   }
 
@@ -730,10 +740,23 @@ export class EngineConfig extends Config {
     } else {
       baseRate = 100n;
     }
-    return BigInt(Math.floor(Number(baseRate) * multiplier));
+    // Frente Orbital: helium-3 on the Moon, minerals on Mars.
+    return BigInt(
+      Math.floor(
+        percentOf(Number(baseRate) * multiplier, this.planet().goldPercent),
+      ),
+    );
   }
 
   nukeSpeed(unitType: UnitType): number {
+    // Frente Orbital: missiles fly faster in low gravity.
+    return scaled(
+      this.baseNukeSpeed(unitType),
+      this.planet().flightSpeedPercent,
+    );
+  }
+
+  private baseNukeSpeed(unitType: UnitType): number {
     switch (unitType) {
       case UnitType.AtomBomb:
       case UnitType.HydrogenBomb:

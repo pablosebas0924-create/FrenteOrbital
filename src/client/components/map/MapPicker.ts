@@ -6,7 +6,6 @@ import {
   mapCategoryOrder,
   listedMaps,
   MapInfo,
-  maps,
 } from "@openfront/engine-api/game/GameTypes";
 import { assetUrl } from "@openfront/shared/AssetUrls";
 import { html, LitElement, type TemplateResult } from "lit";
@@ -20,14 +19,8 @@ const randomMap = assetUrl("images/RandomMap.webp");
 
 type MapTab = "featured" | "all" | "atlas" | "favorites" | "custom";
 
-// Featured grid order: ranked maps first (1 = first), unranked alphabetical.
-const featuredMaps: MapInfo[] = listedMaps
-  .filter((m) => m.categories.includes("featured"))
-  .sort(
-    (a, b) =>
-      (a.featuredRank ?? Number.MAX_SAFE_INTEGER) -
-      (b.featuredRank ?? Number.MAX_SAFE_INTEGER),
-  );
+// Frente Orbital: every map it offers is featured, in its own order.
+const featuredMaps: MapInfo[] = [...listedMaps];
 
 function mapsInCategory(category: MapCategory): MapInfo[] {
   return listedMaps.filter((m) => m.categories.includes(category));
@@ -187,7 +180,7 @@ export class MapPicker extends LitElement {
 
   private renderFeaturedTab() {
     let featuredMapList = featuredMaps;
-    const selected = maps.find((m) => m.type === this.selectedMap);
+    const selected = listedMaps.find((m) => m.type === this.selectedMap);
     if (
       !this.useRandomMap &&
       selected !== undefined &&
@@ -258,7 +251,7 @@ export class MapPicker extends LitElement {
       </div>`;
     }
     const favoriteMaps = this.favorites
-      .map((favorite) => maps.find((m) => m.type === favorite))
+      .map((favorite) => listedMaps.find((m) => m.type === favorite))
       .filter((m) => m !== undefined);
     return html`<div class="w-full">
       ${this.renderSectionHeading(translateText("map_categories.favorites"))}
@@ -351,8 +344,8 @@ export class MapPicker extends LitElement {
                     aria-label="${translateText("map.map")}"
                     class="flex-1 grid ${
                       this.customTab === undefined
-                        ? "grid-cols-4"
-                        : "grid-cols-5"
+                        ? "grid-cols-3"
+                        : "grid-cols-4"
                     } gap-1 sm:gap-2 rounded-xl border border-white/10 bg-black/20 p-1"
                   >
                     ${this.renderTabButton(
@@ -360,7 +353,7 @@ export class MapPicker extends LitElement {
                       translateText("map.featured"),
                     )}
                     ${this.renderTabButton("all", translateText("map.all"))}
-                    ${this.renderTabButton("atlas", translateText("map.atlas"))}
+                    <!-- Frente Orbital: no atlas tab, its maps aren't places. -->
                     ${this.renderTabButton(
                       "favorites",
                       translateText("map.favorites"),

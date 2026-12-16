@@ -82,6 +82,8 @@ function inside(
 
 export class FrenteWeather {
   storms: Storm[] = [];
+  /** Mars: storms are dust storms and slow the conquest of the land too. */
+  dustStorms = false;
   fires: Wildfire[] = [];
   hurricanes: Hurricane[] = [];
   ash: AshCloud[] = [];
@@ -127,10 +129,18 @@ export class FrenteWeather {
   }
 
   /**
-   * Land that is slow to conquer: burning, or battered by a hurricane.
+   * Land that is slow to conquer: burning, battered by a hurricane, or
+   * (on Mars) under a dust storm.
    */
   slowsExpansion(tile: TileRef): boolean {
     if (this.burning(tile)) return true;
+    if (
+      this.dustStorms &&
+      this.storms.length > 0 &&
+      this.storms.some((st) => inside(this.xOf(tile), this.yOf(tile), st))
+    ) {
+      return true;
+    }
     return this.isLandAt(tile) && this.hurricaneAt(tile) !== null;
   }
 

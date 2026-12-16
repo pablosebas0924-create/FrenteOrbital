@@ -19,6 +19,7 @@ flat in float vSeed;
 uniform float uTime;     // seconds
 uniform float uDetail;   // 0.35..1, fewer noise octaves on weaker devices
 uniform float uNight;    // 0 day .. 1 night
+uniform float uDust;     // 1 on Mars: storms are ochre dust, no lightning
 
 out vec4 fragColor;
 
@@ -141,10 +142,17 @@ void storm(float seed) {
   // A storm cloud is greyer than a hurricane's sunlit tops, darkest at heart.
   col *= 0.82 - 0.12 * (1.0 - smoothstep(0.0, 0.5, r));
 
+  // Mars: the same churning mass, but ochre dust, hazier at the edges.
+  if (uDust > 0.5) {
+    float lum = dot(col, vec3(0.333));
+    col = mix(vec3(0.42, 0.24, 0.13), vec3(0.88, 0.62, 0.40), clamp(lum * 1.15, 0.0, 1.0));
+    cloud *= 0.92;
+  }
+
   // Lightning, often: a bright flash lighting a cell from inside.
   float cell = floor(uTime * 7.0);
   vec2 flashAt = vec2(hash(vec2(cell, seed)), hash(vec2(seed, cell))) - 0.5;
-  float flashOn = step(0.72, hash(vec2(cell * 0.37, seed + 3.0)));
+  float flashOn = step(0.72, hash(vec2(cell * 0.37, seed + 3.0))) * (1.0 - uDust);
   float flash = flashOn * (1.0 - smoothstep(0.0, 0.3, length(vLocal - flashAt * 0.8)));
   col += vec3(0.75, 0.8, 1.0) * flash * 0.65;
 

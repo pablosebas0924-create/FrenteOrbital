@@ -63,6 +63,7 @@ const EVENT_SOUNDS: Partial<Record<string, SoundEffect>> = {
   hurricane_start: "hurricane-wind",
   hurricane_landfall: "hurricane-wind",
   volcano: "volcano-erupt",
+  meteor: "volcano-erupt",
   debt_catastrophe: "volcano-erupt",
   shield_up: "shield-up",
   shield_deflect: "shield-deflect",
@@ -150,7 +151,12 @@ export class SoundEffectController implements Controller {
         if (warningHitsMe(this.game, e)) this.emit("message");
         continue;
       }
-      const sound = EVENT_SOUNDS[e.kind];
+      // On Mars a storm is dust and wind, no thunder.
+      const sound =
+        e.kind === "storm_start" &&
+        this.game.config().planet().planet === "mars"
+          ? "hurricane-wind"
+          : EVENT_SOUNDS[e.kind];
       if (sound === undefined) continue;
       // A raised shield is only worth a sound when it is yours or in view.
       const floor = e.kind === "shield_up" ? 0 : 0.35;

@@ -511,13 +511,8 @@ export class MapPlaylist {
   }
 
   public get1v1Config(): GameConfig {
-    const maps = [
-      GameMapType.Australia, // 40%
-      GameMapType.Australia,
-      GameMapType.Iceland, // 20%
-      GameMapType.Asia, // 20%
-      GameMapType.EuropeClassic, // 20%
-    ];
+    // Frente Orbital: only its own maps (the normal World).
+    const maps = [GameMapType.World];
     const isCompact = Math.random() < 0.2;
     return {
       donateGold: false,
@@ -542,13 +537,8 @@ export class MapPlaylist {
   }
 
   public get2v2Config(): GameConfig {
-    const maps = [
-      GameMapType.Australia, // 40%
-      GameMapType.Australia,
-      GameMapType.Iceland, // 20%
-      GameMapType.Asia, // 20%
-      GameMapType.EuropeClassic, // 20%
-    ];
+    // Frente Orbital: only its own maps (the normal World).
+    const maps = [GameMapType.World];
     const isCompact = Math.random() < 0.5;
     return {
       donateGold: true,
@@ -578,21 +568,10 @@ export class MapPlaylist {
   // bigger ones the continent maps.
   public getClanWarsConfig(teamCount: number, playerCount: number): GameConfig {
     const small = playerCount <= 6;
+    // Frente Orbital: only its own maps.
     const maps = small
-      ? [
-          GameMapType.Australia,
-          GameMapType.Iceland,
-          GameMapType.Asia,
-          GameMapType.EuropeClassic,
-        ]
-      : [
-          GameMapType.Europe,
-          GameMapType.Asia,
-          GameMapType.Africa,
-          GameMapType.NorthAmerica,
-          GameMapType.SouthAmerica,
-          GameMapType.Australia,
-        ];
+      ? [GameMapType.World]
+      : [GameMapType.World, GameMapType.World4000];
     return {
       donateGold: true,
       donateTroops: true,

@@ -1,3 +1,4 @@
+import type { Planet } from "@openfront/engine-api/game/FrenteMaps";
 import { TileRef } from "@openfront/engine-api/game/GameMap";
 import {
   PlayerType,
@@ -49,6 +50,33 @@ export const FRENTE_PHENOMENA: Record<Rarity, readonly string[]> = {
   very_rare: ["volcano"],
 };
 
+/**
+ * The phenomena of each world (see PlanetRules). The Moon has no air and no
+ * water: no weather, but meteors and moonquakes. Mars has dust storms (a
+ * great planet-wide one now and then), marsquakes and the odd meteor.
+ */
+export const PLANET_PHENOMENA: Record<
+  Planet,
+  Record<Rarity, readonly string[]>
+> = {
+  earth: FRENTE_PHENOMENA,
+  moon: {
+    common: ["meteor", "crisis"],
+    uncommon: ["quake"],
+    rare: ["meteor_shower"],
+    very_rare: ["meteor_shower"],
+  },
+  mars: {
+    common: ["dust_storm", "crisis"],
+    uncommon: ["quake"],
+    rare: ["great_dust_storm"],
+    very_rare: ["meteor"],
+  },
+};
+
+/** Meteors are announced this many ticks before they hit. */
+export const METEOR_WARNING_TICKS = 60;
+
 const SHIPS = [
   UnitType.Warship,
   UnitType.AircraftCarrier,
@@ -86,7 +114,7 @@ type Mover = { x: number; y: number; dx: number; dy: number };
 
 /** A quake or eruption that has been announced and strikes at `tick`. */
 interface PendingStrike {
-  kind: "quake" | "volcano";
+  kind: "quake" | "volcano" | "meteor";
   x: number;
   y: number;
   tick: number;
@@ -196,7 +224,7 @@ export class RandomEventsExecution implements Execution {
 
   /** Starts a phenomenon of that rarity (`kind` forces one, for tests). */
   startPhenomenon(ticks: number, rarity: Rarity, kind?: string): void {
-    const pool = FRENTE_PHENOMENA[rarity];
+    const pool = PLANET_PHENOMENA[this.mg.config().planet().planet][rarity];
     const what = kind ?? pool[this.random.nextInt(0, pool.length)];
     const events = this.mg.config().randomEvents();
     switch (what) {
@@ -212,6 +240,14 @@ export class RandomEventsExecution implements Execution {
         return this.startHurricane(ticks, events.stormTicks);
       case "volcano":
         return this.startVolcano(ticks, events.stormTicks);
+      case "meteor":
+        return this.startMeteor(ticks, 1);
+      case "meteor_shower":
+        return this.startMeteor(ticks, 3 + this.random.nextInt(0, 3));
+      case "dust_storm":
+        return this.startDustStorm(ticks, events.stormTicks, false);
+      case "great_dust_storm":
+        return this.startDustStorm(ticks, events.stormTicks * 2, true);
     }
   }
 
@@ -281,6 +317,34 @@ export class RandomEventsExecution implements Execution {
       endTick: ticks + duration,
     });
     this.announce("storm_start", "common", tile);
+  }
+
+  /**
+   * Mars: a dust storm, born anywhere on the land, bigger than an Earth
+   * storm; a great one covers a good part of the planet and lasts twice as
+   * long. Besides slowing planes, it slows the conquest of the ground under
+   * it (FrenteWeather.dustStorms).
+   */
+  private startDustStorm(
+    ticks: number,
+    duration: number,
+    great: boolean,
+  ): void {
+    const mg = this.mg;
+    const tile = this.findTile(40, (t) => mg.isLand(t));
+    const radius = great
+      ? this.size(40, 4)
+      : this.size(16, 10) + this.random.nextInt(0, 20);
+    this.weather.storms.push({
+      id: this.nextId++,
+      x: mg.x(tile),
+      y: mg.y(tile),
+      radius,
+      dx: this.random.randElement([-1, 1]),
+      dy: this.random.nextInt(-1, 2),
+      endTick: ticks + duration,
+    });
+    this.announce("storm_start", great ? "rare" : "common", tile);
   }
 
   private moveStorms(ticks: number): void {
@@ -393,8 +457,12 @@ export class RandomEventsExecution implements Execution {
     }
     this.pending.push(strike);
     this.announce(
-      kind === "quake" ? "quake_warning" : "volcano_warning",
-      kind === "quake" ? "uncommon" : "very_rare",
+      kind === "quake"
+        ? "quake_warning"
+        : kind === "meteor"
+          ? "meteor_warning"
+          : "volcano_warning",
+      kind === "quake" ? "uncommon" : kind === "meteor" ? "rare" : "very_rare",
       tile,
       [radius, delay],
     );
@@ -411,6 +479,7 @@ export class RandomEventsExecution implements Execution {
   private strike(s: PendingStrike, ticks: number): void {
     const tile = this.mg.ref(s.x, s.y);
     if (s.kind === "quake") this.quake(tile, ticks, s.radius);
+    else if (s.kind === "meteor") this.impact(tile, s.radius);
     else this.erupt(tile, ticks, s.ashTicks, s.radius);
   }
 
@@ -502,6 +571,64 @@ export class RandomEventsExecution implements Execution {
 
   private tsunamiRadius(): number {
     return this.size(15, 8);
+  }
+
+  // ---------------------------------------------------------------------
+  // Meteors (Moon and Mars)
+
+  /** `count` meteors, each spotted a little before it hits. */
+  private startMeteor(ticks: number, count: number): void {
+    const mg = this.mg;
+    for (let i = 0; i < count; i++) {
+      const tile = this.findTile(40, (t) => mg.isLand(t));
+      this.warn(
+        "meteor",
+        tile,
+        ticks,
+        this.size(6, 40),
+        METEOR_WARNING_TICKS + i * 15,
+      );
+    }
+  }
+
+  /**
+   * A meteor hits `tile`: everything in the inner half of the blast is
+   * destroyed, structures further out may lose levels, whoever owns the
+   * spot loses a tenth of their troops and the crater is left empty and
+   * scorched for a while.
+   * Returns what was hit.
+   */
+  impact(tile: TileRef, radius: number): number {
+    const mg = this.mg;
+    const core = Math.max(2, Math.floor(radius / 2));
+    let hit = 0;
+    for (const { unit, distSquared } of mg.nearbyUnits(
+      tile,
+      radius,
+      ALL_UNIT_TYPES,
+    )) {
+      if (!unit.isActive() || NOT_DESTROYED.has(unit.type())) continue;
+      if (distSquared <= core * core) {
+        unit.delete(true);
+        hit++;
+      } else if (
+        Structures.has(unit.type()) &&
+        this.random.nextInt(0, 100) < 50
+      ) {
+        unit.decreaseLevel();
+        hit++;
+      }
+    }
+    const owner = mg.owner(tile);
+    if (owner.isPlayer()) owner.removeTroops(Math.floor(owner.troops() / 10));
+    // The crater: the ground is lost and scorched for a while.
+    for (const t of mg.circleSearch(tile, core, (t) => mg.isLand(t))) {
+      const o = mg.owner(t);
+      if (o.isPlayer()) o.relinquish(t);
+      mg.setFallout(t, true);
+    }
+    this.announce("meteor", "rare", tile, [radius, hit]);
+    return hit;
   }
 
   // ---------------------------------------------------------------------
@@ -885,12 +1012,15 @@ export class RandomEventsExecution implements Execution {
 const ALL_UNIT_TYPES = Object.values(UnitType) as UnitType[];
 
 function makeWeather(mg: Game): FrenteWeather {
-  return new FrenteWeather(
+  const weather = new FrenteWeather(
     (t) => mg.x(t),
     (t) => mg.y(t),
     (t) => mg.terrainType(t),
     (t) => mg.isLand(t),
   );
+  // On Mars the storms are dust storms, which also slow the conquest.
+  weather.dustStorms = mg.config().planet().planet === "mars";
+  return weather;
 }
 
 const Circle = {
@@ -917,7 +1047,7 @@ const RandomEventsStateSchema = z.object({
   pending: z
     .array(
       z.object({
-        kind: z.enum(["quake", "volcano"]),
+        kind: z.enum(["quake", "volcano", "meteor"]),
         x: zInt(),
         y: zInt(),
         tick: zInt(),

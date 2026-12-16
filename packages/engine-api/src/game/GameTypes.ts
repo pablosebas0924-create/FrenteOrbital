@@ -1,5 +1,6 @@
 import { AllPlayersStats, ClientID } from "../Schemas";
 
+import { FRENTE_MAPS } from "./FrenteMaps";
 import { TileRef } from "./GameMap";
 import { GameUpdate, GameUpdateType } from "./GameUpdates";
 import { GameMapType, maps, type MapInfo } from "./Maps.gen";
@@ -134,9 +135,12 @@ export type GameMapId = GameMapType | typeof CustomGameMap;
 
 /**
  * The maps players can pick or be dealt: everything but `hidden` ones (the
- * tutorial map), which only code that names them starts.
+ * tutorial map), which only code that names them starts. Frente Orbital
+ * offers only its own maps (FRENTE_MAPS), in that order.
  */
-export const listedMaps: readonly MapInfo[] = maps.filter((m) => !m.hidden);
+export const listedMaps: readonly MapInfo[] = FRENTE_MAPS.map((t) =>
+  maps.find((m) => m.type === t && !m.hidden),
+).filter((m): m is MapInfo => m !== undefined);
 
 export enum GameType {
   Singleplayer = "Singleplayer",

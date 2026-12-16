@@ -1,0 +1,181 @@
+{
+  "$schema": "../../../info.schema.json",
+  "id": "LunaFrente",
+  "name": "Luna Frente",
+  "translation_key": "map.lunafrente",
+  "display_name": "The Moon",
+  "categories": ["featured", "cosmic"],
+  "author": "Frente Orbital",
+  "description": "The real Moon from LRO (LOLA elevation, LROC colour). Low gravity, no air and no seas: meteors, moonquakes and helium-3. In testing.",
+  "featured_rank": 3,
+  "layers": [
+    {
+      "id": "lunaroc",
+      "placement": "land",
+      "alpha": 0.92,
+      "nukeable": true
+    }
+  ],
+  "nations": [
+    {
+      "coordinates": [1644, 634],
+      "flag": "",
+      "name": "Mare Tranquillitatis"
+    },
+    {
+      "coordinates": [1583, 695],
+      "flag": "",
+      "name": "Base Apolo 11"
+    },
+    {
+      "coordinates": [1536, 482],
+      "flag": "",
+      "name": "Mare Serenitatis"
+    },
+    {
+      "coordinates": [1279, 445],
+      "flag": "",
+      "name": "Mare Imbrium"
+    },
+    {
+      "coordinates": [1860, 568],
+      "flag": "",
+      "name": "Mare Crisium"
+    },
+    {
+      "coordinates": [1799, 761],
+      "flag": "",
+      "name": "Mare Fecunditatis"
+    },
+    {
+      "coordinates": [1676, 818],
+      "flag": "",
+      "name": "Mare Nectaris"
+    },
+    {
+      "coordinates": [1271, 866],
+      "flag": "",
+      "name": "Mare Nubium"
+    },
+    {
+      "coordinates": [1100, 890],
+      "flag": "",
+      "name": "Mare Humorum"
+    },
+    {
+      "coordinates": [954, 557],
+      "flag": "",
+      "name": "Oceanus Procellarum"
+    },
+    {
+      "coordinates": [1244, 625],
+      "flag": "",
+      "name": "Copernico"
+    },
+    {
+      "coordinates": [1104, 637],
+      "flag": "",
+      "name": "Kepler"
+    },
+    {
+      "coordinates": [1031, 516],
+      "flag": "",
+      "name": "Aristarco"
+    },
+    {
+      "coordinates": [1327, 299],
+      "flag": "",
+      "name": "Platon"
+    },
+    {
+      "coordinates": [1311, 1037],
+      "flag": "",
+      "name": "Tycho"
+    },
+    {
+      "coordinates": [1286, 1156],
+      "flag": "",
+      "name": "Clavius"
+    },
+    {
+      "coordinates": [2256, 1322],
+      "flag": "",
+      "name": "Shackleton"
+    },
+    {
+      "coordinates": [1411, 264],
+      "flag": "",
+      "name": "Mare Frigoris"
+    },
+    {
+      "coordinates": [1874, 769],
+      "flag": "",
+      "name": "Langrenus"
+    },
+    {
+      "coordinates": [1870, 895],
+      "flag": "",
+      "name": "Petavius"
+    },
+    {
+      "coordinates": [866, 740],
+      "flag": "",
+      "name": "Grimaldi"
+    },
+    {
+      "coordinates": [678, 851],
+      "flag": "",
+      "name": "Mare Orientale"
+    },
+    {
+      "coordinates": [395, 680],
+      "flag": "",
+      "name": "Hertzsprung"
+    },
+    {
+      "coordinates": [176, 731],
+      "flag": "",
+      "name": "Korolev"
+    },
+    {
+      "coordinates": [219, 981],
+      "flag": "",
+      "name": "Apolo (crater)"
+    },
+    {
+      "coordinates": [2749, 831],
+      "flag": "",
+      "name": "Aitken"
+    },
+    {
+      "coordinates": [2404, 859],
+      "flag": "",
+      "name": "Tsiolkovski"
+    },
+    {
+      "coordinates": [2550, 488],
+      "flag": "",
+      "name": "Mare Moscoviense"
+    },
+    {
+      "coordinates": [2781, 1053],
+      "flag": "",
+      "name": "Chang'e 4"
+    },
+    {
+      "coordinates": [2081, 690],
+      "flag": "",
+      "name": "Mare Smythii"
+    },
+    {
+      "coordinates": [2070, 597],
+      "flag": "",
+      "name": "Mare Marginis"
+    },
+    {
+      "coordinates": [1633, 62],
+      "flag": "",
+      "name": "Polo Norte Lunar"
+    }
+  ]
+}

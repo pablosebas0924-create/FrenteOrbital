@@ -88,10 +88,12 @@ export enum GameMapType {
   London = "London", // map-generator/assets/maps/london/info.json
   LosAngeles = "Los Angeles", // map-generator/assets/maps/losangeles/info.json
   Luna = "Luna", // map-generator/assets/maps/luna/info.json
+  LunaFrente = "Luna Frente", // map-generator/assets/maps/lunafrente/info.json
   Madagascar = "Madagascar", // map-generator/assets/maps/madagascar/info.json
   Manicouagan = "Manicouagan", // map-generator/assets/maps/manicouagan/info.json
   MareNostrum = "Mare Nostrum", // map-generator/assets/maps/marenostrum/info.json
   Mars = "Mars", // map-generator/assets/maps/mars/info.json
+  MarteFrente = "Marte Frente", // map-generator/assets/maps/martefrente/info.json
   Mena = "Mena", // map-generator/assets/maps/mena/info.json
   Mexico = "Mexico", // map-generator/assets/maps/mexico/info.json
   MiddleEast = "Middle East", // map-generator/assets/maps/middleeast/info.json
@@ -2066,6 +2068,17 @@ export const maps: readonly MapInfo[] = [
     descriptionKey: "map_description.luna",
   },
   {
+    id: "LunaFrente",
+    type: GameMapType.LunaFrente,
+    translationKey: "map.lunafrente",
+    categories: ["featured", "cosmic"],
+    defaultNationCount: 32,
+    featuredRank: 3,
+    layers: [{ id: "lunaroc", placement: "land", nukeable: true }],
+    author: "Frente Orbital",
+    descriptionKey: "map_description.lunafrente",
+  },
+  {
     id: "Madagascar",
     type: GameMapType.Madagascar,
     translationKey: "map.madagascar",
@@ -2106,6 +2119,17 @@ export const maps: readonly MapInfo[] = [
     categories: ["cosmic"],
     defaultNationCount: 6,
     author: "NewHappyRabbit",
+  },
+  {
+    id: "MarteFrente",
+    type: GameMapType.MarteFrente,
+    translationKey: "map.martefrente",
+    categories: ["featured", "cosmic"],
+    defaultNationCount: 32,
+    featuredRank: 4,
+    layers: [{ id: "marsviking", placement: "land", nukeable: true }],
+    author: "Frente Orbital",
+    descriptionKey: "map_description.martefrente",
   },
   {
     id: "Mena",

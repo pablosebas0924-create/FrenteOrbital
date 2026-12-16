@@ -11,6 +11,12 @@ import { GameConfig } from "@openfront/engine-api/Schemas";
 import { pow } from "../DetMath";
 import { DoomsdayClockSpeed } from "../game/DoomsdayClock";
 import { assertNever } from "../Util";
+import {
+  percentOf,
+  type PlanetRules,
+  planetRules,
+  scaled,
+} from "./PlanetRules";
 
 export interface NukeMagnitude {
   inner: number;
@@ -159,8 +165,13 @@ export class Config {
     return this._gameConfig;
   }
 
+  /** Frente Orbital: the rules of the world this game is on (PlanetRules). */
+  planet(): PlanetRules {
+    return planetRules(this._gameConfig.gameMap);
+  }
+
   cityTroopIncrease(): number {
-    return 250_000;
+    return scaled(250_000, this.planet().cityTroopsPercent);
   }
   msPerTick(): number {
     return 100;
@@ -178,7 +189,7 @@ export class Config {
 
   /** Tiles a cargo plane flies per tick. */
   cargoPlaneSpeed(): number {
-    return 4;
+    return scaled(4, this.planet().flightSpeedPercent);
   }
   /** Ticks between cargo plane departures from a level-1 airport. */
   cargoPlaneInterval(): number {
@@ -186,7 +197,7 @@ export class Config {
   }
   /** Tiles a fighter flies per tick. */
   fighterSpeed(): number {
-    return 5;
+    return scaled(5, this.planet().flightSpeedPercent);
   }
   /** How far (tiles) fighters hunt from their home. */
   fighterPatrolRange(): number {
@@ -628,7 +639,10 @@ export class Config {
     const maxTroops =
       player.type() === PlayerType.Human && this.hasInfiniteTroopsFor(player)
         ? 1_000_000_000
-        : 2 * (pow(player.numTilesOwned(), 0.6) * 1000 + 50000) + cityTroops;
+        : percentOf(
+            2 * (pow(player.numTilesOwned(), 0.6) * 1000 + 50000),
+            this.planet().troopCapPercent,
+          ) + cityTroops;
 
     // The tutorial's nation and tribe never spend troops on attacks: at their
     // usual cap they'd bank more than a new player could beat.
@@ -662,6 +676,7 @@ export class Config {
     const max = this.maxTroops(player);
 
     let toAdd = 10 + pow(player.troops(), 0.73) / 4;
+    toAdd = percentOf(toAdd, this.planet().troopGrowthPercent);
 
     const ratio = 1 - player.troops() / max;
     toAdd *= ratio;

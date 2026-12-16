@@ -85,6 +85,7 @@ export class FrenteBattleFeed extends LitElement implements Controller {
   @state() private now = Date.now();
   private nextId = 1;
   private timer: number | null = null;
+  private planetAnnounced = false;
 
   createRenderRoot() {
     return this;
@@ -93,6 +94,8 @@ export class FrenteBattleFeed extends LitElement implements Controller {
   init() {
     frenteFx.reset();
     this.lines = [];
+    this.planetAnnounced = false;
+    if (this.game) frenteFx.planet = this.game.config().planet().planet;
     this.timer = window.setInterval(() => {
       this.now = Date.now();
     }, 1000);
@@ -116,6 +119,8 @@ export class FrenteBattleFeed extends LitElement implements Controller {
     for (const e of updates[GameUpdateType.FrenteEvent] ?? []) {
       this.onEvent(e);
     }
+    frenteFx.planet = this.game.config().planet().planet;
+    if (!this.game.inSpawnPhase()) this.announcePlanet();
     // Which players are aliens (their buildings are drawn differently);
     // also picks them up in a replay or after joining late.
     if (this.game.ticks() % 10 === 0) {
@@ -128,6 +133,27 @@ export class FrenteBattleFeed extends LitElement implements Controller {
     // Day and night. What the dark and the sea hide is worked out in
     // GameView.update, before the units are drawn.
     frenteFx.night = currentNight(this.game);
+  }
+
+  private onMars(): boolean {
+    return this.game.config().planet().planet === "mars";
+  }
+
+  /**
+   * Frente Orbital: on the Moon or Mars, the first thing in the feed is
+   * what is different there (see PlanetRules).
+   */
+  private announcePlanet() {
+    if (this.planetAnnounced) return;
+    this.planetAnnounced = true;
+    const planet = this.game.config().planet().planet;
+    if (planet === "earth") return;
+    this.push({
+      icon: planet === "moon" ? "🌑" : "🔴",
+      tone: planet === "moon" ? "grey" : "orange",
+      body: html`<b>${translateText(`frente.planet.${planet}_title`)}</b>
+        ${translateText(`frente.planet.${planet}_rules`)}`,
+    });
   }
 
   private player(id: number | null): PlayerView | null {
@@ -236,11 +262,44 @@ export class FrenteBattleFeed extends LitElement implements Controller {
         };
         break;
       case "storm_start":
-        line = { icon: "🌀", tone: "violet", body: html`${t("storm_start")}` };
+        // On Mars, storms are dust storms (a great one when it's rare).
+        line = this.onMars()
+          ? {
+              icon: "🌪️",
+              tone: "orange",
+              rarity: e.label === "rare" ? "rare" : undefined,
+              body: html`${t(
+                e.label === "rare"
+                  ? "great_dust_storm_start"
+                  : "dust_storm_start",
+              )}`,
+            }
+          : { icon: "🌀", tone: "violet", body: html`${t("storm_start")}` };
         break;
       case "storm_end":
-        line = { icon: "🌤️", tone: "grey", body: html`${t("storm_end")}` };
+        line = {
+          icon: "🌤️",
+          tone: "grey",
+          body: html`${t(this.onMars() ? "dust_storm_end" : "storm_end")}`,
+        };
         break;
+      case "meteor": {
+        this.shock(e, "volcano", 0);
+        const hit = e.points?.[1] ?? 0;
+        line = {
+          icon: "☄️",
+          tone: "red",
+          body: html`${t("meteor")}
+          ${
+            hit > 0
+              ? html`<span class="text-orange-300"
+                  >(${hit} ${t("units_lost")})</span
+                >`
+              : nothing
+          }`,
+        };
+        break;
+      }
       case "crisis_start":
         line = {
           icon: "📉",
@@ -403,6 +462,7 @@ export class FrenteBattleFeed extends LitElement implements Controller {
         };
         break;
       case "quake_warning":
+      case "meteor_warning":
       case "volcano_warning":
       case "tsunami_warning":
       case "hurricane_warning": {
