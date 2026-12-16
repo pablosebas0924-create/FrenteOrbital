@@ -14,7 +14,8 @@ flat out float vSeed;
 
 void main() {
   // The cloud reaches past the damaging radius, like a real storm's shield.
-  float reach = aStorm.z * 1.45;
+  // Thunderstorms (seed >= 150) spread less.
+  float reach = aStorm.z * (aSeed >= 150.0 ? 1.35 : 1.45);
   vec2 local = (aPos - 0.5) * 2.0;
   vec2 world = aStorm.xy + local * reach;
   vec3 clip = uCamera * vec3(world, 1.0);

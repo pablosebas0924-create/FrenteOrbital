@@ -21,10 +21,12 @@ export interface FxHurricane extends FxStorm {
  * Everything drawn as storm clouds: hurricanes, and the ordinary storms as
  * smaller, weaker cloud masses (ids kept apart from the hurricanes').
  */
+export const STORM_ID_BASE = 1_000_000;
+
 export function cloudStorms(): FxHurricane[] {
   const out: FxHurricane[] = [...frenteFx.hurricanes];
   for (const s of frenteFx.storms) {
-    out.push({ ...s, id: 1_000_000 + s.id, strength: 55 });
+    out.push({ ...s, id: STORM_ID_BASE + s.id, strength: 55 });
   }
   return out;
 }

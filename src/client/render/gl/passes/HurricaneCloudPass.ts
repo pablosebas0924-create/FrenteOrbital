@@ -8,7 +8,7 @@
  */
 
 import { deviceProfile } from "../../../DeviceProfile";
-import { cloudStorms, frenteFx } from "../../FrenteFx";
+import { cloudStorms, frenteFx, STORM_ID_BASE } from "../../FrenteFx";
 import { createProgram } from "../utils/GlUtils";
 
 import fragSrc from "../shaders/hurricane/hurricane.frag.glsl?raw";
@@ -106,7 +106,9 @@ export class HurricaneCloudPass {
       this.data[o + 1] = s.y;
       this.data[o + 2] = s.radius;
       this.data[o + 3] = s.strength;
-      this.data[o + 4] = (h.id * 7.31) % 97;
+      // Seeds of 200+ draw an ordinary storm (a thunderstorm, no eye).
+      this.data[o + 4] =
+        ((h.id * 7.31) % 97) + (h.id >= STORM_ID_BASE ? 200 : 0);
       n++;
     }
     for (const id of this.shown.keys()) {

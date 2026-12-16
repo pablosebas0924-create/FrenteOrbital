@@ -6,6 +6,11 @@ precision highp float;
 // bands and stray cumulus on the edge, the storm's shadow on the ground and
 // lightning flickering inside. Opaque enough that nothing under the storm
 // can be made out.
+//
+// Ordinary storms (vSeed >= 150) use the same cloud textures but are a
+// thunderstorm cluster instead: dark, towering cumulonimbus cells with a
+// lumpy edge, no eye and no spiral, only a slow churn, with rain shafts
+// under them and lightning far more often.
 
 in vec2 vLocal;
 flat in vec4 vStorm;
@@ -83,10 +88,83 @@ float density(vec2 q, float strength, float spin, out float puffOut) {
   return d * (0.8 + 0.3 * strength);
 }
 
+// Thunderstorm cloud density, 0 = clear sky.
+float stormDensity(vec2 q, float spin, float seed, out float puffOut) {
+  float r = length(q);
+  vec2 rq = rot(q, -spin * 0.35);
+  float wob = fbm(rq * 2.4 + seed * 1.7) - 0.5;
+  // A cluster of towering cells: one big one in the middle and five more
+  // around it, each a soft round mass with a ragged edge.
+  float m = 1.0 - smoothstep(0.2, 0.72, length(q) + wob * 0.4);
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    float a = fi * 1.2566 + hash(vec2(seed, fi)) * 0.9 + spin * 0.4;
+    float dist = 0.3 + 0.16 * hash(vec2(fi, seed + 1.0));
+    vec2 c = vec2(cos(a), sin(a)) * dist;
+    float rad = 0.3 + 0.14 * hash(vec2(seed + 2.0, fi));
+    m = max(m, 1.0 - smoothstep(0.0, rad, length(q - c) + wob * 0.4));
+  }
+  // Cauliflower tops: round billows at two sizes.
+  float big = fbm(rq * 2.0 + seed * 0.7);
+  float puff = fbm(rq * 3.0 + seed * 3.1);
+  puffOut = puff * 0.6 + big * 0.4;
+  float d = m * (0.55 + 0.6 * big + 0.45 * puff);
+  // Ragged cumulus breaking away from the edge.
+  d += (1.0 - smoothstep(0.55, 1.0, r)) * smoothstep(0.62, 0.8, puff) * 0.4;
+  return d;
+}
+
+void storm(float seed) {
+  float r = length(vLocal);
+  float spin = uTime * 0.05;
+  float puff;
+  float d = stormDensity(vLocal, spin, seed, puff);
+  float body = smoothstep(0.18, 0.8, d);
+  // Wispy fringe so the edge frays instead of a hard rim.
+  float veil = (1.0 - smoothstep(0.4, 0.95, r)) * smoothstep(0.3, 0.65, puff) * 0.6;
+  float cloud = max(body, veil);
+  // The heart of the storm is solid.
+  cloud = max(cloud, 1.0 - smoothstep(0.25, 0.4, r));
+
+  float puffS;
+  float shadow = smoothstep(0.3, 0.7, stormDensity(vLocal - vec2(0.06, -0.06), spin, seed, puffS));
+  float puffL;
+  stormDensity(vLocal + vec2(-0.015, 0.015), spin, seed, puffL);
+  float relief = (puffL - puff) * 4.5;
+  float light = clamp(0.72 + relief + 0.5 * (puff - 0.5), 0.0, 1.15);
+  vec3 top = vec3(0.93, 0.94, 0.97);
+  vec3 dark = vec3(0.36, 0.38, 0.44);
+  vec3 col = mix(dark, top, clamp(light, 0.0, 1.0));
+  // Thicker towers darker at their base; thin fringe paler.
+  col *= mix(0.8, 1.0, clamp(d - 0.4, 0.0, 1.0));
+  col = mix(vec3(0.7, 0.72, 0.77), col, clamp(body / max(cloud, 0.001), 0.0, 1.0));
+  // A storm cloud is greyer than a hurricane's sunlit tops, darkest at heart.
+  col *= 0.82 - 0.12 * (1.0 - smoothstep(0.0, 0.5, r));
+
+  // Lightning, often: a bright flash lighting a cell from inside.
+  float cell = floor(uTime * 7.0);
+  vec2 flashAt = vec2(hash(vec2(cell, seed)), hash(vec2(seed, cell))) - 0.5;
+  float flashOn = step(0.72, hash(vec2(cell * 0.37, seed + 3.0)));
+  float flash = flashOn * (1.0 - smoothstep(0.0, 0.3, length(vLocal - flashAt * 0.8)));
+  col += vec3(0.75, 0.8, 1.0) * flash * 0.65;
+
+  col *= mix(1.0, 0.3, uNight);
+  col += vec3(0.6, 0.65, 1.0) * flash * uNight * 0.6;
+
+  float sa = shadow * 0.35 * (1.0 - cloud);
+  float a = cloud + sa;
+  if (a < 0.01) discard;
+  fragColor = vec4(col * (cloud / a), a);
+}
+
 void main() {
   float r = length(vLocal);
   if (r > 1.0) discard;
   gOct = uDetail > 0.8 ? 6 : (uDetail > 0.5 ? 5 : 4);
+  if (vSeed >= 150.0) {
+    storm(vSeed - 200.0);
+    return;
+  }
   float strength = clamp(vStorm.w, 0.0, 1.0);
   float spin = uTime * (0.08 + 0.10 * strength);
 
