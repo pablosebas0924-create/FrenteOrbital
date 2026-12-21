@@ -22,6 +22,7 @@ import type {
   SnapshotReader,
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
+import { AlienColonyExecution } from "./AlienColonyExecution";
 import { AttackExecution } from "./AttackExecution";
 import { structureExecution } from "./ConstructionExecution";
 import { PlayerExecution } from "./PlayerExecution";
@@ -45,6 +46,10 @@ export const ALIEN_NAME = "Aliens";
 const LANDING_WINDOW: [number, number] = [12 * 60 * 10, 22 * 60 * 10];
 /** The aliens attack a neighbour this often. */
 const ATTACK_TICKS = 30;
+/** Share of their troops in each attack. */
+const ATTACK_SHARE = 0.15;
+/** Share of the troops they land with that never leaves home. */
+const GARRISON_SHARE = 0.65;
 /** A new alien ship launches this often while they hold land. */
 const SHIP_TICKS = 600;
 /**
@@ -62,7 +67,8 @@ const ALIEN_STRUCTURES = [UnitType.DefensePost, UnitType.SAMLauncher] as const;
  * ("alien_incoming", with its own alarm) and drops the aliens on several
  * random places of the map. They are a neutral faction from another world:
  * no flag, their own buildings (a defence spire and a beam tower at every
- * landing site, drawn differently by the clients) and no use for ours —
+ * landing site, and the colony that grows there: AlienColonyExecution) and
+ * no use for ours —
  * any human structure they capture is torn down. They attack every nation
  * around them and their flying saucers hunt ships, planes and structures.
  * Nobody can ally with them; shooting down a saucer pays a bounty
@@ -77,6 +83,8 @@ export class AlienInvasionExecution implements Execution {
   private endTick = -1;
   private alien: Player | null = null;
   private lastShip = 0;
+  /** Troops they keep back when they attack. */
+  private garrison = 0;
   /** Where the pods come down (chosen when the mothership appears). */
   private sites: TileRef[] = [];
   private dropTick = -1;
@@ -228,11 +236,15 @@ export class AlienInvasionExecution implements Execution {
         ? 50_000
         : others.reduce((s, p) => s + p.troops(), 0) / others.length;
     alien.setTroops(this.strength(Math.floor(avg * 1.5) + 20_000));
+    this.garrison = Math.floor(alien.troops() * GARRISON_SHARE);
     mg.addExecution(new PlayerExecution(alien));
     this.alien = alien;
     this.endTick = ticks + mg.config().alienInvasionTicks();
     this.tearDownCaptured();
     this.raiseStructures(radius);
+    mg.addExecution(
+      new AlienColonyExecution(alien, [...this.sites], this.seed + 7),
+    );
     for (let i = 0; i < this.shipCount(); i++) this.launchShip(ticks);
     frenteEvent(
       mg,
@@ -255,8 +267,13 @@ export class AlienInvasionExecution implements Execution {
         .filter((t) => mg.owner(t) === alien)
         .sort((a, b) => mg.manhattanDist(pod, a) - mg.manhattanDist(pod, b));
       ALIEN_STRUCTURES.forEach((type, i) => {
-        // The spire on the pod, the tower a few tiles off.
-        const tile = i === 0 ? pod : spots[Math.min(spots.length - 1, 6)];
+        // Beside the colony's nest, which takes the pod's own spot.
+        const tile =
+          spots[
+            i === 0
+              ? Math.min(spots.length - 1, 260)
+              : Math.min(Math.floor(spots.length * 0.6), 330)
+          ];
         if (tile === undefined) return;
         const unit = alien.buildUnit(type, tile, {});
         this.own.add(unit.id());
@@ -299,7 +316,12 @@ export class AlienInvasionExecution implements Execution {
       if (neighbours.size >= 6) break;
     }
     const list = [...neighbours].sort((a, b) => a.smallID() - b.smallID());
-    const troops = Math.floor(alien.troops() * 0.3);
+    // What the colonies need to hold their ground stays at home.
+    const spare = alien.troops() - this.garrison;
+    const troops = Math.min(
+      Math.floor(spare),
+      Math.floor(alien.troops() * ATTACK_SHARE),
+    );
     if (troops < 100) return;
     const target = list.length > 0 ? this.random.randElement(list) : null;
     mg.addExecution(new AttackExecution(troops, alien, target?.id() ?? null));
@@ -332,6 +354,7 @@ export class AlienInvasionExecution implements Execution {
       endTick: this.endTick,
       alien: this.alien === null ? null : w.player(this.alien),
       lastShip: this.lastShip,
+      garrison: this.garrison,
       sites: [...this.sites],
       dropTick: this.dropTick,
       own: [...this.own].sort((a, b) => a - b),
@@ -350,6 +373,7 @@ export class AlienInvasionExecution implements Execution {
     this.endTick = s.endTick;
     this.alien = s.alien === null ? null : r.player(s.alien);
     this.lastShip = s.lastShip;
+    this.garrison = s.garrison ?? 0;
     this.sites = s.sites ?? [];
     this.dropTick = s.dropTick ?? -1;
     this.own = new Set(s.own ?? []);
@@ -509,6 +533,7 @@ const AlienInvasionStateSchema = z.object({
   endTick: zInt(),
   alien: zPlayerRef().nullable(),
   lastShip: zInt(),
+  garrison: zInt().optional(),
   sites: z.array(zInt()).optional(),
   dropTick: zInt().optional(),
   own: z.array(zInt()).optional(),

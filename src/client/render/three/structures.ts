@@ -5,12 +5,24 @@
  * Each stands on a plot 1 unit across with a kerb in the owner's colour.
  */
 
-import { MAT, Material, Mesh, MeshBuilder, RGB, seeded } from "./MeshBuilder";
+import type { BuildingModel } from "./buildings";
+import { BUILDING_UNIT, buildingFor, drawBuilding } from "./buildings";
+import { cityRadius, layoutCity, planCity } from "./CityPlan";
+import {
+  detailLimit,
+  MAT,
+  Material,
+  Mesh,
+  MeshBuilder,
+  RGB,
+  seeded,
+  withDetail,
+} from "./MeshBuilder";
 
 const ASPHALT: RGB = [66, 68, 72];
 const CONCRETE: RGB = [168, 166, 160];
 const PALE: RGB = [206, 204, 198];
-const GRASS: RGB = [98, 118, 64];
+const GRASS: RGB = [92, 108, 62];
 const STEEL: RGB = [150, 156, 162];
 const DARK: RGB = [48, 52, 58];
 const WHITE: RGB = [232, 234, 236];
@@ -18,38 +30,60 @@ const RED: RGB = [186, 48, 40];
 const YELLOW: RGB = [226, 178, 44];
 const OLIVE: RGB = [96, 102, 70];
 const SAND: RGB = [176, 158, 118];
-const TILE: RGB = [170, 88, 62];
 const LAMP: RGB = [255, 214, 150];
 
-/** The plot: a slab with deep foundations and a kerb in the owner's colour. */
+/**
+ * The ground a structure stands on: a yard with a rounded, uneven outline
+ * that banks down into the land around it, and a broken kerb in the owner's
+ * colour.
+ */
 function plot(b: MeshBuilder, ground: RGB, m: Material = MAT.concrete): void {
   b.at(0, 0);
-  b.box(0, 0, -0.35, 0.98, 0.98, 0.355, [120, 112, 100], MAT.concrete);
-  b.box(0, 0, 0, 0.98, 0.98, 0.008, ground, m);
-  const k = 0.018;
-  const c: RGB = [240, 240, 240];
-  for (const s of [-1, 1]) {
-    b.box(0, s * 0.491, -0.02, 1, k, 0.036, c, MAT.team);
-    b.box(s * 0.491, 0, -0.02, k, 1, 0.036, c, MAT.team);
+  const n = 32;
+  const p = (ground[0] * 7 + ground[2] * 3) % 6.28;
+  const rim = (i: number): [number, number] => {
+    const a = (i / n) * Math.PI * 2;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const square =
+      0.525 / Math.pow(Math.abs(c) ** 3.4 + Math.abs(s) ** 3.4, 1 / 3.4);
+    const k =
+      square * (1 + 0.034 * Math.sin(3 * a + p) + 0.026 * Math.sin(5 * a - p));
+    return [c * k, s * k];
+  };
+  const bank: RGB = [104, 98, 78];
+  for (let i = 0; i < n; i++) {
+    const [x0, y0] = rim(i);
+    const [x1, y1] = rim(i + 1);
+    const low: readonly [number, number, number] = [0, 0, -1];
+    b.tri([0, 0, 0.008], [x0, y0, 0.008], [x1, y1, 0.008], low, ground, m);
+    b.quad(
+      [x0, y0, 0.008],
+      [x1, y1, 0.008],
+      [x1 * 1.24, y1 * 1.24, -0.3],
+      [x0 * 1.24, y0 * 1.24, -0.3],
+      low,
+      bank,
+      MAT.concrete,
+    );
+    if (i % 2 === 0) {
+      const l = Math.hypot(x1 - x0, y1 - y0);
+      b.box(
+        ((x0 + x1) / 2) * 0.985,
+        ((y0 + y1) / 2) * 0.985,
+        0,
+        l * 0.5,
+        0.012,
+        0.015,
+        [240, 240, 240],
+        MAT.team,
+        { yaw: Math.atan2(y1 - y0, x1 - x0) },
+      );
+    }
   }
 }
 
 const Z = 0.008;
-
-function house(b: MeshBuilder, x: number, y: number, yaw: number, k: number) {
-  const walls: RGB[] = [
-    [226, 216, 196],
-    [214, 196, 170],
-    [236, 232, 224],
-    [198, 170, 140],
-  ];
-  const i = Math.floor(Math.abs(x * 97 + y * 57) * 10) % walls.length;
-  b.at(x, y, Z, yaw, k);
-  b.box(0, 0, 0, 0.1, 0.075, 0.05, walls[i], MAT.windows);
-  b.gable(0, 0, 0.05, 0.112, 0.088, 0.035, TILE, walls[i]);
-  b.box(0.025, 0.018, 0.06, 0.012, 0.012, 0.035, [140, 90, 74]);
-  b.at(0, 0);
-}
 
 /** An apartment or office block with a parapet and rooftop machinery. */
 function block(
@@ -79,42 +113,6 @@ function block(
   }
 }
 
-/** A glass tower; `style` picks its crown. */
-function tower(
-  b: MeshBuilder,
-  x: number,
-  y: number,
-  s: number,
-  h: number,
-  style: number,
-  col: RGB,
-): void {
-  b.box(x, y, Z, s * 1.3, s * 1.3, 0.05, PALE, MAT.windows, { roof: CONCRETE });
-  if (style === 0) {
-    // Set-backs, like an art-deco skyscraper.
-    b.box(x, y, Z, s, s, h * 0.62, col, MAT.windows);
-    b.box(x, y, Z + h * 0.62, s * 0.74, s * 0.74, h * 0.22, col, MAT.windows);
-    b.box(x, y, Z + h * 0.84, s * 0.46, s * 0.46, h * 0.1, col, MAT.windows);
-    b.cyl(x, y, Z + h * 0.94, 0.008, 0.001, h * 0.18, STEEL, MAT.metal, 5);
-    b.box(x, y, Z + h * 1.1, 0.008, 0.008, 0.008, RED, MAT.blink);
-  } else if (style === 1) {
-    // A tapering glass shaft with a slanted top.
-    b.box(x, y, Z, s, s, h, col, MAT.windows, { taper: 0.72 });
-    b.box(x, y, Z + h, s * 0.5, s * 0.5, 0.03, STEEL, MAT.metal);
-    b.cyl(x + s * 0.2, y, Z + h, 0.005, 0.002, 0.1, STEEL, MAT.metal, 5);
-    b.box(x + s * 0.2, y, Z + h + 0.1, 0.008, 0.008, 0.008, RED, MAT.blink);
-  } else if (style === 2) {
-    // A round tower.
-    b.cyl(x, y, Z, s * 0.52, s * 0.5, h, col, MAT.windows, 14, CONCRETE);
-    b.cyl(x, y, Z + h, s * 0.34, s * 0.3, 0.025, STEEL, MAT.metal, 12);
-  } else {
-    // A plain slab with a helipad.
-    b.box(x, y, Z, s, s * 0.78, h, col, MAT.windows, { roof: DARK });
-    b.disc(x, y, Z + h + 0.003, s * 0.3, [92, 96, 100], MAT.matte, 12);
-    b.box(x, y, Z + h + 0.002, s * 0.24, s * 0.05, 0.003, WHITE);
-  }
-}
-
 const GLASS: RGB[] = [
   [96, 130, 156],
   [120, 146, 160],
@@ -141,150 +139,64 @@ export function cityTier(level: number): number {
   return 4;
 }
 
+/** Level each city model stands for. */
+const TIER_LEVEL = [1, 3, 6, 10, 15] as const;
+
+/**
+ * A whole city as one model, for seeing it from far away: the same layout
+ * and buildings as up close (see Cities), 1 unit across its radius twice.
+ * With less detail there are fewer, larger buildings.
+ */
 function city(tier: number): Mesh {
-  const b = new MeshBuilder();
-  const rnd = seeded(1234 + tier * 77);
-  if (tier === 0) {
-    plot(b, GRASS, MAT.foliage);
-    // Two lanes crossing, a church and a dozen houses.
-    b.box(0, 0.02, Z - 0.004, 0.96, 0.05, 0.007, [140, 128, 108]);
-    b.box(0.06, 0, Z - 0.004, 0.05, 0.96, 0.007, [140, 128, 108]);
-    const spots: [number, number, number][] = [
-      [-0.36, -0.1, 0],
-      [-0.2, -0.1, 0.1],
-      [-0.36, 0.14, 0],
-      [-0.19, 0.14, 0],
-      [-0.05, 0.28, 1.57],
-      [0.18, 0.15, 0],
-      [0.34, 0.14, 0.1],
-      [0.18, 0.34, 1.57],
-      [-0.06, -0.24, 1.57],
-      [-0.06, -0.4, 1.57],
-      [0.34, -0.12, 0],
-      [-0.32, 0.36, 0.4],
-    ];
-    for (const [x, y, a] of spots) house(b, x, y, a, 0.95 + rnd() * 0.3);
-    b.at(0.23, -0.27, Z);
-    b.box(0.03, 0, 0, 0.17, 0.085, 0.085, [232, 226, 210], MAT.windows);
-    b.gable(0.03, 0, 0.085, 0.18, 0.1, 0.06, [112, 92, 84], [232, 226, 210]);
-    b.box(-0.085, 0, 0, 0.065, 0.065, 0.19, [232, 226, 210]);
-    b.box(-0.085, 0, 0.19, 0.072, 0.072, 0.13, [96, 88, 92], MAT.matte, {
-      taper: 0.02,
+  const level = TIER_LEVEL[tier];
+  const limit = detailLimit();
+  const seed = 4200 + tier * 77;
+  const site = { id: 0, x: 0, y: 0, level, seed };
+  const { lots, streets } = layoutCity(planCity(seed), site, [], () => true);
+  const k = 1 / (2 * cityRadius(level));
+  const every = limit < 0.05 ? 1 : limit < 0.1 ? 2 : 3;
+  const grow = every === 1 ? 1 : every === 2 ? 1.3 : 1.55;
+  return withDetail(limit * 0.25, limit < 0.05 ? 0.7 : 0.4, () => {
+    const b = new MeshBuilder();
+    if (every === 1) {
+      for (const s of streets) {
+        const l = Math.hypot(s.x1 - s.x0, s.y1 - s.y0);
+        b.box(
+          ((s.x0 + s.x1) / 2) * k,
+          ((s.y0 + s.y1) / 2) * k,
+          0,
+          (l + s.w * 0.5) * k,
+          s.w * k,
+          0.0055,
+          [84, 85, 90],
+          MAT.matte,
+          { yaw: Math.atan2(s.y1 - s.y0, s.x1 - s.x0) },
+        );
+      }
+    }
+    let mark = 0;
+    lots.forEach((l, i) => {
+      if (Math.hypot(l.x, l.y) < Math.hypot(lots[mark].x, lots[mark].y)) {
+        mark = i;
+      }
+    });
+    lots.forEach((l, i) => {
+      if (i !== mark && i % every !== 0 && l.urban < 0.8) return;
+      const model: BuildingModel =
+        i === mark
+          ? tier >= 3
+            ? "spire"
+            : tier >= 1
+              ? "hall"
+              : "church"
+          : buildingFor(l.urban, l.r, l.size);
+      b.at(l.x * k, l.y * k, 0.004, l.yaw, BUILDING_UNIT * k * grow);
+      drawBuilding(b, model);
     });
     b.at(0, 0);
-    for (let i = 0; i < 16; i++) {
-      const a = rnd() * 6.28;
-      const r = 0.3 + rnd() * 0.15;
-      b.tree(
-        Math.cos(a) * r,
-        Math.sin(a) * r,
-        Z,
-        0.07 + rnd() * 0.05,
-        i % 4 === 0,
-      );
-    }
-    b.flag(0.12, 0.09, Z, 0.24);
+    b.flag(0.08, 0.08, 0, 0.3);
     return b.build();
-  }
-  plot(b, ASPHALT, MAT.matte);
-  const n = tier === 1 ? 4 : 5;
-  const cell = 0.92 / n;
-  const lot = cell * 0.76;
-  const park = tier === 4 ? -1 : Math.floor(rnd() * n * n);
-  for (let j = 0; j < n; j++) {
-    for (let i = 0; i < n; i++) {
-      const x = (i - (n - 1) / 2) * cell;
-      const y = (j - (n - 1) / 2) * cell;
-      const d = Math.hypot(x, y) / 0.6;
-      // The pavement of the block.
-      b.box(x, y, 0, cell * 0.84, cell * 0.84, Z + 0.004, [150, 148, 142]);
-      if (j * n + i === park) {
-        b.box(x, y, 0, cell * 0.8, cell * 0.8, Z + 0.007, GRASS, MAT.foliage);
-        for (let k = 0; k < 6; k++) {
-          b.tree(
-            x + (rnd() - 0.5) * lot,
-            y + (rnd() - 0.5) * lot,
-            Z,
-            0.07 + rnd() * 0.04,
-          );
-        }
-        continue;
-      }
-      const near = Math.max(0, 1 - d);
-      const r = rnd();
-      if (tier === 1) {
-        if (r < 0.3 && d > 0.45) {
-          house(b, x - lot * 0.24, y - lot * 0.22, 0, 0.8);
-          house(b, x + lot * 0.26, y + lot * 0.24, 1.57, 0.8);
-          b.tree(x + lot * 0.3, y - lot * 0.3, Z, 0.08);
-        } else {
-          const h = 0.09 + near * 0.14 + rnd() * 0.05;
-          block(
-            b,
-            x,
-            y,
-            lot * (0.75 + rnd() * 0.25),
-            lot * 0.8,
-            h,
-            MASONRY[Math.floor(r * 60) % 6],
-            rnd,
-          );
-        }
-        continue;
-      }
-      const tall = tier === 2 ? 0.5 : tier === 3 ? 0.8 : 1.05;
-      const p = tier === 2 ? 0.2 : tier === 3 ? 0.42 : 0.62;
-      if (near > 0.3 && r < p + near * 0.4) {
-        const h = tall * (0.45 + near * 0.75) * (0.75 + rnd() * 0.35);
-        tower(
-          b,
-          x,
-          y,
-          lot * 0.72,
-          h,
-          Math.floor(rnd() * 4),
-          GLASS[Math.floor(rnd() * 6)],
-        );
-      } else if (rnd() < 0.55) {
-        const h = 0.12 + near * 0.2 + rnd() * 0.08 * tier;
-        block(
-          b,
-          x,
-          y,
-          lot * 0.92,
-          lot * 0.86,
-          h,
-          MASONRY[Math.floor(rnd() * 6)],
-          rnd,
-        );
-      } else {
-        const h1 = 0.1 + rnd() * 0.12 + near * 0.12;
-        const h2 = 0.08 + rnd() * 0.1;
-        block(
-          b,
-          x - lot * 0.24,
-          y,
-          lot * 0.42,
-          lot * 0.9,
-          h1,
-          MASONRY[Math.floor(rnd() * 6)],
-          rnd,
-        );
-        block(
-          b,
-          x + lot * 0.24,
-          y,
-          lot * 0.42,
-          lot * 0.8,
-          h2,
-          MASONRY[Math.floor(rnd() * 6)],
-          rnd,
-        );
-      }
-    }
-  }
-  b.flag(0.44, 0.44, Z, 0.26);
-  return b.build();
+  });
 }
 
 /** A stack of shipping containers. */
@@ -524,7 +436,7 @@ function defensePost(): Mesh {
       [0.33, Z],
     ],
     24,
-    [116, 112, 74],
+    [112, 108, 74],
     MAT.foliage,
   );
   b.box(-0.17, -0.12, Z, 0.26, 0.24, 0.1, CONCRETE, MAT.concrete, {
@@ -1123,7 +1035,7 @@ function militaryBase(): Mesh {
 function railgun(): Mesh {
   const b = new MeshBuilder();
   plot(b, [150, 150, 146]);
-  // Two rows of capacitor banks feed a turret with a long twin-rail barrel.
+  // Two rows of capacitor banks feed the turret (see railTurret, railBarrel).
   b.cyl(0, 0.02, Z, 0.27, 0.25, 0.05, [140, 144, 148], MAT.concrete, 28);
   b.lathe(
     0,
@@ -1137,50 +1049,6 @@ function railgun(): Mesh {
     YELLOW,
     MAT.metal,
   );
-  b.at(0, 0.02, Z + 0.05, -0.6);
-  b.box(-0.03, 0, 0, 0.34, 0.24, 0.12, [104, 114, 124], MAT.metal, {
-    taper: 0.74,
-  });
-  b.box(-0.13, 0, 0.12, 0.09, 0.12, 0.035, DARK, MAT.metal);
-  b.box(-0.05, 0.11, 0.05, 0.16, 0.006, 0.03, [230, 230, 230], MAT.team);
-  b.box(-0.05, -0.11, 0.05, 0.16, 0.006, 0.03, [230, 230, 230], MAT.team);
-  const up = 0.36;
-  const c = Math.cos(up);
-  const s = Math.sin(up);
-  const at = (l: number, y: number, off: number) =>
-    [0.02 + l * c - off * s, y, 0.075 + l * s + off * c] as const;
-  for (const y of [-0.024, 0.024]) {
-    b.rod(
-      at(0, y, 0),
-      at(0.62, y, 0),
-      0.017,
-      0.013,
-      [70, 78, 88],
-      MAT.metal,
-      4,
-    );
-  }
-  b.rod(
-    at(0.05, 0, 0),
-    at(0.6, 0, 0),
-    0.006,
-    0.006,
-    [120, 210, 255],
-    MAT.light,
-    5,
-  );
-  for (let i = 0; i < 6; i++) {
-    const l = 0.07 + i * 0.09;
-    b.rod(
-      at(l, 0, 0),
-      at(l + 0.022, 0, 0),
-      0.044 - i * 0.002,
-      0.044 - i * 0.002,
-      i % 2 ? STEEL : [184, 116, 62],
-      MAT.metal,
-      8,
-    );
-  }
   b.at(0, 0);
   for (const s2 of [-1, 1]) {
     for (let i = 0; i < 5; i++) {
@@ -1230,6 +1098,76 @@ function railgun(): Mesh {
   }
   b.box(-0.4, 0.02, Z, 0.09, 0.2, 0.08, [170, 174, 172], MAT.windows);
   b.flag(0.44, -0.2, Z, 0.26);
+  return b.build();
+}
+
+/** The railgun's turret, on its ring; it turns to the target. */
+function railTurret(): Mesh {
+  const b = new MeshBuilder();
+  const steel: RGB = [104, 114, 124];
+  b.cyl(0, 0, -0.012, 0.165, 0.16, 0.022, DARK, MAT.metal, 24);
+  // A faceted gun house: sloped front, the breech and its coolers behind.
+  b.box(-0.05, 0, 0.01, 0.3, 0.24, 0.07, steel, MAT.metal, { taper: 0.94 });
+  b.box(-0.07, 0, 0.08, 0.25, 0.2, 0.05, steel, MAT.metal, { taper: 0.7 });
+  for (const y of [-0.07, 0.07]) {
+    b.box(0.07, y, 0.02, 0.11, 0.05, 0.085, steel, MAT.metal, { taper: 0.8 });
+    b.box(-0.17, y, 0.02, 0.07, 0.06, 0.07, STEEL, MAT.ribbed);
+    b.box(-0.05, y * 1.73, 0.03, 0.18, 0.006, 0.03, [230, 230, 230], MAT.team);
+  }
+  b.box(-0.11, 0, 0.13, 0.08, 0.1, 0.03, DARK, MAT.metal);
+  b.cyl(-0.12, 0.05, 0.16, 0.004, 0.002, 0.09, STEEL, MAT.metal, 5);
+  b.box(-0.09, -0.03, 0.16, 0.03, 0.03, 0.02, [60, 90, 110], MAT.glass);
+  return b.build();
+}
+
+/** Its barrel, along +x from the trunnion: two rails held by coils. */
+function railBarrel(): Mesh {
+  const b = new MeshBuilder();
+  b.box(-0.03, 0, -0.035, 0.12, 0.085, 0.07, [84, 92, 102], MAT.metal);
+  for (const y of [-0.021, 0.021]) {
+    b.box(0.32, y, -0.017, 0.62, 0.016, 0.034, [70, 78, 88], MAT.metal);
+  }
+  b.box(0.3, 0, -0.03, 0.58, 0.062, 0.02, [84, 92, 102], MAT.metal);
+  b.box(0.32, 0, -0.005, 0.6, 0.01, 0.01, [120, 210, 255], MAT.light);
+  for (let i = 0; i < 7; i++) {
+    const l = 0.08 + i * 0.082;
+    const r = 0.044 - i * 0.0018;
+    b.rod(
+      [l, 0, 0],
+      [l + 0.022, 0, 0],
+      r,
+      r,
+      i % 2 ? STEEL : [184, 116, 62],
+      MAT.metal,
+      8,
+    );
+  }
+  return b.build();
+}
+
+/**
+ * The sponson that carries the gun on an aircraft carrier, in the ship's own
+ * units, from the turret ring's centre: it hangs outboard of the flight deck,
+ * clear of the runway and the catapults.
+ */
+function railDeck(): Mesh {
+  const b = new MeshBuilder();
+  const grey: RGB = [116, 124, 132];
+  b.box(0, 0.008, -0.016, 0.17, 0.112, 0.016, [84, 88, 94], MAT.concrete);
+  b.box(0, 0.062, -0.012, 0.17, 0.004, 0.014, [235, 235, 235], MAT.team);
+  // Braces down to the hull.
+  for (const x of [-0.06, -0.02, 0.02, 0.06]) {
+    b.rod([x, 0.052, -0.016], [x, -0.045, -0.05], 0.004, 0.004, grey);
+  }
+  b.cyl(0, 0, 0, 0.056, 0.055, 0.003, YELLOW, MAT.metal, 24);
+  b.cyl(0, 0, 0.0005, 0.052, 0.052, 0.004, DARK, MAT.metal, 24);
+  // Capacitors at both ends.
+  for (const x of [-0.072, 0.072]) {
+    for (const y of [0.0, 0.022, 0.044]) {
+      b.cyl(x, y, 0, 0.008, 0.008, 0.02, [196, 200, 204], MAT.metal, 8);
+      b.cyl(x, y, 0.008, 0.0086, 0.0086, 0.003, [120, 210, 255], MAT.light, 8);
+    }
+  }
   return b.build();
 }
 
@@ -1809,6 +1747,9 @@ export const STRUCTURE_MODELS = {
   airport,
   militaryBase,
   railgun,
+  railTurret,
+  railBarrel,
+  railDeck,
   pulseShield,
   alienSpire,
   alienBeam,

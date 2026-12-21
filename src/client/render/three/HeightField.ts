@@ -16,6 +16,8 @@ interface Pad {
   y: number;
   /** Half the side of the plot, in tiles. */
   r: number;
+  /** 1 = dead level; less keeps that much of the land's own shape. */
+  flat: number;
 }
 
 function hash(x: number, y: number): number {
@@ -275,13 +277,13 @@ export class HeightField {
   }
 
   /** Level the ground for a building, or let it go back (null). */
-  setPad(id: number, x: number, y: number, r: number): void {
+  setPad(id: number, x: number, y: number, r: number, flat = 1): void {
     const old = this.pads.get(id);
     if (old !== undefined) {
-      if (old.x === x && old.y === y) return;
+      if (old.x === x && old.y === y && old.r === r) return;
       this.changed.push(old);
     }
-    const pad = { x, y, r };
+    const pad = { x, y, r, flat };
     this.pads.set(id, pad);
     this.changed.push(pad);
   }
@@ -326,7 +328,9 @@ export class HeightField {
     for (let j = cy0; j <= cy1; j++) {
       data.set(natural.subarray(j * w + cx0, j * w + cx1 + 1), j * w + cx0);
     }
-    for (const p of this.pads.values()) {
+    // Cities first: a neighbour's level yard goes over their gentle slopes.
+    const pads = [...this.pads.values()].sort((a, b) => a.flat - b.flat);
+    for (const p of pads) {
       const reach = p.r * SLOPE;
       const i0 = Math.max(cx0, Math.floor((p.x - reach) / step));
       const i1 = Math.min(cx1, Math.ceil((p.x + reach) / step));
@@ -347,7 +351,7 @@ export class HeightField {
           if (d >= SLOPE) continue;
           const t = Math.min(1, Math.max(0, (SLOPE - d) / (SLOPE - 1.12)));
           const k = j * w + i;
-          data[k] += (c - data[k]) * t * t * (3 - 2 * t);
+          data[k] += (c - data[k]) * t * t * (3 - 2 * t) * p.flat;
         }
       }
     }
@@ -372,6 +376,22 @@ export class HeightField {
     );
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.bindTexture(gl.TEXTURE_2D, null);
+  }
+
+  /** Land, up to the waterline? */
+  land(x: number, y: number): boolean {
+    if (x < 0 || y < 0 || x >= this.mapW || y >= this.mapH) return false;
+    const i = Math.min(this.w - 1, Math.floor(x / this.step));
+    const j = Math.min(this.h - 1, Math.floor(y / this.step));
+    return this.natural[j * this.w + i] > 0.02;
+  }
+
+  /** Dry land, clear of the beach? (Height as the map has it.) */
+  dry(x: number, y: number): boolean {
+    if (x < 0 || y < 0 || x >= this.mapW || y >= this.mapH) return false;
+    const i = Math.min(this.w - 1, Math.floor(x / this.step));
+    const j = Math.min(this.h - 1, Math.floor(y / this.step));
+    return this.natural[j * this.w + i] > 0.14;
   }
 
   /** Ground height at a map position, in tiles (0 on water and off the map). */

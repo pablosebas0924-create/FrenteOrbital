@@ -451,11 +451,30 @@ export class FrenteBattleFeed extends LitElement implements Controller {
           body: html`${t(e.label === "defeated" ? "alien_defeated" : "alien_left")}`,
         };
         break;
+      case "alien_expand": {
+        const g = this.game;
+        if (e.tile !== null && g.isValidRef(e.tile)) {
+          frenteFx.shocks.push({
+            x: g.x(e.tile) + 0.5,
+            y: g.y(e.tile) + 0.5,
+            radius: 22,
+            kind: "alien",
+            at: performance.now(),
+          });
+        }
+        line = {
+          icon: "👽",
+          tone: "violet",
+          body: html`<b class="text-lime-300">${t("alien_expand")}</b>`,
+        };
+        break;
+      }
+      case "alien_razed":
       case "alien_bounty":
         line = {
           icon: "🛸",
           tone: "green",
-          body: html`${A} ${t("alien_bounty")}
+          body: html`${A} ${t(e.kind)}
             <span class="text-amber-300"
               >(+${renderNumber(Number(e.label ?? 0))} 💰)</span
             >`,

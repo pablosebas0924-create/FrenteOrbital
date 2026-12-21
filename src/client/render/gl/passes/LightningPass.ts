@@ -123,6 +123,8 @@ export class LightningPass {
     const px = 1 / Math.max(0.05, zoom);
     for (const s of this.shots.values()) {
       if (s.charging) {
+        // The 3D view lights up the gun's muzzle instead.
+        if (view3d.active) continue;
         this.sparks(s.headX, s.headY, 3, 4, s.seed + this.roll, 0.9, px);
         continue;
       }

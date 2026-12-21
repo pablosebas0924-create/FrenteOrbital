@@ -184,9 +184,6 @@ export function overscanned(m: Float32Array, out: Float32Array): Float32Array {
   return out;
 }
 
-/** How high planes cruise, in tiles. */
-export const FLIGHT_HEIGHT = 9;
-
 const STORAGE_KEY = "frenteOrbitalView3D";
 
 /** Live state of the 3D view. `active` only while a 3D game is drawing. */
@@ -195,6 +192,11 @@ export const view3d = {
   planet: "earth" as Planet,
   /** Tiles a thing one tile up looks shifted north on the flat map. */
   skew: 0,
+  /**
+   * Tile a ship or plane looks to be over as drawn, for its health bar
+   * (null: where the game has it).
+   */
+  drawnAt: (_id: number): readonly [number, number] | null => null,
   /** Territories and borders with rounded edges instead of square tiles. */
   smooth: false,
   /** Ground height at a map position, in tiles (0 on water). */
@@ -225,7 +227,10 @@ let view3dReady = false;
 export function setView3dReady(ready: boolean): void {
   view3dReady = ready;
   view3d.active = ready && view3dEnabled();
-  if (!ready) view3d.heightAt = () => 0;
+  if (!ready) {
+    view3d.heightAt = () => 0;
+    view3d.drawnAt = () => null;
+  }
 }
 
 /** Map position under a clip-space point, following the hills. */

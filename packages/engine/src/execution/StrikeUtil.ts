@@ -196,7 +196,10 @@ export function shieldOver(
       continue;
     }
     const r = config.pulseShieldRange(unit.level());
-    if (distSquared > r * r || distSquared >= bestD2) continue;
+    if (distSquared > r * r) continue;
+    // The strongest shield answers; between equals, the nearest.
+    const more = best === null ? 1 : unit.level() - best.level();
+    if (more < 0 || (more === 0 && distSquared >= bestD2)) continue;
     best = unit;
     bestD2 = distSquared;
   }

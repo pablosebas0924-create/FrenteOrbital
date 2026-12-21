@@ -29,6 +29,7 @@ import {
 } from "../../Transport";
 import { UIState } from "../../UIState";
 import { GameView } from "../../view";
+import { pulseShieldPanel } from "../PulseShieldPanel";
 const warshipIcon = assetUrl("images/BattleshipIconWhite.svg");
 const cityIcon = assetUrl("images/CityIconWhite.svg");
 const factoryIcon = assetUrl("images/FactoryIconWhite.svg");
@@ -806,6 +807,7 @@ export class BuildMenu extends LitElement implements Controller {
           >${translateText("frente.guide.counter")}</span
         >${text.counter}
       </div>
+      ${this.renderShieldLevels(entry.type, bu)}
       ${
         bu !== undefined && !enabled
           ? html`<div
@@ -816,6 +818,20 @@ export class BuildMenu extends LitElement implements Controller {
           : ""
       }
     </div>`;
+  }
+
+  /** The pulse shield's values now, at its next level, and the price. */
+  private renderShieldLevels(type: UnitType, bu: BuildableUnit | undefined) {
+    if (type !== UnitType.PulseShield || bu === undefined) return "";
+    const existing =
+      bu.canUpgrade === false || this.uiState?.preventStacking
+        ? undefined
+        : this.game.unit(bu.canUpgrade);
+    return pulseShieldPanel(
+      this.game.config(),
+      existing?.level() ?? 0,
+      bu.cost,
+    );
   }
 
   hideMenu() {

@@ -241,6 +241,8 @@ export type FrenteEventKind =
   | "alien_start"
   | "alien_end"
   | "alien_bounty"
+  | "alien_expand"
+  | "alien_razed"
   | "research_done"
   // Credit (label: gold owed or instability percent)
   | "debt_warning"

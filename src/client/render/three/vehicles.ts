@@ -22,7 +22,7 @@ const DARK: RGB = [40, 44, 50];
 const STEEL: RGB = [156, 162, 168];
 const GLASS: RGB = [44, 70, 84];
 const RED: RGB = [200, 50, 40];
-const SKIN: RGB = [148, 156, 164];
+const SKIN: RGB = [132, 141, 150];
 const TEAM: RGB = [235, 235, 235];
 
 /** A stripe of the owner's colour down both sides of a hull. */
@@ -64,66 +64,129 @@ function mast(b: MeshBuilder, x: number, z: number, h: number) {
   b.box(x, 0, z + h, 0.007, 0.007, 0.007, RED, MAT.blink);
 }
 
-/** A guided-missile destroyer. */
+/** A guided-missile destroyer: raked bow, sloped sides, a radar mast. */
 function warship(): Mesh {
   const b = new MeshBuilder();
+  const grey: RGB = [136, 146, 155];
   b.hull(
     [
-      { x: -0.5, deck: 0.066, water: 0.056, top: 0.052 },
-      { x: -0.28, deck: 0.076, water: 0.066, top: 0.052 },
-      { x: 0.05, deck: 0.078, water: 0.066, top: 0.058 },
-      { x: 0.28, deck: 0.062, water: 0.042, top: 0.072 },
-      { x: 0.42, deck: 0.032, water: 0.014, top: 0.086 },
-      { x: 0.5, deck: 0.002, water: 0.001, top: 0.098 },
+      { x: -0.5, deck: 0.054, water: 0.046, top: 0.046 },
+      { x: -0.42, deck: 0.061, water: 0.055, top: 0.046 },
+      { x: -0.24, deck: 0.066, water: 0.06, top: 0.047 },
+      { x: 0.02, deck: 0.067, water: 0.059, top: 0.052 },
+      { x: 0.2, deck: 0.06, water: 0.045, top: 0.061 },
+      { x: 0.33, deck: 0.044, water: 0.026, top: 0.072 },
+      { x: 0.43, deck: 0.023, water: 0.01, top: 0.083 },
+      { x: 0.5, deck: 0.002, water: 0.0005, top: 0.093 },
     ],
     NAVY,
     DECK,
     { boot: BOOT, deckMat: MAT.concrete },
   );
-  stripe(b, -0.44, 0.02, 0.0755, 0.03, 0.014);
-  // The helicopter deck.
-  b.disc(-0.4, 0, 0.0535, 0.045, [70, 76, 82], MAT.matte, 16);
-  b.box(-0.4, 0, 0.054, 0.05, 0.007, 0.001, WHITE);
-  b.box(-0.28, 0, 0.052, 0.11, 0.1, 0.046, NAVY, MAT.metal, { taper: 0.9 });
-  b.box(-0.336, 0, 0.056, 0.003, 0.06, 0.032, DARK, MAT.ribbed);
-  // Funnels, the bridge with its flat radar faces, the mast.
-  b.box(-0.15, 0, 0.055, 0.17, 0.12, 0.034, NAVY, MAT.metal, { taper: 0.92 });
-  for (const x of [-0.19, -0.05]) {
-    b.box(x, 0, 0.088, 0.055, 0.05, 0.05, NAVY, MAT.metal, {
-      taper: 0.76,
-      roof: DARK,
-    });
+  stripe(b, -0.4, -0.08, 0.0655, 0.026, 0.011);
+  // The helicopter deck, a helicopter on it, and the hangar.
+  b.disc(-0.41, 0, 0.0472, 0.042, [66, 72, 78], MAT.matte, 18);
+  b.disc(-0.41, 0, 0.0476, 0.037, WHITE, MAT.matte, 18);
+  b.disc(-0.41, 0, 0.048, 0.034, [66, 72, 78], MAT.matte, 18);
+  b.box(-0.41, 0, 0.0565, 0.05, 0.016, 0.014, grey, MAT.metal, { taper: 0.8 });
+  b.rod([-0.43, 0, 0.066], [-0.468, 0, 0.069], 0.004, 0.002, grey, MAT.metal);
+  for (const yaw of [0.5, 2.07]) {
+    b.box(-0.405, 0, 0.0735, 0.078, 0.004, 0.0012, DARK, MAT.matte, { yaw });
   }
-  b.box(0.08, 0, 0.058, 0.17, 0.135, 0.055, [140, 150, 158], MAT.metal, {
-    taper: 0.86,
-  });
-  b.box(0.085, 0, 0.113, 0.12, 0.112, 0.034, [140, 150, 158], MAT.metal, {
+  b.box(-0.285, 0, 0.046, 0.12, 0.102, 0.042, grey, MAT.metal, {
     taper: 0.88,
   });
-  b.box(0.1, 0, 0.136, 0.106, 0.114, 0.013, GLASS, MAT.glass, { taper: 0.97 });
-  b.box(0.08, 0, 0.149, 0.09, 0.08, 0.012, NAVY, MAT.metal);
+  b.box(-0.3425, 0, 0.049, 0.004, 0.056, 0.031, DARK, MAT.ribbed);
+  // Boats in their recesses, torpedo tubes, life rafts.
   for (const s of [-1, 1]) {
-    b.box(
-      0.142,
-      s * 0.042,
-      0.09,
-      0.006,
-      0.026,
-      0.026,
-      [176, 180, 180],
-      MAT.matte,
-      { yaw: s * 0.7 },
+    b.box(-0.17, s * 0.053, 0.05, 0.05, 0.012, 0.01, [208, 96, 46], MAT.matte, {
+      taper: 0.8,
+    });
+    for (let i = 0; i < 4; i++) {
+      b.rod(
+        [-0.105 + i * 0.018, s * 0.055, 0.056],
+        [-0.095 + i * 0.018, s * 0.055, 0.056],
+        0.0045,
+        0.0045,
+        WHITE,
+        MAT.matte,
+      );
+    }
+  }
+  // Deckhouse and two funnels with dark caps.
+  b.box(-0.13, 0, 0.048, 0.19, 0.088, 0.03, grey, MAT.metal, { taper: 0.93 });
+  for (const x of [-0.185, -0.075]) {
+    b.box(x, 0, 0.078, 0.062, 0.05, 0.046, NAVY, MAT.metal, { taper: 0.74 });
+    b.box(x, 0, 0.124, 0.042, 0.032, 0.007, DARK, MAT.matte);
+    for (const y of [-0.008, 0.008])
+      b.cyl(x, y, 0.13, 0.006, 0.006, 0.006, [30, 32, 34], MAT.matte, 6);
+  }
+  // The bridge block leans back on every side, with flat radar faces.
+  b.box(0.075, 0, 0.053, 0.17, 0.118, 0.05, grey, MAT.metal, { taper: 0.84 });
+  b.box(0.078, 0, 0.103, 0.122, 0.092, 0.032, grey, MAT.metal, { taper: 0.86 });
+  b.box(0.082, 0, 0.12, 0.117, 0.086, 0.009, GLASS, MAT.glass, { taper: 0.95 });
+  b.box(0.07, 0, 0.135, 0.075, 0.055, 0.014, NAVY, MAT.metal, { taper: 0.8 });
+  for (const s of [-1, 1]) {
+    b.box(0.131, s * 0.04, 0.07, 0.005, 0.03, 0.03, STEEL, MAT.matte, {
+      yaw: s * 0.75,
+    });
+    b.dome(0.035, s * 0.032, 0.135, 0.011, 0.013, WHITE, MAT.matte, 8);
+  }
+  mast(b, 0.045, 0.148, 0.105);
+  b.rod([-0.02, 0, 0.078], [-0.005, 0, 0.15], 0.006, 0.003, STEEL, MAT.metal);
+  // Launch cells fore and aft, the gun, close-in weapons.
+  for (const [x, z] of [
+    [0.205, 0.062],
+    [-0.285, 0.088],
+  ]) {
+    b.box(x, 0, z, 0.05, 0.05, 0.006, [96, 104, 112], MAT.metal);
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) {
+        b.box(
+          x - 0.018 + i * 0.012,
+          -0.018 + j * 0.012,
+          z + 0.006,
+          0.0095,
+          0.0095,
+          0.0012,
+          [168, 174, 178],
+        );
+      }
+    }
+  }
+  b.cyl(0.3, 0, 0.068, 0.022, 0.021, 0.004, DARK, MAT.metal, 14);
+  b.box(0.298, 0, 0.072, 0.046, 0.032, 0.021, grey, MAT.metal, { taper: 0.62 });
+  b.rod([0.312, 0, 0.084], [0.39, 0, 0.094], 0.004, 0.003, DARK, MAT.metal, 6);
+  for (const [x, z] of [
+    [0.16, 0.103],
+    [-0.235, 0.088],
+  ]) {
+    b.cyl(x, 0, z, 0.009, 0.008, 0.011, WHITE, MAT.matte, 8);
+    b.dome(x, 0, z + 0.011, 0.008, 0.009, WHITE, MAT.matte, 8);
+    b.rod([x, 0, z + 0.007], [x + 0.022, 0, z + 0.01], 0.002, 0.002, DARK);
+  }
+  // Rails along the deck edge.
+  for (const s of [-1, 1]) {
+    b.rod(
+      [-0.48, s * 0.054, 0.056],
+      [-0.36, s * 0.062, 0.056],
+      0.0012,
+      0.0012,
+      STEEL,
+      MAT.metal,
+      4,
+    );
+    b.rod(
+      [0.22, s * 0.057, 0.073],
+      [0.43, s * 0.022, 0.093],
+      0.0012,
+      0.0012,
+      STEEL,
+      MAT.metal,
+      4,
     );
   }
-  mast(b, 0.03, 0.15, 0.13);
-  // The gun, launch cells and close-in weapons.
-  b.box(0.225, 0, 0.066, 0.05, 0.06, 0.007, STEEL, MAT.ribbed);
-  b.box(0.3, 0, 0.074, 0.045, 0.034, 0.024, [150, 158, 166], MAT.metal, {
-    taper: 0.7,
-  });
-  b.rod([0.315, 0, 0.09], [0.395, 0, 0.1], 0.0045, 0.0035, DARK, MAT.metal, 6);
-  b.cyl(-0.24, 0, 0.098, 0.012, 0.01, 0.022, WHITE, MAT.matte, 8);
-  b.flag(-0.485, 0, 0.052, 0.07);
+  b.flag(-0.488, 0, 0.046, 0.07);
   return b.build();
 }
 
@@ -525,8 +588,8 @@ function carrier(): Mesh {
   };
   for (let i = 0; i < 5; i++) jet(-0.42 + i * 0.062, 0.076, -2.0);
   for (let i = 0; i < 3; i++) jet(0.12 + i * 0.062, 0.072, -2.0);
-  for (let i = 0; i < 2; i++) jet(0.2 + i * 0.07, -0.062, 0.9);
-  jet(0.38, -0.03, 0);
+  // The bow catapult and the angled deck stay clear: planes use them.
+  for (let i = 0; i < 2; i++) jet(0.24 + i * 0.07, -0.066, 0.9);
   return b.build();
 }
 
@@ -545,7 +608,7 @@ function submarine(): Mesh {
     ],
     14,
     black,
-    MAT.metal,
+    MAT.matte,
   );
   b.box(0.0, 0, 0.044, 0.62, 0.036, 0.012, [44, 48, 54], MAT.matte, {
     taper: 0.94,

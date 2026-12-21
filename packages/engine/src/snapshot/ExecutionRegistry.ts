@@ -1,6 +1,7 @@
 // Every entry is `<ClassName>Snapshot`, exported next to its class.
 import { AircraftCarrierExecutionSnapshot } from "../execution/AircraftCarrierExecution";
 import { AirportExecutionSnapshot } from "../execution/AirportExecution";
+import { AlienColonyExecutionSnapshot } from "../execution/AlienColonyExecution";
 import {
   AlienInvasionExecutionSnapshot,
   AlienShipExecutionSnapshot,
@@ -131,6 +132,7 @@ export const EXECUTION_SNAPSHOT_TYPES = [
   TechTreeExecutionSnapshot,
   AlienInvasionExecutionSnapshot,
   AlienShipExecutionSnapshot,
+  AlienColonyExecutionSnapshot,
   RailgunExecutionSnapshot,
   RailgunShotExecutionSnapshot,
   EMFieldExecutionSnapshot,

@@ -2,6 +2,7 @@ import { GameMap, TileRef } from "@openfront/engine-api/game/GameMap";
 import {
   Cell,
   PlayerType,
+  AlienStructures,
   Structures,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
@@ -66,6 +67,14 @@ export class PlayerExecution implements Execution {
     this.player.decayRelations();
     this.player.addFrenteStat("maxTiles", this.player.numTilesOwned());
     for (const u of this.player.units()) {
+      if (AlienStructures.has(u.type())) {
+        // Nobody can use them: they go with the ground they stand on.
+        const holder = this.mg!.owner(u.tile());
+        if (holder === this.player) continue;
+        if (holder.isPlayer()) u.delete(true, this.mg!.player(holder.id()));
+        else u.delete();
+        continue;
+      }
       if (!Structures.has(u.type())) {
         continue;
       }

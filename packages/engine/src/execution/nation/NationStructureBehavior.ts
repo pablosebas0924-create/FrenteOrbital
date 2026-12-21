@@ -121,6 +121,9 @@ const FRENTE_STRUCTURE_RULES: Partial<
   [UnitType.PulseShield]: { minCities: 4, max: 4 },
 };
 
+/** Frente Orbital: highest level a nation raises its pulse shields to. */
+const SHIELD_LEVELS = 5;
+
 /** Perceived cost increase percentage per city owned */
 const CITY_PERCEIVED_COST_INCREASE_PER_OWNED = 1;
 
@@ -1289,7 +1292,10 @@ export class NationStructureBehavior implements NukeFund {
       new UpgradeStructureExecution(
         this.player,
         structure.id(),
-        Math.min(this.upgradeAmount(structure.type()), maxLevels),
+        // A shield's next levels cost far more than its first.
+        structure.type() === UnitType.PulseShield
+          ? 1
+          : Math.min(this.upgradeAmount(structure.type()), maxLevels),
       ),
     );
     return true;
@@ -1431,7 +1437,12 @@ export class NationStructureBehavior implements NukeFund {
     }
 
     // Filter to only upgradable structures
-    const upgradable = structures.filter((s) => this.player.canUpgradeUnit(s));
+    const upgradable = structures.filter(
+      (s) =>
+        this.player.canUpgradeUnit(s) &&
+        // Frente Orbital: each level of a shield costs far more than the last.
+        (s.type() !== UnitType.PulseShield || s.level() < SHIELD_LEVELS),
+    );
     if (upgradable.length === 0) {
       return null;
     }

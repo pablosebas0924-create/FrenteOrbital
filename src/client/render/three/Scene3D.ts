@@ -6,6 +6,7 @@
  */
 
 import type { UnitType } from "@openfront/engine-api/game/GameTypes";
+import { alienShieldRange } from "@openfront/engine-lib/configuration/AlienRules";
 import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { deviceKind, deviceProfile } from "../../DeviceProfile";
 import { frenteFx } from "../FrenteFx";
@@ -20,11 +21,16 @@ import type {
   UnitState,
 } from "../types";
 import {
+  ALIEN_STRUCTURE_TYPES,
   STRUCTURE_TYPES,
   TrainType,
   UT_AIRCRAFT_CARRIER,
   UT_AIRPORT,
+  UT_ALIEN_BEACON,
+  UT_ALIEN_EXTRACTOR,
+  UT_ALIEN_GENERATOR,
   UT_ALIEN_SHIP,
+  UT_ALIEN_TOWER,
   UT_ATOM_BOMB,
   UT_CARGO_PLANE,
   UT_CITY,
@@ -49,6 +55,12 @@ import {
   UT_TRANSPORT,
   UT_WARSHIP,
 } from "../types";
+import type { Grown } from "./AlienGrowth";
+import { ALIEN_LOOK, AlienGrowth, alienSize } from "./AlienGrowth";
+import { TOWER_EYE } from "./aliens";
+import { Cities } from "./Cities";
+import { cityRadius } from "./CityPlan";
+import { FalloutMist } from "./FalloutMist";
 import type { GroundFrame } from "./GroundPass";
 import { GroundPass, invert3 } from "./GroundPass";
 import { HeightField } from "./HeightField";
@@ -56,13 +68,25 @@ import { Light } from "./Light";
 import type { ModelInstance, ModelName } from "./ModelPass";
 import { ModelPass } from "./ModelPass";
 import { Particles } from "./Particles";
+import type { FlightSettings, Plane, Strip } from "./Planes";
+import {
+  comeIn,
+  cruiseHeight,
+  fly,
+  newPlane,
+  RUNWAYS,
+  takeOff,
+} from "./Planes";
+import type { GunPaint, GunSite, Pose } from "./RailGuns";
+import { gunParts, onModel, RailGuns } from "./RailGuns";
 import presentFrag from "./shaders/present.frag.glsl?raw";
 import screenVert from "./shaders/screen.vert.glsl?raw";
+import type { HullClass, Ship } from "./Ships";
+import { HULLS, keepClear, launchShip, sail, snapShip } from "./Ships";
 import { cityTier } from "./structures";
 import type { Projection3D } from "./View3D";
 import {
   createProjection,
-  FLIGHT_HEIGHT,
   GROUND_OVERSCAN,
   overscanned,
   planeAt,
@@ -73,20 +97,28 @@ import {
 } from "./View3D";
 
 /** A building's plot, in tiles, and its smallest size in CSS pixels. */
-const PLOT = 12;
-const PLOT_PX_NEAR = 44;
+const PLOT = 9.5;
+const PLOT_PX_NEAR = 36;
 const PLOT_PX_FAR = 17;
+
+/** CSS pixels per tile from which cities are drawn building by building. */
+const CITY_ZOOM = 2.2;
+const CITY_ZOOM_MOBILE = 3.6;
+/** From here on their street lamps too. */
+const LAMP_ZOOM = 6;
+/** Share of the land's own shape a city's ground loses. */
+const CITY_LEVELLING = 0.6;
 
 /** Length of a unit in tiles and its smallest size in CSS pixels. */
 const VEHICLES: Record<string, { model: ModelName; len: number; px: number }> =
   {
-    [UT_TRANSPORT]: { model: "transport", len: 8, px: 13 },
-    [UT_TRADE_SHIP]: { model: "tradeShip", len: 9, px: 13 },
-    [UT_WARSHIP]: { model: "warship", len: 13, px: 17 },
-    [UT_AIRCRAFT_CARRIER]: { model: "carrier", len: 20, px: 24 },
-    [UT_SUBMARINE]: { model: "submarine", len: 11, px: 15 },
-    [UT_FIGHTER]: { model: "fighter", len: 6, px: 13 },
-    [UT_CARGO_PLANE]: { model: "cargoPlane", len: 10, px: 16 },
+    [UT_TRANSPORT]: { model: "transport", len: 6.5, px: 13 },
+    [UT_TRADE_SHIP]: { model: "tradeShip", len: 8.5, px: 13 },
+    [UT_WARSHIP]: { model: "warship", len: 11, px: 17 },
+    [UT_AIRCRAFT_CARRIER]: { model: "carrier", len: 18, px: 24 },
+    [UT_SUBMARINE]: { model: "submarine", len: 9.5, px: 15 },
+    [UT_FIGHTER]: { model: "fighter", len: 4.2, px: 13 },
+    [UT_CARGO_PLANE]: { model: "cargoPlane", len: 7.5, px: 16 },
     [UT_ATOM_BOMB]: { model: "atomBomb", len: 8, px: 16 },
     [UT_HYDROGEN_BOMB]: { model: "hydrogenBomb", len: 11, px: 22 },
     [UT_MIRV]: { model: "mirv", len: 13, px: 26 },
@@ -100,13 +132,17 @@ const VEHICLES: Record<string, { model: ModelName; len: number; px: number }> =
     loaded: { model: "trainCarriageLoaded", len: 2.2, px: 4.6 },
   };
 
-const SHIPS = new Set<string>([
-  UT_TRANSPORT,
-  UT_TRADE_SHIP,
-  UT_WARSHIP,
-  UT_AIRCRAFT_CARRIER,
-  UT_SUBMARINE,
-]);
+const SHIPS: Readonly<Record<string, HullClass>> = {
+  [UT_TRANSPORT]: HULLS.boat,
+  [UT_TRADE_SHIP]: HULLS.cargo,
+  [UT_WARSHIP]: HULLS.warship,
+  [UT_AIRCRAFT_CARRIER]: HULLS.carrier,
+  [UT_SUBMARINE]: HULLS.submarine,
+};
+/** Closer than this to its airport an airliner comes in to land (tiles). */
+const FINAL_APPROACH = 26;
+/** Below this share of its health a fighter is on its way home to repair. */
+const LIMPING = 0.42;
 const BALLISTIC = new Set<string>([UT_ATOM_BOMB, UT_HYDROGEN_BOMB, UT_MIRV]);
 
 const BUILDINGS: Record<string, ModelName> = {
@@ -151,6 +187,12 @@ interface Track {
   y: number;
   h: number;
   speed: number;
+  /** Where and how it is drawn, which isn't quite where the game has it. */
+  pose: Pose;
+  ship: Ship | null;
+  plane: Plane | null;
+  /** The airport it left from. */
+  homeId: number | null;
   /** Smoke left to emit. */
   puff: number;
 }
@@ -159,7 +201,11 @@ interface Building {
   unit: UnitState;
   x: number;
   y: number;
+  /** Its front's direction: ports face the water. */
+  yaw: number;
   tick: number;
+  /** performance.now() when it was first seen. */
+  at: number;
 }
 
 const TAU = Math.PI * 2;
@@ -186,6 +232,16 @@ export class Scene3D {
   private light: Light;
   private models: ModelPass;
   private particles: Particles;
+  private mist: FalloutMist;
+  private guns = new RailGuns();
+  private cities: Cities;
+  private rails: Uint8Array | null = null;
+  /** Airliners down on the runway, gone from the game already. */
+  private arrivals: { t: Track; until: number }[] = [];
+  /** Where planes were last drawn before they left the game. */
+  private lost: { pos: number; x: number; y: number; h: number }[] = [];
+  private cityZoom: number;
+  private growth: AlienGrowth;
   private present: WebGLProgram;
   private presentVao: WebGLVertexArrayObject;
   private uPresent: Record<string, WebGLUniformLocation | null> = {};
@@ -231,6 +287,7 @@ export class Scene3D {
     /** Live RGBA float colour per smallID. */
     private palette: Float32Array,
     private config: Config,
+    private flight: FlightSettings,
   ) {
     const kind = deviceKind();
     this.detail = deviceProfile().fxDetail;
@@ -265,6 +322,24 @@ export class Scene3D {
       this.ground.noise,
       Math.round(300 + 1300 * this.detail),
     );
+    this.mist = new FalloutMist(mapW, mapH, (x, y) =>
+      this.field.heightAt(x, y),
+    );
+    this.growth = new AlienGrowth(
+      (x, y) => this.field.heightAt(x, y),
+      (x, y) => this.field.dry(x, y),
+    );
+    this.cityZoom = kind === "mobile" ? CITY_ZOOM_MOBILE : CITY_ZOOM;
+    this.cities = new Cities(
+      gl,
+      {
+        heightAt: (x, y) => this.field.heightAt(x, y),
+        dry: (x, y) => this.field.dry(x, y),
+        rails: (x, y) => this.onRails(x, y),
+        plots: () => this.plots(),
+      },
+      this.detail,
+    );
     this.present = createProgram(gl, screenVert, presentFrag, "Scene3D");
     this.presentVao = gl.createVertexArray()!;
     for (const k of ["uScene", "uTexel", "uVignette"]) {
@@ -281,6 +356,12 @@ export class Scene3D {
       night: 0,
     };
     this.setFlat(false);
+    view3d.drawnAt = (id) => {
+      const t = this.tracks.get(id);
+      if (t === undefined || (t.ship === null && t.plane === null)) return null;
+      const { x, y, h } = t.pose;
+      return [x - 0.5, y - 0.5 - h * view3d.skew];
+    };
     setView3dReady(true);
   }
 
@@ -294,9 +375,14 @@ export class Scene3D {
       this.gameTick = gameTick;
       this.tickAt = now;
     }
+    this.lost.length = 0;
     for (const id of this.tracks.keys()) {
       const u = units.get(id);
-      if (u === undefined || !u.isActive) this.tracks.delete(id);
+      if (u === undefined || !u.isActive) {
+        this.bury(this.tracks.get(id)!, now);
+        this.tracks.delete(id);
+        this.guns.forget(id);
+      }
     }
     for (const u of units.values()) {
       if (!u.isActive) continue;
@@ -326,6 +412,10 @@ export class Scene3D {
           y,
           h: 0,
           speed: 0,
+          pose: { x, y, h: 0, scale: 1, yaw, pitch: 0, roll: 0 },
+          ship: null,
+          plane: null,
+          homeId: null,
           puff: 0,
         });
         continue;
@@ -357,6 +447,19 @@ export class Scene3D {
     }
   }
 
+  /** A unit has left the game: remember what its end still needs. */
+  private bury(t: Track, now: number): void {
+    const p = t.plane;
+    if (p === null || frenteFx.hidden.has(t.unit.id)) return;
+    this.lost.push({ pos: t.unit.pos, x: p.x, y: p.y, h: p.h });
+    if (
+      t.unit.unitType === UT_CARGO_PLANE &&
+      (p.phase === "approach" || p.phase === "rollout")
+    ) {
+      this.arrivals.push({ t, until: now + 5000 });
+    }
+  }
+
   /** Warheads leave their missile high up; everything else starts low. */
   private birthHeight(u: UnitState, x: number, y: number): number {
     if (u.unitType !== UT_MIRV_WARHEAD) return 0;
@@ -377,8 +480,11 @@ export class Scene3D {
     for (const id of this.buildings.keys()) {
       const u = units.get(id);
       if (u === undefined || !u.isActive) {
+        const b = this.buildings.get(id)!;
         this.buildings.delete(id);
         this.field.removePad(id);
+        if (this.cities.has(id)) this.cities.remove(id);
+        else this.cities.disturb(b.x, b.y, 25);
       }
     }
     for (const u of units.values()) {
@@ -386,9 +492,29 @@ export class Scene3D {
       const b = this.buildings.get(u.id);
       const x = (u.pos % this.mapW) + 0.5;
       const y = Math.floor(u.pos / this.mapW) + 0.5;
-      this.field.setPad(u.id, x, y, PLOT / 2);
+      // On a carrier's deck there is no ground to level.
+      if (u.unitType === UT_RAILGUN && this.shipUnder(u) !== null) {
+        this.field.removePad(u.id);
+      } else {
+        const town = this.isTown(u);
+        const alien = ALIEN_STRUCTURE_TYPES.has(u.unitType);
+        this.field.setPad(
+          u.id,
+          x,
+          y,
+          town ? cityRadius(u.level) * 0.8 : alien ? 3 : PLOT / 2,
+          // What the aliens grow follows the ground, more or less.
+          town ? CITY_LEVELLING : alien ? 0.55 : 1,
+        );
+        if (town) this.cities.set(u.id, x, y, u.level);
+        else if (this.cities.has(u.id)) this.cities.remove(u.id);
+      }
       if (b === undefined) {
-        this.buildings.set(u.id, { unit: u, x, y, tick: this.gameTick });
+        const yaw = this.facing(u, x, y);
+        const tick = this.gameTick;
+        const at = performance.now();
+        this.buildings.set(u.id, { unit: u, x, y, yaw, tick, at });
+        if (!this.cities.has(u.id)) this.cities.disturb(x, y, 25);
       } else {
         b.unit = u;
         b.x = x;
@@ -396,6 +522,69 @@ export class Scene3D {
       }
     }
     this.field.applyPads();
+    const grown: Grown[] = [];
+    for (const [id, b] of this.buildings) {
+      const u = b.unit;
+      const own =
+        ALIEN_STRUCTURE_TYPES.has(u.unitType) ||
+        frenteFx.alienOwners.has(u.ownerID);
+      if (!own) continue;
+      const { unitType: type, ownerID, level } = u;
+      grown.push({ id, type, ownerID, x: b.x, y: b.y, level });
+    }
+    this.growth.update(grown, performance.now());
+  }
+
+  /** A city of ours, built house by house (not a colony or an alien nest). */
+  private isTown(u: UnitState): boolean {
+    return (
+      u.unitType === UT_CITY &&
+      frenteFx.planet === "earth" &&
+      !frenteFx.alienOwners.has(u.ownerID)
+    );
+  }
+
+  /** Which way a structure looks: ports to the sea, the rest any old way. */
+  private facing(u: UnitState, x: number, y: number): number {
+    if (u.unitType !== UT_PORT) return ((u.id * 0.6180339) % 1) * 0.7 - 0.35;
+    let dx = 0;
+    let dy = 0;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * TAU;
+      for (const d of [3, 5, 8]) {
+        if (this.field.dry(x + Math.cos(a) * d, y + Math.sin(a) * d)) continue;
+        dx += Math.cos(a);
+        dy += Math.sin(a);
+      }
+    }
+    // The quay is on the model's +y side.
+    return dx === 0 && dy === 0 ? 0 : Math.atan2(-dx, dy);
+  }
+
+  /** The railways on the map: a tile state each, 0 = none. */
+  setRails(rails: Uint8Array): void {
+    this.rails = rails;
+    this.cities.disturbAll();
+  }
+
+  private onRails(x: number, y: number): boolean {
+    if (this.rails === null) return false;
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
+    for (let j = cy - 1; j <= cy + 1; j++) {
+      for (let i = cx - 1; i <= cx + 1; i++) {
+        if (i < 0 || j < 0 || i >= this.mapW || j >= this.mapH) continue;
+        if (this.rails[j * this.mapW + i] !== 0) return true;
+      }
+    }
+    return false;
+  }
+
+  private *plots(): Iterable<{ x: number; y: number; r: number }> {
+    for (const b of this.buildings.values()) {
+      if (this.isTown(b.unit)) continue;
+      yield { x: b.x, y: b.y, r: PLOT * 0.6 };
+    }
   }
 
   /** The strategic overlay (alt view) draws the map without its relief. */
@@ -409,6 +598,11 @@ export class Scene3D {
 
   setHighlight(types: string[] | null): void {
     this.highlight = types === null ? null : new Set(types);
+  }
+
+  /** Live tile states and the railgun's EM zones, for the fallout's mist. */
+  setTiles(tiles: Uint16Array | null, em: Float32Array, count: number): void {
+    this.mist.setTiles(tiles, em, count);
   }
 
   setSelected(ids: readonly number[]): void {
@@ -451,7 +645,18 @@ export class Scene3D {
     if (type === UT_RAILGUN_SHOT) {
       p.blast(x, y, h, 9, d);
     } else if (type === UT_FIGHTER || type === UT_CARGO_PLANE) {
-      if (!unit.reachedTarget) p.blast(x, y, h + FLIGHT_HEIGHT, 3.5, d);
+      if (!unit.reachedTarget) {
+        const at = this.lost.find((l) => l.pos === unit.pos);
+        // Shot down: no landing after all.
+        this.arrivals = this.arrivals.filter((a) => a.t.unit.pos !== unit.pos);
+        p.blast(
+          at?.x ?? x,
+          at?.y ?? y,
+          at?.h ?? h + this.flight.fighterHeight,
+          3.5,
+          d,
+        );
+      }
     } else if (type === UT_WARSHIP || type === UT_AIRCRAFT_CARRIER) {
       p.blast(x, y, h, type === UT_WARSHIP ? 4.5 : 7, d);
       this.sinking(x, y, type === UT_WARSHIP ? 4 : 6);
@@ -546,6 +751,7 @@ export class Scene3D {
       const d = this.dirty;
       this.dirty = null;
       this.field.refresh(this.terrainSource(), d.x0, d.y0, d.x1, d.y1);
+      this.cities.disturbAll();
     }
     this.keepPace();
     this.resize(w, h);
@@ -573,6 +779,13 @@ export class Scene3D {
     this.ground.drawPicture(this.frame, land, water);
   }
 
+  /** The cities' streets, over the territories; or their lamps' light. */
+  drawStreets(light: boolean): void {
+    const f = this.frame;
+    if (light && f.night < 0.05) return;
+    this.cities.drawGround(this.groundCam, f.pxPerTile, f.night, light);
+  }
+
   /** Everything solid, then smoke; the result goes to the canvas. */
   draw(cssZoom: number): void {
     const gl = this.gl;
@@ -585,9 +798,17 @@ export class Scene3D {
     this.particles.step(dt);
     this.placeBuildings(cssZoom);
     this.placeUnits(cssZoom, now, dt);
+    this.placeGuns(cssZoom, now, dt);
     this.placeMotherships(now);
     this.placeDomes(now);
     this.placeFires(frame.time);
+    this.mist.draw(
+      this.particles,
+      proj,
+      frame.pxPerTile,
+      frame.time,
+      this.detail,
+    );
     this.placeGhost(cssZoom);
     models.prepare(this.list, frame.pxPerTile);
 
@@ -675,6 +896,8 @@ export class Scene3D {
     if (this.slow < 4) return;
     this.slow = 0;
     this.eased++;
+    // Cities go house by house only from closer up.
+    this.cityZoom *= 1.7;
     if (this.eased === 1) {
       this.samples = 0;
       this.w = 0; // the frame's buffers are made again
@@ -756,12 +979,34 @@ export class Scene3D {
 
   private placeBuildings(cssZoom: number): void {
     const size = this.plot(cssZoom);
-    const smoky = size * cssZoom > 38;
+    const smoky = size * cssZoom > 34;
+    const close = cssZoom >= this.cityZoom;
+    const now = performance.now();
+    this.cities.begin();
+    if (close) {
+      this.growth.place(
+        this.list,
+        (x, y, h, r) => this.visible(x, y, h, r),
+        now,
+      );
+      this.growth.eachPatch((x, y, r) => {
+        if (this.visible(x, y, 0, r * 1.5)) this.cities.growth(x, y, r);
+      });
+    }
     const time = this.frame.time;
     for (const b of this.buildings.values()) {
       const u = b.unit;
+      if (u.unitType === UT_RAILGUN && this.shipUnder(u) !== null) continue;
+      if (ALIEN_STRUCTURE_TYPES.has(u.unitType)) {
+        this.placeAlien(b, cssZoom, now);
+        continue;
+      }
       const h = this.field.heightAt(b.x, b.y);
-      if (!this.visible(b.x, b.y, h, size)) continue;
+      const town = this.isTown(u);
+      const wide = town
+        ? Math.max(2 * cityRadius(u.level), (PLOT_PX_FAR * 1.5) / cssZoom)
+        : size;
+      if (!this.visible(b.x, b.y, h, town ? wide * 0.7 : size)) continue;
       const [r, g, bl] = this.colorOf(u.ownerID);
       const model = this.modelFor(u);
       const seed = (u.id * 0.6180339) % 1;
@@ -776,8 +1021,14 @@ export class Scene3D {
         x: b.x,
         y: b.y,
         // Drawn bigger than its levelled plot when seen from far away.
-        h: h + (size > PLOT * 1.05 ? this.bump(b.x, b.y, size, h) : 0.05),
-        scale: size,
+        h:
+          h +
+          (town || size > PLOT * 1.05
+            ? // A town's houses reach down to the ground on their own.
+              this.bump(b.x, b.y, wide, h) * (town ? 0.45 : 1)
+            : 0.05),
+        scale: wide,
+        yaw: b.yaw,
         r,
         g,
         b: bl,
@@ -794,15 +1045,296 @@ export class Scene3D {
         base.g = 0.95;
         base.b = 0.3;
       }
+      const rise = this.buildProgress(u);
+      if (
+        town &&
+        close &&
+        this.cities.show(
+          u.id,
+          {
+            r: base.r,
+            g: base.g,
+            b: base.b,
+            tint: base.tint!,
+            glow: base.glow!,
+            rise,
+          },
+          now,
+          cssZoom >= LAMP_ZOOM,
+          this.list,
+        )
+      ) {
+        continue;
+      }
+      if (u.unitType === UT_PULSE_SHIELD && this.onLauncher(b)) {
+        // Mounted on a SAM launcher: a smaller one, at the side of its yard.
+        base.scale = size * 0.5;
+        base.x += size * 0.68;
+        base.y -= size * 0.2;
+      }
+      if (close && !town) this.cities.yard(b.x, b.y, size * 0.92);
       if (u.underConstruction) {
         this.list.push({ ...base, model: "site", tint: 0 });
-        base.rise = this.buildProgress(u);
+        base.rise = rise;
         if (base.rise > 0.02) this.list.push(base);
         continue;
       }
       this.list.push(base);
       if (model === "factory" && smoky)
-        this.chimneys(b.x, b.y, base.h, size, seed);
+        this.chimneys(b.x, b.y, base.h, size, seed, b.yaw);
+    }
+  }
+
+  /** A building of the aliens, breathing, and what it is up to. */
+  private placeAlien(b: Building, cssZoom: number, now: number): void {
+    const u = b.unit;
+    const type = u.unitType;
+    const look = ALIEN_LOOK[type];
+    const time = this.frame.time;
+    const seed = (u.id * 0.6180339) % 1;
+    const full = Math.max(
+      alienSize(type, u.level),
+      (PLOT_PX_FAR * look.size) / 8 / cssZoom,
+    );
+    const age = clamp((now - b.at) / 2500);
+    const breath = 1 + 0.018 * Math.sin(time * 1.6 + seed * 9);
+    const scale = full * breath * (0.2 + 0.8 * smooth(age));
+    const h = this.field.heightAt(b.x, b.y) + 0.02 * scale;
+    if (!this.visible(b.x, b.y, h, full * 1.3)) return;
+    const pose: Pose = {
+      x: b.x,
+      y: b.y,
+      h,
+      scale,
+      yaw: seed * TAU,
+      pitch: 0,
+      roll: 0,
+    };
+    const target =
+      type === UT_ALIEN_TOWER && u.targetUnitId !== null
+        ? this.tracks.get(u.targetUnitId)
+        : undefined;
+    if (type === UT_ALIEN_TOWER) {
+      if (target !== undefined) {
+        b.yaw = Math.atan2(target.pose.y - b.y, target.pose.x - b.x);
+      }
+      pose.yaw = b.yaw;
+    }
+    const health = u.health;
+    const hurt = health !== null && health < 900 && time % 0.6 < 0.3;
+    this.list.push({
+      model: look.model,
+      ...pose,
+      r: hurt ? 1 : 0.5,
+      g: hurt ? 0.2 : 1,
+      b: hurt ? 0.1 : 0.4,
+      seed,
+      tint: hurt ? 0.3 : 0,
+    });
+    const p = this.particles;
+    if (type === UT_ALIEN_EXTRACTOR && cssZoom > 5) {
+      for (let i = 0; i < 4; i++) {
+        const k = (time * 0.3 + i / 4 + seed) % 1;
+        p.still(
+          b.x + Math.sin(k * 5 + i) * 0.4,
+          b.y + Math.cos(k * 4 + i) * 0.3,
+          h + scale * (0.4 + 0.5 * k),
+          0.25 + k * 0.7,
+          [0.95, 0.8, 0.35],
+          0.4 * (1 - k) * Math.min(1, k * 6),
+          0.4,
+          (seed + i * 0.3) % 1,
+        );
+      }
+    }
+    if (type === UT_ALIEN_BEACON) {
+      // Rings of light climbing into the sky.
+      const n = Math.round(6 + 10 * this.detail);
+      for (let i = 0; i < n; i++) {
+        const k = (time * 0.35 + i / n) % 1;
+        p.still(
+          b.x,
+          b.y,
+          h + scale * 1.05 + k * 20,
+          0.5 + k * 0.7,
+          [0.72, 0.4, 1],
+          0.75 * (1 - k) * Math.min(1, k * 8),
+          1,
+          (i * 0.37) % 1,
+        );
+      }
+    }
+    if (type === UT_ALIEN_GENERATOR) {
+      this.list.push({
+        model: "dome",
+        x: b.x,
+        y: b.y,
+        h: h - 0.3,
+        scale: alienShieldRange(u.level) * smooth(age) + 0.01,
+        r: 0.3,
+        g: 0.95,
+        b: 0.85,
+        alpha: 0.1 + 0.03 * Math.sin(time * 1.2 + seed * 7),
+      });
+    }
+    // The tower's ray, in bursts, from its eye to whatever it is burning.
+    if (target !== undefined && (time * 0.67 + seed) % 1 < 0.4) {
+      const eye = onModel(pose, [...TOWER_EYE]);
+      const to = target.pose;
+      const dx = to.x - eye[0];
+      const dy = to.y - eye[1];
+      const dh = to.h + 0.4 - eye[2];
+      const flat = Math.hypot(dx, dy);
+      const l = Math.hypot(flat, dh);
+      const n = Math.min(40, Math.max(1, Math.round(l / 1.6)));
+      for (let i = 0; i < n; i++) {
+        const k = (i + 0.5) / n;
+        this.list.push({
+          model: "alienRay",
+          x: eye[0] + dx * k,
+          y: eye[1] + dy * k,
+          h: eye[2] + dh * k,
+          scale: (l / n) * 1.02,
+          yaw: Math.atan2(dy, dx),
+          pitch: Math.atan2(dh, flat),
+          r: 1,
+          g: 0.2,
+          b: 0.25,
+          noShadow: true,
+        });
+      }
+      p.still(eye[0], eye[1], eye[2], 1.1, [1, 0.3, 0.3], 0.8, 1, seed);
+      p.still(to.x, to.y, to.h + 0.4, 1.4, [1, 0.45, 0.35], 0.8, 1, seed);
+    }
+  }
+
+  private onLauncher(shield: Building): boolean {
+    for (const b of this.buildings.values()) {
+      if (
+        b.unit.unitType === UT_SAM_LAUNCHER &&
+        b.unit.pos === shield.unit.pos
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** The carrier a railgun is mounted on, if any. */
+  private shipUnder(gun: UnitState): Track | null {
+    if (gun.targetUnitId === null) return null;
+    const t = this.tracks.get(gun.targetUnitId);
+    return t?.unit.unitType === UT_AIRCRAFT_CARRIER ? t : null;
+  }
+
+  /** The slug an owner's gun is charging or has in the air. */
+  private slugOf(ownerID: number): Track | null {
+    for (const t of this.tracks.values()) {
+      if (t.unit.unitType === UT_RAILGUN_SHOT && t.unit.ownerID === ownerID) {
+        return t;
+      }
+    }
+    return null;
+  }
+
+  /** Still on the gun it was bought for? */
+  private charging(slug: Track): boolean {
+    for (const b of this.buildings.values()) {
+      if (
+        b.unit.unitType !== UT_RAILGUN ||
+        b.unit.ownerID !== slug.unit.ownerID
+      ) {
+        continue;
+      }
+      return b.unit.pos === slug.unit.pos;
+    }
+    return false;
+  }
+
+  /** What a gun points at: its slug's target, or the one being chosen. */
+  private aimOf(ownerID: number): readonly [number, number] | null {
+    const tile = this.slugOf(ownerID)?.unit.targetTile ?? null;
+    if (tile !== null) {
+      return [(tile % this.mapW) + 0.5, Math.floor(tile / this.mapW) + 0.5];
+    }
+    const g = this.ghost;
+    if (g?.ghostType === UT_RAILGUN_SHOT && g.ownerID === ownerID) {
+      return [g.tileX + 0.5, g.tileY + 0.5];
+    }
+    return null;
+  }
+
+  /** The turrets of the railguns, on land and on the carriers' decks. */
+  private placeGuns(cssZoom: number, now: number, dt: number): void {
+    const size = this.plot(cssZoom);
+    const sites: GunSite[] = [];
+    const paints = new Map<number, GunPaint>();
+    for (const b of this.buildings.values()) {
+      const u = b.unit;
+      if (u.unitType !== UT_RAILGUN) continue;
+      if (frenteFx.alienOwners.has(u.ownerID)) continue;
+      const ship = this.shipUnder(u);
+      if (ship !== null && frenteFx.hidden.has(ship.unit.id)) continue;
+      let pose: Pose;
+      if (ship === null) {
+        const h = this.field.heightAt(b.x, b.y);
+        const lift = size > PLOT * 1.05 ? this.bump(b.x, b.y, size, h) : 0.05;
+        pose = {
+          x: b.x,
+          y: b.y,
+          h: h + lift,
+          scale: size,
+          yaw: b.yaw,
+          pitch: 0,
+          roll: 0,
+        };
+      } else {
+        pose = ship.pose;
+      }
+      if (!this.visible(pose.x, pose.y, pose.h, pose.scale)) continue;
+      const [r, g, bl] = this.colorOf(u.ownerID);
+      const doomed =
+        u.markedForDeletion !== false && Math.floor(this.frame.time * 3) % 2;
+      const hot = this.highlight?.has(u.unitType) ?? false;
+      paints.set(u.id, {
+        r: doomed ? 0.9 : r,
+        g: doomed ? 0.15 : g,
+        b: doomed ? 0.1 : bl,
+        tint: doomed ? 0.45 : hot ? 0.22 : 0,
+        rise: this.buildProgress(u),
+        seed: (u.id * 0.6180339) % 1,
+      });
+      sites.push({
+        id: u.id,
+        ownerID: u.ownerID,
+        pose,
+        naval: ship !== null,
+        aim: u.underConstruction ? null : this.aimOf(u.ownerID),
+      });
+    }
+    this.guns.place(sites, (id) => paints.get(id)!, now, dt, this.list);
+    // A slug charging: light gathers at the muzzle.
+    for (const s of sites) {
+      const slug = this.slugOf(s.ownerID);
+      if (slug === null || !this.charging(slug)) continue;
+      const at = this.guns.muzzleOf(s.ownerID);
+      if (at === null) continue;
+      const k = clamp((now - slug.born) / 10_000);
+      const unit = s.pose.scale * (s.naval ? 0.33 : 1);
+      const beat = 0.85 + 0.15 * Math.sin(now / (90 - 50 * k));
+      const blue = [0.45, 0.8, 1] as const;
+      const p = this.particles;
+      p.still(at[0], at[1], at[2], unit * 0.12 * k * beat, blue, 0.95, 1, 0.3);
+      p.still(
+        at[0],
+        at[1],
+        at[2],
+        unit * 0.34 * k,
+        blue,
+        0.4 * k * beat,
+        1,
+        0.7,
+      );
     }
   }
 
@@ -813,7 +1345,10 @@ export class Scene3D {
     h: number,
     size: number,
     seed: number,
+    yaw: number,
   ): void {
+    const cos = Math.cos(yaw);
+    const sin = Math.sin(yaw);
     const n = Math.round(3 + 6 * this.detail);
     const t = this.frame.time;
     for (const [cx, cy, cz, r, white] of [
@@ -825,8 +1360,8 @@ export class Scene3D {
         const k = (t * 0.17 + i / n + seed + cx) % 1;
         const g = white ? 0.92 : 0.5 + 0.2 * k;
         this.particles.still(
-          x + (cx + k * 0.42) * size,
-          y + (cy - k * 0.1) * size,
+          x + (cx * cos - cy * sin + k * 0.42) * size,
+          y + (cx * sin + cy * cos - k * 0.1) * size,
           h + (cz + 0.34 * Math.sqrt(k)) * size,
           size * (r + k * 0.12),
           [g, g, g],
@@ -844,12 +1379,16 @@ export class Scene3D {
     const time = this.frame.time;
     const turn = 1 - Math.exp(-dt * 7);
     for (const t of this.tracks.values()) {
-      const u = t.unit;
-      const type = u.unitType;
       const k = clamp((now - t.at) / ms);
       t.x = t.x0 + (t.x1 - t.x0) * k;
       t.y = t.y0 + (t.y1 - t.y0) * k;
       t.yaw = turnTowards(t.yaw, t.yawTo, turn);
+    }
+    this.sailShips(cssZoom, now, dt);
+    this.flyPlanes(cssZoom, now, dt, ceiling);
+    for (const t of this.tracks.values()) {
+      const u = t.unit;
+      const type = u.unitType;
       if (u.waitTicks > 0 || frenteFx.hidden.has(u.id)) continue;
       let key: string = type;
       if (type === UT_TRAIN) {
@@ -870,31 +1409,19 @@ export class Scene3D {
       let h = 0;
       let pitch = 0;
       let roll = 0;
-      if (SHIPS.has(type)) {
-        roll = Math.sin(time * 1.1 + u.id) * 0.025;
-        pitch = Math.sin(time * 0.9 + u.id * 1.7) * 0.012;
-        h = 0.04;
-        if (type === UT_SUBMARINE) h = -0.012 * scale;
-      } else if (BALLISTIC.has(type)) {
+      if (t.ship !== null || t.plane !== null) {
+        this.drawVessel(t, v.model, moving, dt);
+        continue;
+      }
+      if (BALLISTIC.has(type)) {
         [h, pitch] = this.ballistic(t);
       } else if (type === UT_MIRV_WARHEAD) {
         const p = this.progress(t);
         h = t.sh * (1 - p * p);
         pitch = -Math.atan2(2 * t.sh * p + 4, this.span(t));
-      } else if (type === UT_FIGHTER || type === UT_CARGO_PLANE) {
-        const up = smooth((now - t.born) / 2200);
-        const left = type === UT_CARGO_PLANE ? this.landing(u, t.x, t.y) : 1;
-        const a = Math.min(up, left);
-        const floor = this.field.heightAt(t.x, t.y) * 0.6;
-        h = 0.6 + (FLIGHT_HEIGHT + floor) * a;
-        let d = (t.yawTo - t.yaw) % TAU;
-        if (d > Math.PI) d -= TAU;
-        if (d < -Math.PI) d += TAU;
-        roll = clamp(d * 1.1, -0.9, 0.9);
-        pitch = up < 1 ? 0.22 * (1 - up) : left < 1 ? -0.1 * (1 - left) : 0;
       } else if (type === UT_SAM_MISSILE) {
         const target = this.tracks.get(u.targetUnitId ?? -1);
-        const top = target?.h ?? 16;
+        const top = target?.plane?.h ?? target?.h ?? 16;
         const p = this.progress(t, target?.x, target?.y);
         h = Math.max(1.5, top * p);
         pitch = Math.atan2(top, this.span(t, target?.x, target?.y));
@@ -918,16 +1445,32 @@ export class Scene3D {
       }
       // Nothing flies behind the camera.
       if (h > 0) h = (h * ceiling) / (h * 0.6 + ceiling);
+      let x = t.x;
+      let y = t.y;
+      if (type === UT_RAILGUN_SHOT) {
+        const at = this.guns.slug(
+          u.id,
+          u.ownerID,
+          this.charging(t),
+          x,
+          y,
+          h,
+          now,
+          (m) => this.particles.blast(m[0], m[1], m[2], 1.6, this.detail),
+        );
+        if (at === null) continue;
+        [x, y, h] = at;
+      }
       t.h = h;
-      if (!this.visible(t.x, t.y, h, scale)) continue;
+      if (!this.visible(x, y, h, scale)) continue;
 
       const [r, g, b] = this.colorOf(u.ownerID);
       const selected = this.selected.includes(u.id);
       this.list.push({
         model: v.model,
-        x: t.x,
-        y: t.y,
-        h: h + (SHIPS.has(type) ? 0 : 0.03 * scale),
+        x,
+        y,
+        h: h + 0.03 * scale,
         scale,
         yaw: type === UT_ALIEN_SHIP ? time * 0.8 : t.yaw,
         pitch,
@@ -939,21 +1482,253 @@ export class Scene3D {
         glow: selected ? 0.1 + 0.07 * Math.sin(time * 6) : 0,
         noShadow: h > 40,
       });
-      if (SHIPS.has(type) && moving) {
-        this.list.push({
-          model: "wake",
-          x: t.x,
-          y: t.y,
-          h: 0.03,
-          scale,
-          yaw: t.yaw,
-          r: 1,
-          g: 1,
-          b: 1,
-          alpha: 0.98 * clamp(t.speed / 3, 0.35, 1),
-        });
+      this.exhaust(t, type, scale, pitch, dt, x, y);
+    }
+  }
+
+  /** Ships sail after their simulated positions, clear of land and others. */
+  private sailShips(cssZoom: number, now: number, dt: number): void {
+    const close: Ship[] = [];
+    const time = this.frame.time;
+    for (const t of this.tracks.values()) {
+      const type = t.unit.unitType;
+      const hull = SHIPS[type];
+      if (hull === undefined) continue;
+      const v = VEHICLES[type];
+      const len = Math.max(v.len, v.px / cssZoom);
+      const s = (t.ship ??= launchShip(t.unit.id, hull, len, t.x, t.y, t.yaw));
+      s.len = len;
+      const seen = this.visible(t.x, t.y, 0, len + 12);
+      // Jumps, and what nobody sees, need no seamanship.
+      if (!seen || Math.hypot(t.x - s.x, t.y - s.y) > 40) {
+        snapShip(s, t.x, t.y, t.yaw);
+      } else {
+        const pace = now - t.at < 1200 ? t.speed : 0;
+        sail(s, t.x, t.y, pace, time, dt);
       }
-      this.exhaust(t, type, scale, pitch, dt);
+      // Drawn as mere symbols from far away, they may overlap.
+      // (One the fog of war hides mustn't give itself away.)
+      const hidden = frenteFx.hidden.has(t.unit.id);
+      if (seen && !hidden && len < v.len * 1.5) close.push(s);
+      else s.offX = s.offY = 0;
+    }
+    if (close.length > 0) {
+      const quays: Building[] = [];
+      for (const b of this.buildings.values()) {
+        if (b.unit.unitType !== UT_PORT) continue;
+        if (this.visible(b.x, b.y, 0, 30)) quays.push(b);
+      }
+      const yard = PLOT * 0.62;
+      const land = (x: number, y: number): boolean => {
+        if (this.field.land(x, y)) return true;
+        for (const q of quays) {
+          const dx = x - q.x;
+          const dy = y - q.y;
+          if (dx * dx + dy * dy < yard * yard) return true;
+        }
+        return false;
+      };
+      keepClear(close, land, dt);
+    }
+    for (const t of this.tracks.values()) {
+      const s = t.ship;
+      if (s === null) continue;
+      const p = t.pose;
+      p.x = s.x + s.offX;
+      p.y = s.y + s.offY;
+      p.scale = s.len * s.fit;
+      p.h = t.unit.unitType === UT_SUBMARINE ? -0.012 * p.scale : 0.04;
+      p.yaw = s.yaw;
+      p.pitch = s.pitch;
+      p.roll = s.roll;
+    }
+  }
+
+  /** The runway of a base, an airport or a carrier, where it is now. */
+  private stripOf(id: number | null): Strip | null {
+    if (id === null) return null;
+    const ship = this.tracks.get(id);
+    if (ship?.unit.unitType === UT_AIRCRAFT_CARRIER) {
+      return { pose: ship.pose, runway: RUNWAYS.carrier };
+    }
+    const b = this.buildings.get(id);
+    if (b === undefined || b.unit.underConstruction) return null;
+    const type = b.unit.unitType;
+    if (type !== UT_MILITARY_BASE && type !== UT_AIRPORT) return null;
+    return {
+      pose: {
+        x: b.x,
+        y: b.y,
+        h: this.field.heightAt(b.x, b.y) + 0.05,
+        scale: PLOT,
+        yaw: b.yaw,
+        pitch: 0,
+        roll: 0,
+      },
+      runway: type === UT_AIRPORT ? RUNWAYS.airport : RUNWAYS.base,
+    };
+  }
+
+  /** The airport at a map position. */
+  private airportAt(x: number, y: number): number | null {
+    for (const [id, b] of this.buildings) {
+      if (b.unit.unitType !== UT_AIRPORT) continue;
+      if (Math.hypot(b.x - x, b.y - y) < 3) return id;
+    }
+    return null;
+  }
+
+  private flyPlanes(
+    cssZoom: number,
+    now: number,
+    dt: number,
+    ceiling: number,
+  ): void {
+    const squash = (h: number) => (h * ceiling) / (h * 0.6 + ceiling);
+    const most = this.config.unitInfo(UT_FIGHTER as UnitType).maxHealth ?? 1;
+    const step = (t: Track, gone: boolean): void => {
+      const u = t.unit;
+      const kind = u.unitType === UT_FIGHTER ? "fighter" : "cargo";
+      const v = VEHICLES[u.unitType];
+      const home = kind === "fighter" ? u.targetUnitId : t.homeId;
+      let strip = this.stripOf(home);
+      let p = t.plane;
+      if (p === null) {
+        if (kind === "cargo") {
+          t.homeId = this.airportAt(t.sx, t.sy);
+          strip = this.stripOf(t.homeId);
+        }
+        p = t.plane = newPlane(
+          t.x,
+          t.y,
+          squash(this.flight[`${kind}Height`]),
+          t.yaw,
+        );
+        // Seen from the start (not after loading or scrolling here)?
+        if (now - t.born < 500 && strip !== null) {
+          const { x, y } = strip.pose;
+          if (Math.hypot(x - t.x, y - t.y) < 12) takeOff(p, strip);
+        }
+      }
+      // What the game does at home, and what that looks like.
+      if (kind === "fighter" && strip !== null) {
+        const away = Math.hypot(t.x - strip.pose.x, t.y - strip.pose.y);
+        const still = now - t.at > 350;
+        const hurt = u.health !== null && u.health < most * LIMPING;
+        if (p.phase === "air" && ((hurt && away < 26) || (still && away < 2))) {
+          comeIn(p, strip);
+        } else if (
+          (p.phase === "parked" || p.phase === "rollout") &&
+          away > 6
+        ) {
+          takeOff(p, strip);
+        }
+      } else if (kind === "cargo" && p.phase !== "takeoff") {
+        strip = this.stripOf(u.targetUnitId);
+        if (strip !== null && p.phase === "air") {
+          const left = Math.hypot(t.x - strip.pose.x, t.y - strip.pose.y);
+          if (left < FINAL_APPROACH && now - t.born > 3000) comeIn(p, strip);
+        }
+      }
+      const ax = p.x + Math.cos(p.yaw) * 8;
+      const ay = p.y + Math.sin(p.yaw) * 8;
+      const below = Math.max(
+        this.field.heightAt(p.x, p.y),
+        this.field.heightAt(ax, ay),
+      );
+      const pace = gone || now - t.at > 1200 ? 0 : t.speed;
+      const high = squash(cruiseHeight(kind, below, this.flight));
+      fly(p, kind, t.x, t.y, pace, high, strip, this.flight, dt);
+      // On a deck or a runway it is as small as the planes parked there.
+      const parked = (strip?.pose.scale ?? 0) * 0.13;
+      const len = Math.max(
+        strip === null ? v.len : parked + (v.len - parked) * p.size,
+        v.px / cssZoom,
+      );
+      const at = t.pose;
+      at.x = p.x;
+      at.y = p.y;
+      at.h = p.h;
+      at.yaw = p.yaw;
+      at.pitch = p.pitch;
+      at.roll = p.roll;
+      at.scale = len;
+      t.h = p.h;
+    };
+    for (const t of this.tracks.values()) {
+      const type = t.unit.unitType;
+      if (type === UT_FIGHTER || type === UT_CARGO_PLANE) step(t, false);
+    }
+    this.arrivals = this.arrivals.filter(
+      (a) => now < a.until && a.t.plane!.phase !== "parked",
+    );
+    for (const a of this.arrivals) {
+      step(a.t, true);
+      this.drawVessel(a.t, "cargoPlane", false, dt);
+    }
+  }
+
+  /** A ship or plane, as its own motion has it. */
+  private drawVessel(
+    t: Track,
+    model: ModelName,
+    moving: boolean,
+    dt: number,
+  ): void {
+    const u = t.unit;
+    const p = t.pose;
+    if (!this.visible(p.x, p.y, p.h, p.scale)) return;
+    const [r, g, b] = this.colorOf(u.ownerID);
+    const selected = this.selected.includes(u.id);
+    const time = this.frame.time;
+    this.list.push({
+      model,
+      ...p,
+      r,
+      g,
+      b,
+      seed: (u.id * 0.6180339) % 1,
+      glow: selected ? 0.1 + 0.07 * Math.sin(time * 6) : 0,
+      noShadow: p.h > 40,
+    });
+    const s = t.ship;
+    if (s === null) return;
+    const way = clamp(s.speed / 7);
+    if (way < 0.05 || (!moving && way < 0.15)) return;
+    this.list.push({
+      model: "wake",
+      x: p.x,
+      y: p.y,
+      h: 0.03,
+      scale: p.scale,
+      yaw: p.yaw,
+      r: 1,
+      g: 1,
+      b: 1,
+      // The straight wake fades in a turn; the foam astern bends with it.
+      alpha: 0.9 * way * (1 - 0.7 * clamp(Math.abs(s.rate) * 1.6)),
+      seed: (u.id * 0.6180339) % 1,
+    });
+    if (this.frame.pxPerTile < 3) return;
+    t.puff += s.speed * dt * (0.45 + 0.75 * this.detail);
+    const beam = Math.min(2.4, p.scale * s.hull.beam);
+    while (t.puff >= 1) {
+      t.puff -= 1;
+      const side = (Math.random() - 0.5) * beam * 0.7;
+      const back = p.scale * 0.5;
+      this.particles.add({
+        x: p.x - Math.cos(p.yaw) * back - Math.sin(p.yaw) * side,
+        y: p.y - Math.sin(p.yaw) * back + Math.cos(p.yaw) * side,
+        h: 0.02,
+        vx: -Math.sin(p.yaw) * side * 0.35,
+        vy: Math.cos(p.yaw) * side * 0.35,
+        r0: beam * 0.2,
+        r1: beam * (0.36 + 0.2 * Math.random()),
+        life: 2.2,
+        color: [1.15, 1.2, 1.22],
+        to: [0.8, 1, 1.08],
+        alpha: 0.3 * way,
+      });
     }
   }
 
@@ -1009,6 +1784,8 @@ export class Scene3D {
     scale: number,
     pitch: number,
     dt: number,
+    slugX: number,
+    slugY: number,
   ): void {
     const rocket =
       BALLISTIC.has(type) ||
@@ -1022,8 +1799,8 @@ export class Scene3D {
     const s = scale * (type === UT_MIRV_WARHEAD ? 0.2 : 0.11);
     if (type === UT_RAILGUN_SHOT) {
       this.particles.still(
-        t.x,
-        t.y,
+        slugX,
+        slugY,
         t.h,
         scale * 0.35,
         [0.5, 0.85, 1],
@@ -1203,7 +1980,7 @@ export class Scene3D {
       ? "alienSpire"
       : g.ghostType === UT_CITY
         ? frenteFx.planet === "earth"
-          ? "city1"
+          ? "city0"
           : "colony0"
         : g.ghostType === UT_AIRPORT && frenteFx.planet !== "earth"
           ? "spaceport"
@@ -1216,12 +1993,51 @@ export class Scene3D {
       : ([0.95, 0.15, 0.1] as const);
     const size = this.plot(cssZoom);
     const h = this.field.heightAt(x, y);
+    if (model === "railgun") {
+      const paint: GunPaint = {
+        r,
+        g: gr,
+        b,
+        alpha: g.canBuild ? 0.72 : 0.5,
+        tint: g.canBuild ? 0.12 : 0.75,
+      };
+      // Over the sea it goes on the carrier it would be mounted on.
+      let ship: Track | null = null;
+      for (const t of this.tracks.values()) {
+        if (
+          t.unit.unitType === UT_AIRCRAFT_CARRIER &&
+          t.unit.ownerID === g.ownerID &&
+          Math.hypot(t.x - x, t.y - y) <= 9
+        ) {
+          ship = t;
+        }
+      }
+      if (ship !== null) {
+        gunParts({ pose: ship.pose, naval: true }, 0, 0.1, 0, paint, this.list);
+        return;
+      }
+      const pose = {
+        x,
+        y,
+        h: h + this.bump(x, y, size, h) + 0.2,
+        scale: size,
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+      };
+      gunParts({ pose, naval: false }, -0.6, 0.3, 0, paint, this.list);
+    }
+    const town = model === "city0";
     this.list.push({
       model,
       x,
       y,
       h: h + this.bump(x, y, size, h) + 0.2,
-      scale: size,
+      scale: town ? Math.max(2 * cityRadius(1), size) : size,
+      yaw:
+        g.ghostType === UT_PORT
+          ? this.facing({ unitType: UT_PORT } as UnitState, x, y)
+          : 0,
       r,
       g: gr,
       b,
@@ -1305,6 +2121,7 @@ export class Scene3D {
     setView3dReady(false);
     setStand(null);
     this.freeTargets();
+    this.cities.dispose();
     this.particles.dispose();
     this.models.dispose();
     this.light.dispose();

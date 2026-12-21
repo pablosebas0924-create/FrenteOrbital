@@ -24,6 +24,13 @@
     "highlandColor": "#DCCB9E",
     "mountainColor": "#e6e6e6"
   },
+  "flight": {
+    "fighterHeight": 17,
+    "cargoHeight": 20,
+    "terrainFollow": 0.7,
+    "clearance": 11,
+    "maxBank": 1.05
+  },
   "falloutBloom": {
     "broilSpeedCold": 0.0018,
     "broilSpeedHot": 0,

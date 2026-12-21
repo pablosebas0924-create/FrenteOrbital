@@ -1,3 +1,4 @@
+import type { FlightSettings } from "../three/Planes";
 import colorblindTheme from "./colorblind-theme.json";
 import defaultTheme from "./default-theme.json";
 import { PALETTE_NAMES } from "./GraphicsOverrides";
@@ -80,6 +81,8 @@ export interface RenderSettings {
     highlandColor: string;
     mountainColor: string;
   };
+  /** Frente Orbital: how high planes fly in the 3D view (tiles), and how. */
+  flight: FlightSettings;
   falloutBloom: {
     broilSpeedCold: number;
     broilSpeedHot: number;

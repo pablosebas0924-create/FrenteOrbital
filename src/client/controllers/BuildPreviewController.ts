@@ -871,6 +871,10 @@ export class BuildPreviewController implements Controller {
         const level = this.resolveGhostRangeLevel(u) ?? 1;
         return this.game.config().samRange(level);
       }
+      case UnitType.PulseShield: {
+        const level = this.resolveGhostRangeLevel(u) ?? 1;
+        return this.game.config().pulseShieldRange(level);
+      }
       case UnitType.AtomBomb:
       case UnitType.HydrogenBomb:
         return this.game.config().nukeMagnitudes(u.type).outer;
@@ -1513,13 +1517,18 @@ export class BuildPreviewController implements Controller {
   private resolveGhostRangeLevel(
     buildableUnit: BuildableUnit,
   ): number | undefined {
-    if (buildableUnit.type !== UnitType.SAMLauncher) return undefined;
+    if (
+      buildableUnit.type !== UnitType.SAMLauncher &&
+      buildableUnit.type !== UnitType.PulseShield
+    ) {
+      return undefined;
+    }
     if (buildableUnit.canUpgrade !== false) {
       const existing = this.game.unit(buildableUnit.canUpgrade);
       if (existing) {
         return existing.level() + 1;
       } else {
-        console.warn("Failed to find existing SAMLauncher for upgrade");
+        console.warn("Failed to find the existing structure to upgrade");
       }
     }
     return 1;

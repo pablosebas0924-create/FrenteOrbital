@@ -32,6 +32,14 @@ export const MAT = {
   wake: 10,
   beam: 11,
   dome: 12,
+  /** Lit from dusk to dawn: street lamps, crowns of towers. */
+  lamp: 13,
+  /** Pale trim, floodlit a little at night. */
+  trim: 14,
+  /** Alien: living hide, a glowing organ, light running along a vein. */
+  flesh: 15,
+  ichor: 16,
+  pulse: 17,
 } as const;
 export type Material = (typeof MAT)[keyof typeof MAT];
 
@@ -94,6 +102,11 @@ export function withDetail<T>(
     minSize = 0;
     sides = 1;
   }
+}
+
+/** Smallest detail kept by the withDetail around this call. */
+export function detailLimit(): number {
+  return minSize;
 }
 
 export class MeshBuilder {
@@ -590,18 +603,26 @@ export class MeshBuilder {
 
   /** A pole with the owner's flag. */
   flag(x: number, y: number, z: number, h: number): this {
-    this.cyl(x, y, z, 0.006, 0.004, h, [210, 212, 214], MAT.metal, 5);
-    this.plate(
-      [
-        [x, y, z + h * 0.62],
-        [x + h * 0.5, y, z + h * 0.58],
-        [x + h * 0.5, y, z + h * 0.94],
-        [x, y, z + h * 0.98],
-      ],
-      [0, 0.004, 0],
-      [235, 235, 235],
-      MAT.team,
-    );
+    h *= 0.85;
+    this.cyl(x, y, z, 0.0045, 0.003, h, [210, 212, 214], MAT.metal, 5);
+    // Two folds, so it hangs like cloth.
+    const w = h * 0.23;
+    const sway = h * 0.045;
+    const fold: P3[] = [
+      [x, y, z + h * 0.98],
+      [x + w, y + sway, z + h * 0.955],
+      [x + 2 * w, y - sway * 0.4, z + h * 0.94],
+    ];
+    const drop = h * 0.29;
+    for (let i = 0; i < 2; i++) {
+      const [a, b] = [fold[i], fold[i + 1]];
+      this.plate(
+        [[a[0], a[1], a[2] - drop], [b[0], b[1], b[2] - drop], b, a],
+        [0, 0.003, 0],
+        [235, 235, 235],
+        MAT.team,
+      );
+    }
     return this;
   }
 

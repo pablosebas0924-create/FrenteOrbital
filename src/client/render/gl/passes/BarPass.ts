@@ -1,5 +1,9 @@
+import {
+  alienStructureHealth,
+  isAlienStructure,
+} from "@openfront/engine-lib/configuration/AlienRules";
 import { frenteFx } from "../../FrenteFx";
-import { FLIGHT_HEIGHT, view3d } from "../../three/View3D";
+import { view3d } from "../../three/View3D";
 /**
  * BarPass — instanced health/progress bars and warship veterancy pips.
  *
@@ -19,9 +23,7 @@ import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { maxHealthWithVeterancy } from "@openfront/engine-lib/game/Veterancy";
 import type { RendererConfig, UnitState } from "../../types";
 import {
-  UT_CARGO_PLANE,
   UT_EM_FIELD,
-  UT_FIGHTER,
   UT_MISSILE_SILO,
   UT_RAILGUN,
   UT_SAM_LAUNCHER,
@@ -44,14 +46,6 @@ const BYTES_PER_INSTANCE = FLOATS_PER_INSTANCE * 4;
 // ---------------------------------------------------------------------------
 // BarPass
 // ---------------------------------------------------------------------------
-
-/** In the 3D view an aircraft's bar follows it up: this many tiles north. */
-function barLift(unitType: string): number {
-  if (!view3d.active) return 0;
-  const h =
-    unitType === UT_FIGHTER || unitType === UT_CARGO_PLANE ? FLIGHT_HEIGHT : 0;
-  return h * view3d.skew;
-}
 
 export class BarPass {
   private gl: WebGL2RenderingContext;
@@ -181,7 +175,9 @@ export class BarPass {
               unit.veterancy,
               this.veterancyHealthBonus,
             )
-          : (this.config.unitInfo(unit.unitType as UnitType).maxHealth ?? 1);
+          : isAlienStructure(unit.unitType as UnitType)
+            ? alienStructureHealth(unit.unitType as never, unit.level)
+            : (this.config.unitInfo(unit.unitType as UnitType).maxHealth ?? 1);
       if (unit.health < maxHealth) {
         this.pushHealth(unit, unit.health / maxHealth);
       }
@@ -303,20 +299,27 @@ export class BarPass {
 
   // ---- Private ----
 
+  /** Tile a unit's bars hang from; the 3D view draws it a little elsewhere. */
+  private anchor(unit: UnitState): readonly [number, number] {
+    const drawn = view3d.active ? view3d.drawnAt(unit.id) : null;
+    if (drawn !== null) return drawn;
+    const x = unit.pos % this.mapW;
+    return [x, (unit.pos - x) / this.mapW];
+  }
+
   private pushHealth(unit: UnitState, progress: number): void {
     if (this.healthCount >= this.maxBars) return;
     const off = this.healthCount * FLOATS_PER_INSTANCE;
-    this.healthData[off] = unit.pos % this.mapW;
-    this.healthData[off + 1] =
-      (unit.pos - this.healthData[off]) / this.mapW - barLift(unit.unitType);
+    const [x, y] = this.anchor(unit);
+    this.healthData[off] = x;
+    this.healthData[off + 1] = y;
     this.healthData[off + 2] = progress;
     this.healthCount++;
   }
 
   /** Emit one gold pip instance per veterancy level, stacked by slot index. */
   private pushVeterancy(unit: UnitState): void {
-    const x = unit.pos % this.mapW;
-    const y = (unit.pos - x) / this.mapW;
+    const [x, y] = this.anchor(unit);
     for (let slot = 0; slot < unit.veterancy; slot++) {
       if (this.veterancyCount >= this.maxBars) return;
       const off = this.veterancyCount * FLOATS_PER_INSTANCE;

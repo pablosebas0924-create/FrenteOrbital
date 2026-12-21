@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { cityRadius } from "../../../src/client/render/three/CityPlan";
 import { withDetail } from "../../../src/client/render/three/MeshBuilder";
 import {
   cityTier,
@@ -98,8 +99,9 @@ describe("the 3D view's models", () => {
 
   it("grows cities with their level", () => {
     expect([1, 2, 5, 8, 15].map(cityTier)).toEqual([0, 1, 2, 3, 4]);
-    expect(STRUCTURE_MODELS.city4().height).toBeGreaterThan(
-      STRUCTURE_MODELS.city0().height,
+    // A city's model is as wide as the city: compare heights in tiles.
+    expect(STRUCTURE_MODELS.city4().height * cityRadius(15)).toBeGreaterThan(
+      2 * STRUCTURE_MODELS.city0().height * cityRadius(1),
     );
   });
 });

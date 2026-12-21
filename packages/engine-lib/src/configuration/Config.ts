@@ -11,12 +11,15 @@ import { GameConfig } from "@openfront/engine-api/Schemas";
 import { pow } from "../DetMath";
 import { DoomsdayClockSpeed } from "../game/DoomsdayClock";
 import { assertNever } from "../Util";
+import { ALIEN_STRUCTURES } from "./AlienRules";
 import {
   percentOf,
   type PlanetRules,
   planetRules,
   scaled,
 } from "./PlanetRules";
+import type { ShieldChances } from "./PulseShieldRules";
+import { pulseShieldChances, pulseShieldRange } from "./PulseShieldRules";
 
 export interface NukeMagnitude {
   inner: number;
@@ -400,17 +403,17 @@ export class Config {
   maxStructureLevel(): number {
     return 15;
   }
-  /** Radius (tiles) a level-1 pulse shield covers; each level adds more. */
+  /** Radius (tiles) a pulse shield covers (see PulseShieldRules). */
   pulseShieldRange(level = 1): number {
-    return 35 + 3 * (Math.max(1, level) - 1);
+    return pulseShieldRange(level);
   }
   /**
-   * What a pulse shield does to a railgun slug entering its zone, in percent:
-   * deflect it to a random spot outside the zone, stop it harmlessly, or fail
-   * (the slug lands normally). The three add up to 100.
+   * What a pulse shield does to a railgun slug entering its zone, out of
+   * CHANCE_SCALE: deflect it to a random spot outside the zone, stop it
+   * harmlessly, or fail (the slug lands normally).
    */
-  pulseShieldOdds(): { deflect: number; stop: number; fail: number } {
-    return { deflect: 50, stop: 20, fail: 30 };
+  pulseShieldOdds(level = 1): ShieldChances {
+    return pulseShieldChances(level);
   }
 
   defensePostRange(): number {
@@ -497,7 +500,7 @@ export class Config {
         };
         break;
       case UnitType.PulseShield:
-        // Each level widens the shielded zone.
+        // Each level widens the zone and intercepts more (PulseShieldRules).
         info = {
           constructionDuration: this.instantBuild() ? 0 : 12 * 10,
           upgradable: true,
@@ -526,6 +529,15 @@ export class Config {
         break;
       case UnitType.AlienShip:
         info = { maxHealth: 2500 };
+        break;
+      case UnitType.AlienNest:
+      case UnitType.AlienIncubator:
+      case UnitType.AlienExtractor:
+      case UnitType.AlienTower:
+      case UnitType.AlienShieldGenerator:
+      case UnitType.AlienBeacon:
+        // Level 1; see alienStructureHealth for the rest.
+        info = { maxHealth: ALIEN_STRUCTURES[type].health };
         break;
       case UnitType.EMField:
         // Health tracks how much of the zone is left (1000 = full size).

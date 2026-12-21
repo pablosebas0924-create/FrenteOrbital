@@ -1645,7 +1645,7 @@ export class PlayerImpl implements Player {
     if (!this.canUpgradeUnitType(unit.type())) {
       return false;
     }
-    if (!this.canBuildUnitType(unit.type())) {
+    if (!this.canBuildUnitType(unit.type(), this.upgradeCost(unit))) {
       return false;
     }
     if (!this.isUnitValidToUpgrade(unit)) {
@@ -1654,9 +1654,12 @@ export class PlayerImpl implements Player {
     return true;
   }
 
+  private upgradeCost(unit: Unit, extraLevels = 0): Gold {
+    return this.mg.config().upgradeCost(this.mg, this, unit, extraLevels);
+  }
+
   upgradeUnit(unit: Unit) {
-    const cost = this.mg.unitInfo(unit.type()).cost(this.mg, this);
-    this.removeGold(cost);
+    this.removeGold(this.upgradeCost(unit));
     unit.increaseLevel();
     this.recordUnitConstructed(unit.type());
   }
@@ -1682,21 +1685,25 @@ export class PlayerImpl implements Player {
     for (let i = 0; i < len; i++) {
       const u = units[i];
 
-      const cost = config.unitInfo(u).cost(mg, this);
+      // The structure an upgrade here would raise, affordable or not.
+      const near =
+        tile !== null && !inSpawnPhase && this.canUpgradeUnitType(u)
+          ? this.findExistingUnitToUpgrade(u, tile)
+          : false;
+      const raised =
+        near !== false && this.isUnitValidToUpgrade(near) ? near : null;
+      const buildCost = config.unitInfo(u).cost(mg, this);
+      const cost = raised === null ? buildCost : this.upgradeCost(raised);
       let canUpgrade: number | false = false;
       let canBuild: TileRef | false = false;
 
-      if (tile !== null && this.canBuildUnitType(u, cost) && !inSpawnPhase) {
-        if (this.canUpgradeUnitType(u)) {
-          const existingUnit = this.findExistingUnitToUpgrade(u, tile);
-          if (
-            existingUnit !== false &&
-            this.isUnitValidToUpgrade(existingUnit)
-          ) {
-            canUpgrade = existingUnit.id();
-          }
+      if (tile !== null && !inSpawnPhase) {
+        if (raised !== null && this.canBuildUnitType(u, cost)) {
+          canUpgrade = raised.id();
         }
-        canBuild = this.canSpawnUnitType(u, tile, validTiles);
+        if (this.canBuildUnitType(u, buildCost)) {
+          canBuild = this.canSpawnUnitType(u, tile, validTiles);
+        }
       }
 
       // A hold-to-build preview may need the new placement's rails even
@@ -1706,7 +1713,8 @@ export class PlayerImpl implements Player {
 
       // Cumulative bulk totals for upgrading or directly constructing an
       // upgradable structure at level 1..MAX_UPGRADE_AMOUNT. Each level raises
-      // the constructed count, so step n costs cost(mg, this, n).
+      // the constructed count (or the shield's own level), so step n costs
+      // cost(mg, this, n).
       let upgradeCosts: Gold[] | undefined;
       if (
         canUpgrade !== false ||
@@ -1715,7 +1723,10 @@ export class PlayerImpl implements Player {
         upgradeCosts = new Array<Gold>(MAX_UPGRADE_AMOUNT);
         let total = 0n;
         for (let n = 0; n < MAX_UPGRADE_AMOUNT; n++) {
-          total += config.unitInfo(u).cost(mg, this, n);
+          total +=
+            raised === null
+              ? config.unitInfo(u).cost(mg, this, n)
+              : this.upgradeCost(raised, n);
           upgradeCosts[n] = total;
         }
       }
@@ -1797,6 +1808,12 @@ export class PlayerImpl implements Player {
       case UnitType.EMField:
         return targetTile;
       case UnitType.AlienShip:
+      case UnitType.AlienNest:
+      case UnitType.AlienIncubator:
+      case UnitType.AlienExtractor:
+      case UnitType.AlienTower:
+      case UnitType.AlienShieldGenerator:
+      case UnitType.AlienBeacon:
         return this._alien ? targetTile : false;
       case UnitType.Fighter:
         return this.fighterSpawn(targetTile);

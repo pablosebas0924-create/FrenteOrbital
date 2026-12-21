@@ -15,7 +15,10 @@
  */
 
 const BLOOM_TILE_SCALE = 8;
+/** Over the 3D view's relief the glow is a haze, not a coat of paint. */
+const BLOOM_3D = 0.42;
 
+import { view3d } from "../../three/View3D";
 import type { RenderSettings } from "../RenderSettings";
 import {
   bindOutput,
@@ -391,7 +394,10 @@ export class FalloutBloomPass {
     gl.useProgram(this.compositeProg);
     gl.uniformMatrix3fv(this.uCompositeCam, false, cameraMatrix);
     gl.uniform2f(this.uCompositeMapSize, mw, mh);
-    gl.uniform1f(this.uBloomCoverage, fb.bloomCoverage);
+    gl.uniform1f(
+      this.uBloomCoverage,
+      fb.bloomCoverage * (view3d.active ? BLOOM_3D : 1),
+    );
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.texA);
     gl.bindVertexArray(this.mapVao);

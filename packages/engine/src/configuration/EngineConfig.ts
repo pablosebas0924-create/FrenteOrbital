@@ -12,11 +12,13 @@ import {
 import { PlayerLike } from "@openfront/engine-api/game/ReadViews";
 import { TeamCountConfig } from "@openfront/engine-api/Schemas";
 import { NukeType } from "@openfront/engine-api/StatsSchemas";
+import { alienStructureCost } from "@openfront/engine-lib/configuration/AlienRules";
 import { Config } from "@openfront/engine-lib/configuration/Config";
 import {
   percentOf,
   scaled,
 } from "@openfront/engine-lib/configuration/PlanetRules";
+import { pulseShieldCost } from "@openfront/engine-lib/configuration/PulseShieldRules";
 import { exp, log, pow2 } from "@openfront/engine-lib/DetMath";
 import {
   assertNever,
@@ -414,13 +416,12 @@ export class EngineConfig extends Config {
           (numUnits: number) => Math.min(2_400_000, (numUnits + 1) * 800_000),
           UnitType.MilitaryBase,
         );
-      // - pulse shield: only stops railgun slugs (70 % of the time), so it
-      //   costs a fraction of the gun it counters.
+      // - pulse shield: only stops railgun slugs, so it costs a fraction of
+      //   the gun it counters. Its price depends on its own level, not on
+      //   how many there are (see upgradeCost).
       case UnitType.PulseShield:
-        return this.costWrapper(
-          (numUnits: number) => Math.min(6_000_000, (numUnits + 1) * 2_000_000),
-          UnitType.PulseShield,
-        );
+        return (_game: Game, player: Player, extraUnits = 0) =>
+          this.freeFor(player) ? 0n : pulseShieldCost(1 + extraUnits);
       case UnitType.Fighter:
         return this.costWrapper(
           (numUnits: number) => Math.min(1_200_000, (numUnits + 1) * 300_000),
@@ -444,6 +445,13 @@ export class EngineConfig extends Config {
       // - EM ammunition: one slug per purchase, a little under an H-bomb.
       case UnitType.RailgunShot:
         return this.costWrapper(() => 4_000_000, UnitType.RailgunShot);
+      case UnitType.AlienNest:
+      case UnitType.AlienIncubator:
+      case UnitType.AlienExtractor:
+      case UnitType.AlienTower:
+      case UnitType.AlienShieldGenerator:
+      case UnitType.AlienBeacon:
+        return () => alienStructureCost(type, 1);
       case UnitType.CargoPlane:
       case UnitType.EMField:
       case UnitType.AlienShip:
@@ -458,6 +466,24 @@ export class EngineConfig extends Config {
       default:
         assertNever(type);
     }
+  }
+
+  /**
+   * Gold to raise a structure by one level, after `extraLevels` more that
+   * are bought first. Like building another one, but for the pulse shield.
+   */
+  upgradeCost(game: Game, player: Player, unit: Unit, extraLevels = 0): Gold {
+    if (unit.type() !== UnitType.PulseShield) {
+      return this.unitInfo(unit.type()).cost(game, player, extraLevels);
+    }
+    if (this.freeFor(player)) return 0n;
+    return pulseShieldCost(unit.level() + 1 + extraLevels);
+  }
+
+  private freeFor(player: Player): boolean {
+    return (
+      player.type() === PlayerType.Human && this.hasInfiniteGoldFor(player)
+    );
   }
 
   private hasInfiniteTroopsForInfo(playerInfo: PlayerInfo): boolean {

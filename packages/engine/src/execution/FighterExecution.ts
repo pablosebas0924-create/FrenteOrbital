@@ -26,6 +26,13 @@ const TARGETS: readonly UnitType[] = [
   UnitType.TransportShip,
   UnitType.Warship,
   UnitType.AircraftCarrier,
+  // The aliens' towers first: they shoot back.
+  UnitType.AlienTower,
+  UnitType.AlienShieldGenerator,
+  UnitType.AlienNest,
+  UnitType.AlienIncubator,
+  UnitType.AlienBeacon,
+  UnitType.AlienExtractor,
 ];
 
 /** Health fraction below which a fighter flies home to repair. */

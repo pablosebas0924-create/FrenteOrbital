@@ -152,6 +152,18 @@ export interface UnitParamsMap {
 
   [UnitType.AlienShip]: Record<string, never>;
 
+  [UnitType.AlienNest]: Record<string, never>;
+
+  [UnitType.AlienIncubator]: Record<string, never>;
+
+  [UnitType.AlienExtractor]: Record<string, never>;
+
+  [UnitType.AlienTower]: Record<string, never>;
+
+  [UnitType.AlienShieldGenerator]: Record<string, never>;
+
+  [UnitType.AlienBeacon]: Record<string, never>;
+
   [UnitType.Submarine]: {
     // Where it heads and patrols.
     targetTile?: number;

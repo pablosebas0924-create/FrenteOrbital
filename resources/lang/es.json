@@ -169,7 +169,7 @@
       "mirv": "Explosión enorme, solo afecta al objetivo seleccionado. Se lanza desde un submarino",
       "missile_silo": "Utilizado para lanzar bombas",
       "port": "Envía barcos comerciales para generar oro",
-      "pulse_shield": "Protege la zona a su alrededor del cañón de rieles: desvía (50 %), detiene (20 %) o falla (30 %). Constrúyelo junto a un SAM para montarlo en él",
+      "pulse_shield": "Desvía o detiene los disparos del cañón de rieles. Cada nivel alcanza y acierta más",
       "railgun": "Solo 1. En tu territorio o sobre tu portaaviones. Necesita munición electromagnética",
       "railgun_shot": "Carga 10 s y dispara a cualquier punto: 75% de una bomba H y zona EM que se desvanece en 5 min. Recarga de 20 min",
       "sam_launcher": "Defiende contra bombas",
@@ -863,9 +863,11 @@
       "against": "contra",
       "alien_bounty": "derribó un platillo alien",
       "alien_defeated": "Los aliens han sido derrotados",
+      "alien_expand": "Una baliza alien ha fundado una colonia nueva",
       "alien_incoming": "¡UNA NAVE NODRIZA EN EL CIELO!",
       "alien_incoming_hint": "Sus platillos van a soltar aliens en lugares al azar",
       "alien_left": "Los aliens abandonan la Tierra",
+      "alien_razed": "destruyó una construcción alien",
       "alien_start": "¡INVASIÓN ALIENÍGENA!",
       "alien_start_hint": "Atacan a todos — aliaos o aprovechad el caos",
       "allied_with": "se alió con",
@@ -990,7 +992,7 @@
       },
       "needs": "Necesita:",
       "ph_alien": "Invasión alienígena",
-      "ph_alien_desc": "Una nave nodriza suelta una facción de otro planeta en lugares al azar del mapa, con sus propios edificios. Ataca a todos y no admite alianzas; cada platillo derribado da oro.",
+      "ph_alien_desc": "Una nave nodriza suelta una facción de otro planeta en lugares al azar del mapa, con sus propios edificios. Alrededor de cada nido crece una colonia: extractores (ámbar) que dan oro, incubadoras (naranja) que crían platillos y tropas, torres (ojo rojo) contra barcos y aviones, generadores de escudo (cian) y balizas (violeta) que fundan otra colonia. Se destruyen con cazas, bombas o conquistando su terreno, y pagan oro. Atacan a todos y no admiten alianzas.",
       "ph_crisis": "Crisis económica",
       "ph_crisis_desc": "Reduce a la mitad los ingresos de una o dos de las naciones más fuertes durante un tiempo. Socorro económico (Defensa civil 2) la suaviza.",
       "ph_dust_storm": "Tormenta de polvo (Marte)",
@@ -1025,7 +1027,7 @@
       "pulse_shield": {
         "counter": "Las bombas: solo para disparos del cañón.",
         "needs": "Territorio propio; constrúyelo pegado a un SAM para montarlo en él.",
-        "what": "Protege una zona del cañón de rieles: desvía (50 %), detiene (20 %) o falla (30 %)."
+        "what": "Protege una zona del cañón de rieles: desvía o detiene el 70 % de los disparos. Cada nivel amplía la zona, intercepta más (hasta casi el 95 %) y cuesta 1,8 veces el anterior."
       },
       "railgun": {
         "counter": "Escudos de pulso, y perder el portaaviones que lo lleva.",
@@ -1111,7 +1113,7 @@
     "new_nature": "Fenómenos naturales",
     "new_nature_desc": "Tormentas, incendios, terremotos, huracanes, tsunamis y volcanes, con su color de rareza",
     "new_pulse_shield": "Escudo de pulso",
-    "new_pulse_shield_desc": "Protege una zona contra el cañón de rieles: desvía el disparo (50 %), lo detiene (20 %) o falla (30 %). Solo o junto a un SAM",
+    "new_pulse_shield_desc": "Protege una zona contra el cañón de rieles: desvía o detiene el 70 % de los disparos, y más con cada nivel. Solo o junto a un SAM",
     "new_railgun": "Cañón de rieles",
     "new_railgun_desc": "Uno por jugador, en tierra o sobre un portaaviones. Alcanza cualquier punto en línea recta",
     "new_replay": "Repetición",
@@ -1154,6 +1156,15 @@
       "speed": "Velocidad",
       "title": "Repetición de la partida"
     },
+    "shield": {
+      "build": "Construir",
+      "chance": "Intercepta",
+      "level": "Nivel",
+      "max": "Nivel máximo alcanzado",
+      "range": "Alcance",
+      "tiles": "{tiles} casillas",
+      "upgrade": "Siguiente nivel"
+    },
     "sound_off": "Quitar sonido",
     "sound_on": "Activar sonido",
     "source_code": "Código fuente",
@@ -1187,7 +1198,7 @@
     },
     "tech_tree": "Árbol tecnológico",
     "tips": {
-      "alien": "Cada platillo derribado da oro. Los aliens atacan a todos: buen momento para buscar aliados.",
+      "alien": "Cada platillo o construcción alien que destruyas da oro. Sus colonias crecen solas alrededor de un nido (verde): si cae, el resto se marchita. Las torres (ojo rojo) disparan a barcos y aviones.",
       "crisis": "Las crisis golpean a las naciones más fuertes. La investigación Socorro económico (Defensa civil 2) las reduce a la mitad.",
       "nuke": "Viene una bomba. Los lanzadores SAM interceptan bombas atómicas y de hidrógeno dentro de su alcance.",
       "railgun": "Te apuntan con un cañón de rieles. Un escudo de pulso (rama Energía) puede desviar o detener los disparos que caigan en su zona.",
@@ -2540,7 +2551,13 @@
   "unit_type": {
     "aircraft_carrier": "Portaaviones",
     "airport": "Aeropuerto",
+    "alien_beacon": "Baliza de expansión alien",
+    "alien_extractor": "Extractor alien",
+    "alien_incubator": "Incubadora alien",
+    "alien_nest": "Nido alien",
+    "alien_shield_generator": "Generador de escudo alien",
     "alien_ship": "Platillo alien",
+    "alien_tower": "Torre de defensa alien",
     "atom_bomb": "Bomba atómica",
     "boat": "Buque",
     "city": "Ciudad",

@@ -49,6 +49,55 @@ bool inEMZone(vec2 p) {
 
 //SMOOTH
 
+// The 3D view's contaminated ground (x: 1 = on, y: seconds, z: night 0-1).
+uniform vec3 uContaminated;
+
+float radHash(vec2 p) {
+  p = fract(p * vec2(0.1031, 0.1030));
+  p += dot(p, p.yx + 33.33);
+  return fract((p.x + p.y) * p.x * 95.4307);
+}
+float radNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(radHash(i), radHash(i + vec2(1, 0)), f.x),
+             mix(radHash(i + vec2(0, 1)), radHash(i + vec2(1, 1)), f.x), f.y);
+}
+
+// Octaves turned against each other, so the lattice doesn't show.
+float radFbm(vec2 p) {
+  mat2 turn = mat2(1.6, 1.2, -1.2, 1.6);
+  float s = 0.5 * radNoise(p);
+  p = turn * p + 17.0;
+  s += 0.27 * radNoise(p);
+  p = turn * p + 17.0;
+  s += 0.15 * radNoise(p);
+  p = turn * p + 17.0;
+  return s + 0.08 * radNoise(p);
+}
+
+// Dead soil with glowing cracks and pools of sludge, breathing slowly.
+vec4 contaminated(vec2 p, float hold) {
+  float fine = 1.0 - smoothstep(0.25, 0.9, fwidth(p.x));
+  vec2 bend = vec2(radNoise(p / 4.0 + 7.0), radNoise(p / 4.0 + 31.0)) - 0.5;
+  float wide = radFbm(p / 11.0);
+  float grain = radNoise(p * 1.7) * 0.6 + radNoise(p * 5.3) * 0.4;
+  vec3 soil = mix(vec3(0.17, 0.17, 0.08), vec3(0.33, 0.35, 0.15), wide);
+  soil *= 0.8 + 0.45 * mix(0.5, grain, fine);
+  float crest = 1.0 - abs(2.0 * radFbm((p + bend * 1.5) / 4.2 + 50.0) - 1.0);
+  float crack = smoothstep(0.93, 0.995, crest) * fine * smoothstep(0.42, 0.56, radFbm(p / 9.0 + 140.0));
+  float pool = smoothstep(0.585, 0.63, radFbm((p + bend) / 8.0 + 90.0));
+  float pulse = 0.65 + 0.35 * sin(uContaminated.y * 1.6 + wide * 11.0);
+  // The night darkens this picture afterwards: what glows makes up for it.
+  vec3 glow = vec3(0.36, 0.95, 0.16) * (1.0 + 2.2 * uContaminated.z);
+  vec3 c = mix(soil * (1.0 - 0.35 * smoothstep(0.54, 0.6, radFbm((p + bend) / 8.0 + 90.0))), vec3(0.22, 0.38, 0.09) * (0.85 + 0.3 * grain), pool * 0.85);
+  c += glow * (0.06 + 0.5 * crack + 0.2 * pool) * pulse;
+  c = min(c, vec3(0.45, 1.0, 0.3));
+  float a = mix(0.72, 0.9, max(crack, pool));
+  return vec4(c, a * smoothstep(0.42, 0.72, hold));
+}
+
 void main() {
   float hold;
   ivec2 tc = smoothTile(vWorldPos, uint(OWNER_MASK) | (1u << FALLOUT_BIT), hold);
@@ -65,17 +114,17 @@ void main() {
   // Renders for owned tiles too so the player's territory color can't bleed
   // through dim/transparent spots in the fallout bloom above.
   if (fallout) {
-    // The 3D view chars the ground instead, in finer grain.
+    if (uContaminated.x > 0.5 && !inEMZone(vec2(tc) + 0.5)) {
+      fragColor = contaminated(vWorldPos, hold);
+      return;
+    }
+    // Finer grain where the 3D view rounds the tiles off.
     vec2 tcMod = mod(uSmooth > 0.5 ? floor(vWorldPos * 3.0) : vec2(tc), 6.2831853);
     float h = fract(sin(tcMod.x * 12.9898 + tcMod.y * 78.233) * 43758.5453);
     float noise = uStaleNukeBase + h * uStaleNukeVariation;
     vec3 ground = inEMZone(vec2(tc) + 0.5)
       ? vec3(0.06, 0.16, 0.32) + vec3(0.3, 0.6, 1.0) * noise
       : uStaleNukeColor + vec3(noise);
-    if (uSmooth > 0.5 && !inEMZone(vec2(tc) + 0.5)) {
-      fragColor = vec4(vec3(0.10, 0.09, 0.08) + noise * 0.12, 0.78);
-      return;
-    }
     fragColor = vec4(ground, uStaleNukeAlpha);
     return;
   }

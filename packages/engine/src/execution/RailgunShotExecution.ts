@@ -4,6 +4,7 @@ import {
   Structures,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import { CHANCE_SCALE } from "@openfront/engine-lib/configuration/PulseShieldRules";
 import { listNukeBreakAlliance } from "@openfront/engine-lib/execution/NukeAlliance";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import {
@@ -140,8 +141,8 @@ export class RailgunShotExecution implements Execution {
     }
     this.shieldDone = true;
     const rand = new PseudoRandom(mg.ticks() * 31 + shot.id());
-    const { deflect, stop } = mg.config().pulseShieldOdds();
-    const roll = rand.nextInt(0, 100);
+    const { deflect, stop } = mg.config().pulseShieldOdds(shield.level());
+    const roll = rand.nextInt(0, CHANCE_SCALE);
     const owner = shield.owner();
     if (roll < deflect) {
       // Thrown off course: lands at a random spot far enough out that the

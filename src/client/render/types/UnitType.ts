@@ -40,12 +40,30 @@ export const UT_AIRPORT = "Airport" as const;
 export const UT_MILITARY_BASE = "Military Base" as const;
 export const UT_RAILGUN = "Railgun" as const;
 export const UT_PULSE_SHIELD = "Pulse Shield" as const;
+// Only the aliens build these
+export const UT_ALIEN_NEST = "Alien Nest" as const;
+export const UT_ALIEN_INCUBATOR = "Alien Incubator" as const;
+export const UT_ALIEN_EXTRACTOR = "Alien Extractor" as const;
+export const UT_ALIEN_TOWER = "Alien Tower" as const;
+export const UT_ALIEN_GENERATOR = "Alien Shield Generator" as const;
+export const UT_ALIEN_BEACON = "Alien Beacon" as const;
 
 // ---------------------------------------------------------------------------
 // Derived sets
 // ---------------------------------------------------------------------------
 
+/** The buildings of the aliens' colonies. */
+export const ALIEN_STRUCTURE_TYPES: ReadonlySet<string> = new Set([
+  UT_ALIEN_NEST,
+  UT_ALIEN_INCUBATOR,
+  UT_ALIEN_EXTRACTOR,
+  UT_ALIEN_TOWER,
+  UT_ALIEN_GENERATOR,
+  UT_ALIEN_BEACON,
+]);
+
 export const STRUCTURE_TYPES: ReadonlySet<string> = new Set([
+  ...ALIEN_STRUCTURE_TYPES,
   UT_CITY,
   UT_PORT,
   UT_FACTORY,

@@ -14,6 +14,12 @@ import {
   GameUpdateType,
   UnitUpdate,
 } from "@openfront/engine-api/game/GameUpdates";
+import {
+  ALIENS,
+  alienShieldRange,
+  alienStructureHealth,
+  isAlienStructure,
+} from "@openfront/engine-lib/configuration/AlienRules";
 import { maxHealthWithVeterancy } from "@openfront/engine-lib/game/Veterancy";
 import {
   snapshotType,
@@ -283,6 +289,9 @@ export class UnitImpl implements Unit {
   }
 
   maxHealth(): number {
+    if (isAlienStructure(this._type)) {
+      return alienStructureHealth(this._type, this._level);
+    }
     const base = this.info().maxHealth ?? 1;
     // veterancy() is 0 for non-warships, so this returns base for them.
     return maxHealthWithVeterancy(
@@ -293,6 +302,9 @@ export class UnitImpl implements Unit {
   }
 
   modifyHealth(delta: number, attacker?: Player): void {
+    if (delta < 0 && attacker !== undefined && this.isAlienShielded()) {
+      delta = Math.floor((delta * ALIENS.shieldLetsThrough) / 100);
+    }
     const previousHealth = this._health;
     const nextHealth = withinInt(
       this._health + toInt(delta),
@@ -316,6 +328,23 @@ export class UnitImpl implements Unit {
     if (this._health === 0n) {
       this.delete(true, attacker);
     }
+  }
+
+  /** An alien building under one of its colony's shield generators. */
+  private isAlienShielded(): boolean {
+    if (
+      !isAlienStructure(this._type) ||
+      this._type === UnitType.AlienShieldGenerator
+    ) {
+      return false;
+    }
+    return this._owner
+      .units(UnitType.AlienShieldGenerator)
+      .some(
+        (g) =>
+          this.mg.euclideanDistSquared(g.tile(), this._tile) <=
+          alienShieldRange(g.level()) ** 2,
+      );
   }
 
   clearPendingDeletion(): void {
@@ -363,13 +392,19 @@ export class UnitImpl implements Unit {
     this._owner.addFrenteStat("lost");
     if (destroyer !== undefined && destroyer !== this._owner) {
       destroyer.addFrenteStat("destroyed");
-      // Frente Orbital: a bounty for every alien ship shot down.
-      if (this._type === UnitType.AlienShip && !destroyer.isAlien()) {
-        const bounty = this.mg.config().alienBounty();
+      // Frente Orbital: a bounty for every alien ship and building destroyed.
+      const alienBuilding = isAlienStructure(this._type);
+      if (
+        (this._type === UnitType.AlienShip || alienBuilding) &&
+        !destroyer.isAlien()
+      ) {
+        const bounty = alienBuilding
+          ? BigInt(ALIENS.bounty * this._level)
+          : this.mg.config().alienBounty();
         destroyer.addGold(bounty, this._tile);
         this.mg.addUpdate({
           type: GameUpdateType.FrenteEvent,
-          kind: "alien_bounty",
+          kind: alienBuilding ? "alien_razed" : "alien_bounty",
           player: destroyer.smallID(),
           other: this._owner.smallID(),
           tile: this._tile,

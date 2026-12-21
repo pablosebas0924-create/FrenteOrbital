@@ -232,7 +232,7 @@
       "mirv": "Huge explosion, only targets selected player. Launched from a submarine",
       "missile_silo": "Used to launch nukes",
       "port": "Sends trade ships to generate gold",
-      "pulse_shield": "Protects the area around it from railgun slugs: deflects (50%), stops (20%) or fails (30%). Build it next to a SAM to mount it there",
+      "pulse_shield": "Deflects or stops railgun slugs. Each level reaches further and intercepts more",
       "railgun": "Only 1. On your land or on your aircraft carrier. Needs electromagnetic ammo",
       "railgun_shot": "Charges 10 s, then fires anywhere: 75% of a hydrogen bomb and an EM zone that fades over 5 min. 20 min reload",
       "sam_launcher": "Defends against incoming nukes",
@@ -1519,9 +1519,11 @@
       "against": "at",
       "alien_bounty": "shot down an alien saucer",
       "alien_defeated": "The aliens have been defeated",
+      "alien_expand": "An alien beacon has founded a new colony",
       "alien_incoming": "A MOTHERSHIP IN THE SKY!",
       "alien_incoming_hint": "Its saucers are dropping aliens on random places",
       "alien_left": "The aliens leave Earth",
+      "alien_razed": "destroyed an alien building",
       "alien_start": "ALIEN INVASION!",
       "alien_start_hint": "They attack everyone — ally up or take advantage",
       "allied_with": "allied with",
@@ -1646,7 +1648,7 @@
       },
       "needs": "Needs:",
       "ph_alien": "Alien invasion",
-      "ph_alien_desc": "A mothership drops a faction from another world on random places of the map, with buildings of its own. It attacks everyone and can't be allied; each saucer shot down pays gold.",
+      "ph_alien_desc": "A mothership drops a faction from another world on random places of the map, with buildings of its own. A colony grows around every nest: extractors (amber) that make gold, incubators (orange) that hatch saucers and troops, towers (red eye) against ships and planes, shield generators (cyan) and beacons (violet) that found another colony. Fighters, bombs or taking their ground destroys them, and pays gold. They attack everyone and can't be allied.",
       "ph_crisis": "Economic crisis",
       "ph_crisis_desc": "Halves the income of one or two of the strongest nations for a while. Economic relief (Civil defence 2) softens it.",
       "ph_dust_storm": "Dust storm (Mars)",
@@ -1681,7 +1683,7 @@
       "pulse_shield": {
         "counter": "Bombs: it only stops railgun shots.",
         "needs": "Your own land; build it next to a SAM to mount it on it.",
-        "what": "Guards a zone against the railgun: deflects (50 %), stops (20 %) or fails (30 %)."
+        "what": "Guards a zone against the railgun: deflects or stops 70 % of its slugs. Each level widens the zone, intercepts more (up to almost 95 %) and costs 1.8 times the last."
       },
       "railgun": {
         "counter": "Pulse shields, and losing the carrier it sits on.",
@@ -1767,7 +1769,7 @@
     "new_nature": "Natural phenomena",
     "new_nature_desc": "Storms, wildfires, earthquakes, hurricanes, tsunamis and volcanoes, coloured by how rare they are",
     "new_pulse_shield": "Pulse Shield",
-    "new_pulse_shield_desc": "Protects an area from railgun slugs: deflects them (50%), stops them (20%) or fails (30%). On its own or on a SAM",
+    "new_pulse_shield_desc": "Protects an area from railgun slugs: deflects or stops 70% of them, and more with each level. On its own or on a SAM",
     "new_railgun": "Railgun",
     "new_railgun_desc": "One per player, on land or on a carrier. Hits anywhere on the map in a straight line",
     "new_replay": "Replay",
@@ -1816,6 +1818,15 @@
       "speed": "Speed",
       "title": "Game replay"
     },
+    "shield": {
+      "build": "Build",
+      "chance": "Intercepts",
+      "level": "Level",
+      "max": "Highest level reached",
+      "range": "Range",
+      "tiles": "{tiles} tiles",
+      "upgrade": "Next level"
+    },
     "sound_off": "Turn sound off",
     "sound_on": "Turn sound on",
     "source_code": "Source code",
@@ -1849,7 +1860,7 @@
     },
     "tech_tree": "Tech tree",
     "tips": {
-      "alien": "Every saucer shot down pays gold. The aliens attack everyone: a good moment to make allies.",
+      "alien": "Every alien saucer or building you destroy pays gold. Their colonies grow by themselves around a nest (green): if it falls, the rest wither. Towers (red eye) shoot ships and planes.",
       "crisis": "Crises hit the strongest nations. The Economic relief research (Civil defence 2) halves them.",
       "nuke": "A bomb is on its way. SAM launchers intercept atom and hydrogen bombs inside their range.",
       "railgun": "A railgun is aimed at you. A pulse shield (Energy branch) can deflect or stop shots that land in its zone.",
@@ -4214,7 +4225,13 @@
   "unit_type": {
     "aircraft_carrier": "Aircraft Carrier",
     "airport": "Airport",
+    "alien_beacon": "Alien expansion beacon",
+    "alien_extractor": "Alien extractor",
+    "alien_incubator": "Alien incubator",
+    "alien_nest": "Alien nest",
+    "alien_shield_generator": "Alien shield generator",
     "alien_ship": "Alien saucer",
+    "alien_tower": "Alien defence tower",
     "atom_bomb": "Atom Bomb",
     "boat": "Boat",
     "city": "City",

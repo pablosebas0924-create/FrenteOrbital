@@ -6,6 +6,7 @@ import {
   Structures,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import { CHANCE_SCALE } from "@openfront/engine-lib/configuration/PulseShieldRules";
 import {
   TECH_TREE,
   TechBranch,
@@ -314,11 +315,12 @@ export class NationFrenteBehavior {
         if (o.isPlayer() && !this.isEnemy(o)) return -1;
       }
     }
-    // An enemy pulse shield over the target turns the slug away 70 % of the
-    // time: only worth it if the prize is big.
-    if (shieldOver(game, tile, this.player) !== null) {
-      const { fail } = game.config().pulseShieldOdds();
-      score *= fail / 100;
+    // An enemy pulse shield over the target turns most slugs away: only
+    // worth it if the prize is big.
+    const shield = shieldOver(game, tile, this.player);
+    if (shield !== null) {
+      const { fail } = game.config().pulseShieldOdds(shield.level());
+      score *= fail / CHANCE_SCALE;
     }
     return score;
   }

@@ -12,6 +12,8 @@
  * uploads across render frames.
  */
 
+import { frenteFx } from "../../FrenteFx";
+import { view3d } from "../../three/View3D";
 import type { RenderSettings } from "../RenderSettings";
 import { getPaletteSize } from "../utils/ColorUtils";
 import { createMapQuad, createProgram, shaderSrc } from "../utils/GlUtils";
@@ -38,6 +40,7 @@ export class TerritoryPass {
   private uStaleNukeColor: WebGLUniformLocation;
   private uEMZones: WebGLUniformLocation | null = null;
   private uEMCount: WebGLUniformLocation | null = null;
+  private uContaminated: WebGLUniformLocation | null = null;
   private emZones: Float32Array = new Float32Array(24);
   private emCount = 0;
   private uHighlightOwner: WebGLUniformLocation;
@@ -166,6 +169,7 @@ export class TerritoryPass {
     )!;
     this.uEMZones = gl.getUniformLocation(this.program, "uEMZones");
     this.uEMCount = gl.getUniformLocation(this.program, "uEMCount");
+    this.uContaminated = gl.getUniformLocation(this.program, "uContaminated");
     this.uStaleNukeColor = gl.getUniformLocation(
       this.program,
       "uStaleNukeColor",
@@ -453,6 +457,13 @@ export class TerritoryPass {
     );
     gl.uniform3fv(this.uEMZones, this.emZones);
     gl.uniform1i(this.uEMCount, this.emCount);
+    gl.uniform3f(
+      this.uContaminated,
+      view3d.active && !this.altView ? 1 : 0,
+      // Wrapped: the shader's sine loses precision on large numbers.
+      (performance.now() / 1000) % 3141.59,
+      frenteFx.night,
+    );
     gl.uniform1ui(this.uHighlightOwner, this.highlightOwner);
     gl.uniform1f(this.uHighlightBrighten, mo.highlightFillBrighten);
     gl.uniform1i(

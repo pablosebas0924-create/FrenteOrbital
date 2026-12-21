@@ -236,6 +236,13 @@ export enum UnitType {
   PulseShield = "Pulse Shield",
   Submarine = "Submarine",
   AlienShip = "Alien Ship",
+  // The buildings of the aliens' colonies (AlienRules): nobody else's.
+  AlienNest = "Alien Nest",
+  AlienIncubator = "Alien Incubator",
+  AlienExtractor = "Alien Extractor",
+  AlienTower = "Alien Tower",
+  AlienShieldGenerator = "Alien Shield Generator",
+  AlienBeacon = "Alien Beacon",
 }
 
 export enum TrainType {
@@ -273,6 +280,19 @@ export const Structures = unitTypeGroup([
   UnitType.MilitaryBase,
   UnitType.Railgun,
   UnitType.PulseShield,
+] as const);
+
+/**
+ * Frente Orbital: what only the aliens build. Not among Structures, which are
+ * what players build, capture and choose from.
+ */
+export const AlienStructures = unitTypeGroup([
+  UnitType.AlienNest,
+  UnitType.AlienIncubator,
+  UnitType.AlienExtractor,
+  UnitType.AlienTower,
+  UnitType.AlienShieldGenerator,
+  UnitType.AlienBeacon,
 ] as const);
 
 export const BuildMenus = unitTypeGroup([

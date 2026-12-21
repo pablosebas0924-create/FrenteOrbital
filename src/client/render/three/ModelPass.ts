@@ -5,6 +5,10 @@
  */
 
 import { createProgram } from "../gl/utils/GlUtils";
+import type { AlienModel } from "./aliens";
+import { ALIEN_MODELS } from "./aliens";
+import type { BuildingModel } from "./buildings";
+import { BUILDING_MODELS } from "./buildings";
 import type { Light } from "./Light";
 import { withLight } from "./Light";
 import { withDetail } from "./MeshBuilder";
@@ -16,11 +20,22 @@ import { STRUCTURE_MODELS } from "./structures";
 import type { VehicleModel } from "./vehicles";
 import { VEHICLE_MODELS } from "./vehicles";
 
-export type ModelName = StructureModel | VehicleModel;
+export type ModelName =
+  | StructureModel
+  | VehicleModel
+  | BuildingModel
+  | AlienModel;
 
-const MODELS = { ...STRUCTURE_MODELS, ...VEHICLE_MODELS };
+const MODELS = {
+  ...STRUCTURE_MODELS,
+  ...VEHICLE_MODELS,
+  ...BUILDING_MODELS,
+  ...ALIEN_MODELS,
+};
 
 export interface ModelInstance {
+  /** For the owner of a list that is kept between frames. */
+  key?: string;
   model: ModelName;
   x: number;
   y: number;
@@ -113,7 +128,9 @@ export class ModelPass {
     if (b !== undefined) return b;
     const gl = this.gl;
     const { min, sides } = LODS[lod];
-    const mesh = withDetail(min, sides, MODELS[model]);
+    // A city's buildings are small against their unit: keep more of them.
+    const keep = model in BUILDING_MODELS ? min * 0.3 : min;
+    const mesh = withDetail(keep, sides, MODELS[model]);
     const vao = gl.createVertexArray()!;
     gl.bindVertexArray(vao);
     const geometry = gl.createBuffer()!;

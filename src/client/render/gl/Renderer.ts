@@ -169,6 +169,10 @@ export class GPURenderer {
   private nukeTrajectoryPass: NukeTrajectoryPass;
   private nukeTelegraphPass: NukeTelegraphPass;
   private emZones = new Float32Array(24);
+  private emCount = 0;
+  private railState: Uint8Array | null = null;
+  /** The game's live tile states, one per tile (not a copy). */
+  private tileState: Uint16Array | null = null;
   private heatManager: HeatManager;
   private affiliationPalette: AffiliationPalette;
   private coordinateGridPass: CoordinateGridPass;
@@ -703,7 +707,9 @@ export class GPURenderer {
         this.terrainBytesTex,
         this.paletteData,
         this.config,
+        this.settings.flight,
       );
+      if (this.railState !== null) this.scene3d.setRails(this.railState);
     } catch (e) {
       if (this.gl.isContextLost()) throw e;
       console.error("[Renderer] 3D view not available", e);
@@ -759,6 +765,7 @@ export class GPURenderer {
     trailState: Uint16Array,
   ): void {
     this.territoryPass.setLiveRef(tileState);
+    this.tileState = tileState;
     this.trailPass.setLiveRef(trailState);
   }
 
@@ -767,6 +774,7 @@ export class GPURenderer {
     changedTiles: readonly number[],
   ): void {
     this.territoryPass.applyLiveDelta(tileState, changedTiles);
+    this.tileState = tileState;
   }
 
   /** Drain all territory drip buckets to the GPU immediately. */
@@ -978,6 +986,8 @@ export class GPURenderer {
 
   uploadRailroadState(data: Uint8Array): void {
     this.railroadPass.uploadRailroadState(data);
+    this.railState = data;
+    this.scene3d?.setRails(data);
   }
 
   updateUnits(units: Map<number, UnitState>, gameTick: number): void {
@@ -1175,6 +1185,7 @@ export class GPURenderer {
       this.emZones[n * 3 + 2] = t.outerRadius;
       n++;
     }
+    this.emCount = n;
     this.territoryPass.setEMZones(this.emZones, n);
     this.bloomPass.setEMZones(this.emZones, n);
   }
@@ -1419,6 +1430,7 @@ export class GPURenderer {
     const { offsetX, offsetY } = this.camera;
     const shake = this.shakeNow();
     s.setSelected(this.selectedUnitIds);
+    s.setTiles(this.tileState, this.emZones, this.emCount);
     s.begin(offsetX, offsetY, zoom, cw, ch, cssZoom, shake.x, shake.y);
     this.frameView3D(s);
     setStand(null);
@@ -1454,6 +1466,7 @@ export class GPURenderer {
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    s.drawStreets(true);
     this.spawnOverlayPass.draw(cam);
     if (pe.borderStamp) this.borderStampPass.draw(cam);
     if (pe.railroad) this.railroadPass.draw(cam, zoom);
@@ -1508,13 +1521,17 @@ export class GPURenderer {
     s.drawGround(land, water);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    if (!this.settings.passEnabled.territory) return;
+    if (!this.settings.passEnabled.territory) {
+      s.drawStreets(false);
+      return;
+    }
     // Thinner than on the flat map, so the ground shows through.
     const mo = this.settings.mapOverlay;
     const alpha = mo.territoryAlpha;
     mo.territoryAlpha = alpha * TERRITORY_ALPHA_3D;
     this.territoryPass.draw(s.groundCam);
     mo.territoryAlpha = alpha;
+    s.drawStreets(false);
   }
 
   /** What the tilted camera shows, for sounds and for the map's texts. */

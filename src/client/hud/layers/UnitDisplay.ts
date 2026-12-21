@@ -6,6 +6,7 @@ import {
   STRUCTURE_BULK_STEPS,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import { pulseShieldCost } from "@openfront/engine-lib/configuration/PulseShieldRules";
 import { renderNumber } from "@openfront/engine-lib/Format";
 import { EventBus } from "@openfront/shared/EventBus";
 import { html, LitElement, nothing } from "lit";
@@ -32,6 +33,7 @@ import {
   translateText,
 } from "../../Utils";
 import { GameView } from "../../view";
+import { pulseShieldPanel } from "../PulseShieldPanel";
 import { TutorialHighlight, TutorialHighlightEvent } from "../Tutorial";
 
 /** Why a unit can or cannot be picked: no gold for it, or something it needs is missing. */
@@ -658,6 +660,18 @@ export class UnitDisplay extends LitElement implements Controller {
     tooltip.style.left = `${(left - rootBounds.left + tooltipBounds.width / 2) / zoom}px`;
   }
 
+  /** What the player's best pulse shield does, and its next level. */
+  private shieldLevels() {
+    const mine = this.game?.myPlayer()?.units(UnitType.PulseShield) ?? [];
+    const level = Math.max(0, ...mine.map((s) => s.level()));
+    const free = this.cost(UnitType.PulseShield) === 0n;
+    return pulseShieldPanel(
+      this.game.config(),
+      level,
+      free ? 0n : pulseShieldCost(level + 1),
+    );
+  }
+
   private cost(item: UnitType): Gold {
     for (const bu of this.playerBuildables ?? []) {
       if (bu.type === item) {
@@ -1243,6 +1257,9 @@ export class UnitDisplay extends LitElement implements Controller {
         <div class="p-2">
           ${translateText("build_menu.desc." + tooltip.structureKey)}
         </div>
+        ${
+          tooltip.unitType === UnitType.PulseShield ? this.shieldLevels() : null
+        }
         ${
           tooltip.unitType === UnitType.Warship && Platform.hasKeyboard
             ? html`<div

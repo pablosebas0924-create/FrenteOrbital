@@ -17,7 +17,9 @@
 import { frenteFx } from "../../FrenteFx";
 import type { GhostPreviewData, RendererConfig, UnitState } from "../../types";
 import {
+  ALIEN_STRUCTURE_TYPES,
   UT_AIRPORT,
+  UT_ALIEN_TOWER,
   UT_CITY,
   UT_DEFENSE_POST,
   UT_FACTORY,
@@ -331,11 +333,15 @@ export class StructurePass {
 
     for (const unit of units.values()) {
       if (!unit.isActive) continue;
-      let atlasIdx = this.typeToAtlasCol.get(unit.unitType);
+      let atlasIdx = ALIEN_STRUCTURE_TYPES.has(unit.unitType)
+        ? ALIEN_SPIRE_COL
+        : this.typeToAtlasCol.get(unit.unitType);
       if (atlasIdx === undefined) continue;
       if (this.alienOwners.has(unit.ownerID)) {
         atlasIdx =
-          unit.unitType === UT_SAM_LAUNCHER ? ALIEN_BEAM_COL : ALIEN_SPIRE_COL;
+          unit.unitType === UT_SAM_LAUNCHER || unit.unitType === UT_ALIEN_TOWER
+            ? ALIEN_BEAM_COL
+            : ALIEN_SPIRE_COL;
       }
 
       this.instanceBuf.ensureCapacity(count + 1);

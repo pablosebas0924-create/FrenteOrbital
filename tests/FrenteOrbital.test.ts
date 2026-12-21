@@ -464,6 +464,38 @@ describe("Frente Orbital — pulse shield, levels and random events", () => {
     expect(kinds).toContain("railgun_fire");
   });
 
+  test("each level of a pulse shield costs 1.8 times the last", () => {
+    constructionExecution(game, defender, 170, 170, UnitType.PulseShield);
+    const shield = defender.units(UnitType.PulseShield)[0];
+    const offer = () =>
+      defender
+        .buildableUnits(shield.tile(), [UnitType.PulseShield])
+        .find((b) => b.type === UnitType.PulseShield)!;
+
+    // Not enough for level 2, though it would do for a new shield.
+    defender.setGold(3_599_999n);
+    expect(defender.canUpgradeUnit(shield)).toBe(false);
+    expect(offer().canUpgrade).toBe(false);
+    expect(offer().cost).toBe(3_600_000n);
+
+    defender.setGold(3_600_000n + 6_480_000n + 5n);
+    expect(offer().canUpgrade).toBe(shield.id());
+    expect(offer().upgradeCosts!.slice(0, 2)).toEqual([
+      3_600_000n,
+      10_080_000n,
+    ]);
+    // Asked for five levels, it gets the two it can pay.
+    game.addExecution(new UpgradeStructureExecution(defender, shield.id(), 5));
+    executeTicks(game, 2);
+    expect(shield.level()).toBe(3);
+    expect(defender.gold()).toBe(5n);
+
+    // A new shield costs the same however many there are.
+    expect(game.unitInfo(UnitType.PulseShield).cost(game, defender)).toBe(
+      2_000_000n,
+    );
+  });
+
   test("structures stop at level 15", () => {
     constructionExecution(game, attacker, 20, 20, UnitType.City);
     const city = attacker.units(UnitType.City)[0];
