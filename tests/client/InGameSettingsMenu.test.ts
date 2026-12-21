@@ -21,6 +21,7 @@ import { PauseGameIntentEvent } from "../../src/client/Transport";
 import type { UserSettingModal } from "../../src/client/UserSettingModal";
 import { UserSettings } from "../../src/client/UserSettings";
 import { applyReducedMotion } from "../../src/client/utilities/ReducedMotion";
+import type { GameView } from "../../src/client/view/GameView";
 
 type TestMenu = SettingsModal & { updateComplete: Promise<unknown> };
 type TestSettings = UserSettingModal & {
@@ -366,29 +367,49 @@ describe("in-game menu opens the shared settings modal", () => {
     ]);
   });
 
-  it("shows the disabled units and host cheats with the modifiers", async () => {
-    menu.gameConfig = {
-      ...publicFfa,
-      gameType: GameType.Private,
-      difficulty: Difficulty.Easy,
-      disabledUnits: [UnitType.City, UnitType.MIRV],
-      hostCheats: { infiniteTroops: true, goldMultiplier: 3 },
-    };
+  const cheatsConfig = {
+    ...publicFfa,
+    gameType: GameType.Private,
+    difficulty: Difficulty.Easy,
+    disabledUnits: [UnitType.City, UnitType.MIRV],
+    hostCheats: { infiniteTroops: true, goldMultiplier: 3 },
+  } as GameConfig;
+  const modifierTexts = (selector: string) =>
+    [...menu.querySelectorAll(`[data-game-modifiers] ${selector} span`)].map(
+      (tag) => tag.textContent,
+    );
+  const asPlayer = (isLobbyCreator: boolean) =>
+    ({
+      config: () => ({ gameConfig: () => cheatsConfig }),
+      myPlayer: () => ({ isLobbyCreator: () => isLobbyCreator }),
+    }) as unknown as GameView;
+
+  it("shows the disabled units and host cheats to the host", async () => {
+    menu.gameConfig = cheatsConfig;
+    menu.game = asPlayer(true);
     await openMenu();
 
-    const texts = (selector: string) =>
-      [...menu.querySelectorAll(`[data-game-modifiers] ${selector} span`)].map(
-        (tag) => tag.textContent,
-      );
     expect(menu.querySelector("[data-modifier-tags]")).toBeNull();
-    expect(texts("[data-disabled-units]")).toEqual([
+    expect(modifierTexts("[data-disabled-units]")).toEqual([
       "unit_type.city",
       "unit_type.mirv",
     ]);
-    expect(texts("[data-host-cheats]")).toEqual([
+    expect(modifierTexts("[data-host-cheats]")).toEqual([
       "game_settings.infinite_troops",
       "game_settings.gold_multiplier: x3",
     ]);
+  });
+
+  it("hides the host cheats from the other players", async () => {
+    menu.gameConfig = cheatsConfig;
+    menu.game = asPlayer(false);
+    await openMenu();
+
+    expect(modifierTexts("[data-disabled-units]")).toEqual([
+      "unit_type.city",
+      "unit_type.mirv",
+    ]);
+    expect(menu.querySelector("[data-host-cheats]")).toBeNull();
   });
 
   it("leaves the modifiers out of a game without any", async () => {

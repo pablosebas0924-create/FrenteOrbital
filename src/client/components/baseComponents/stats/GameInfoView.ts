@@ -19,7 +19,6 @@ import {
   FLAT_SETTING_TAG,
   formatGameType,
   formatGameVisibility,
-  hostCheatsBox,
   lobbySettingTagText,
   MODE_BADGE_CLASS,
   notableLobbySettings,
@@ -282,16 +281,8 @@ export class GameInfoView extends LitElement {
       hasSettings ? "mt-3" : "",
       "flat",
     );
-    const hostCheats = hostCheatsBox(
-      config,
-      hasSettings || disabledUnits !== null ? "mt-3" : "",
-      "flat",
-    );
-    if (
-      settings.length === 0 &&
-      disabledUnits === null &&
-      hostCheats === null
-    ) {
+    // Host cheats are secret (the game record is public), so they never show.
+    if (settings.length === 0 && disabledUnits === null) {
       return nothing;
     }
 
@@ -301,7 +292,6 @@ export class GameInfoView extends LitElement {
         class="border-t border-white/10 bg-black/15 p-4 sm:p-5"
       >
         ${this.renderSettingsTags(settings)} ${disabledUnits ?? nothing}
-        ${hostCheats ?? nothing}
       </div>
     `;
   }

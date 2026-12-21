@@ -2178,6 +2178,10 @@ export class GameServer {
     // Goes out over the unauthenticated /api/game/:id route and the per-second
     // lobby_info broadcast, so strip secrets (see sanitizeConfigForWire).
     const gameConfig = sanitizeConfigForWire(this.gameConfig);
+    // Host cheats are secret: other players must not see them in the lobby.
+    // The host's own modal keeps its own copy, and the start message still
+    // carries them (the simulation needs them on every client).
+    delete gameConfig.hostCheats;
     const active = this.clients.active();
     const previewTeams =
       this.stage !== "started" && !this.gameConfig.anonymizeNames

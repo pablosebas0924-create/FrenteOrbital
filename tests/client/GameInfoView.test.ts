@@ -475,7 +475,7 @@ describe("GameInfoView", () => {
     });
   });
 
-  it("renders host cheats alongside settings and disabled units when present", async () => {
+  it("never shows the host cheats, which are secret", async () => {
     const session = makeSession("cheats-game", GameMapType.Montreal);
     session.info.config.infiniteGold = true;
     session.info.config.disabledUnits = [UnitType.AtomBomb];
@@ -485,14 +485,13 @@ describe("GameInfoView", () => {
 
     await waitForRender(view, () => {
       expect(view!.querySelector("[data-game-modifiers]")).not.toBeNull();
-      const cheatsEl = view!.querySelector("[data-host-cheats]");
-      expect(cheatsEl).not.toBeNull();
-      expect(cheatsEl!.classList.contains("mt-3")).toBe(true);
-      expect(view!.textContent).toContain("game_settings.infinite_troops");
+      expect(view!.querySelector("[data-disabled-units]")).not.toBeNull();
+      expect(view!.querySelector("[data-host-cheats]")).toBeNull();
+      expect(view!.textContent).not.toContain("game_settings.infinite_troops");
     });
   });
 
-  it("renders modifiers container when host cheats are the only modifier", async () => {
+  it("leaves the modifiers out when host cheats are the only modifier", async () => {
     const session = makeSession("cheats-only-game", GameMapType.Montreal);
     session.info.config.bots = 400;
     session.info.config.nations = 0;
@@ -502,14 +501,10 @@ describe("GameInfoView", () => {
     view = mountView("cheats-only-game");
 
     await waitForRender(view, () => {
-      expect(view!.querySelector("[data-game-modifiers]")).not.toBeNull();
-      const cheatsEl = view!.querySelector("[data-host-cheats]");
-      expect(cheatsEl).not.toBeNull();
-      expect(cheatsEl!.classList.contains("mt-3")).toBe(false);
-      expect(view!.querySelector("[data-disabled-units]")).toBeNull();
-      expect(view!.querySelector("[data-modifier-tags]")).toBeNull();
-      expect(view!.textContent).toContain("game_settings.infinite_gold");
+      expect(view!.querySelector("[data-game-summary]")).not.toBeNull();
     });
+    expect(view!.querySelector("[data-game-modifiers]")).toBeNull();
+    expect(view!.querySelector("[data-host-cheats]")).toBeNull();
   });
 
   it("does not render modifiers container when there are none", async () => {

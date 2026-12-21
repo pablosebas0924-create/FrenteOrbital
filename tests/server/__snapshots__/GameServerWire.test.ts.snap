@@ -1798,7 +1798,6 @@ exports[`GameServer wire transcript > matches the golden transcript for a script
       "gameMapSize": "Normal",
       "gameMode": "Free For All",
       "gameType": "Private",
-      "hostCheats": undefined,
       "infiniteGold": false,
       "infiniteTroops": false,
       "instantBuild": false,

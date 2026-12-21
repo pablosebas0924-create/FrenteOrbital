@@ -348,7 +348,14 @@ export class SettingsModal extends LitElement implements Controller {
   }
 
   private getModifierData() {
-    const c = this.gameConfig ?? this.game?.config().gameConfig() ?? null;
+    const raw = this.gameConfig ?? this.game?.config().gameConfig() ?? null;
+    // Host cheats are secret: only the host sees them.
+    const c =
+      raw !== null &&
+      raw.hostCheats !== undefined &&
+      this.game?.myPlayer()?.isLobbyCreator() !== true
+        ? { ...raw, hostCheats: undefined }
+        : raw;
     if (c === null) {
       return {
         c: null,

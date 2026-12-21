@@ -183,6 +183,15 @@ describe("GameServer listing", () => {
     expect(pub.gameInfo().listed).toBeUndefined();
   });
 
+  it("keeps host cheats out of gameInfo, but still applies them", () => {
+    const game = makeGame("g", CREATOR, {
+      hostCheats: { infiniteGold: true },
+    });
+    expect(game.gameInfo().gameConfig).not.toHaveProperty("hostCheats");
+    expect(game.hasHostCheats()).toBe(true);
+    expect(game.gameConfig.hostCheats).toEqual({ infiniteGold: true });
+  });
+
   describe("getListingEligibilityError", () => {
     it("returns null for a valid, private lobby with no cheats or whitelist", () => {
       const game = makeGame();
