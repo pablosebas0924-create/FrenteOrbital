@@ -9,6 +9,7 @@
  */
 
 import type { Config } from "@openfront/engine-lib/configuration/Config";
+import { view3d } from "../../../three/View3D";
 import type {
   AttackRingInput,
   ConquestFx,
@@ -150,6 +151,14 @@ export class FxPass {
     const y = (unit.pos - x) / this.mapW;
 
     const nukeRadius = nukeExplosionRadius(this.settings.fx, typeName);
+    // The 3D view blows things up itself; only the ground ring is drawn here.
+    if (view3d.active) {
+      if (nukeRadius === undefined) return;
+      if (unit.reachedTarget) {
+        this.shockwavePass.pushNukeShockwave(x, y, nukeRadius, unit.explosion);
+      }
+      return;
+    }
     if (nukeRadius !== undefined) {
       if (unit.reachedTarget) {
         this.spritePass.spawnFxForUnit(unit, now);
@@ -167,6 +176,7 @@ export class FxPass {
   }
 
   applyRailroadDust(tileRefs: number[]): void {
+    if (view3d.active) return;
     this.spritePass.applyRailroadDust(tileRefs);
   }
 
@@ -186,6 +196,16 @@ export class FxPass {
     this.spritePass.tick();
     this.shockwavePass.tick();
     this.attackRingPass.tick();
+  }
+
+  /** The 3D view: what lies on the ground, and what stands on it. */
+  drawFlat(cameraMatrix: Float32Array, zoom: number): void {
+    this.shockwavePass.draw(cameraMatrix);
+    this.attackRingPass.draw(cameraMatrix, zoom);
+  }
+
+  drawStanding(cameraMatrix: Float32Array): void {
+    this.spritePass.draw(cameraMatrix);
   }
 
   draw(cameraMatrix: Float32Array, zoom: number): void {

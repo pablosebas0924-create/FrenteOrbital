@@ -110,6 +110,16 @@ export class MapLayerPass {
   // Public API
   // ------------------------------------------------------------------
 
+  /** The layer's picture, for the 3D view's ground. */
+  get texture(): WebGLTexture {
+    return this.layerTex;
+  }
+
+  /** Tiles nukes burnt off the layer (R8UI), or null if it can't burn. */
+  get destroyedTexture(): WebGLTexture | null {
+    return this.nukeable ? this.destroyedTex : null;
+  }
+
   /** Show/hide this layer (driven by graphics settings). */
   setVisible(visible: boolean): void {
     this._visible = visible;

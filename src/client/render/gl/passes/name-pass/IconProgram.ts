@@ -12,6 +12,7 @@ import type { RenderSettings } from "../../RenderSettings";
 import iconFragSrc from "../../shaders/name/icon.frag.glsl?raw";
 import iconVertSrc from "../../shaders/name/icon.vert.glsl?raw";
 import { createProgram } from "../../utils/GlUtils";
+import { applyStand, withStand } from "../../utils/Stand";
 import type { FlagAtlasArray } from "./FlagAtlasArray";
 import { FLAG_CELL_H, FLAG_CELL_W } from "./FlagAtlasArray";
 import type { ParsedAtlas } from "./Types";
@@ -55,7 +56,12 @@ export class IconProgram {
     this.flagAtlas = flagAtlas;
     this.maxPlayers = maxPlayers;
 
-    this.program = createProgram(gl, iconVertSrc, iconFragSrc, "IconProgram");
+    this.program = createProgram(
+      gl,
+      withStand(iconVertSrc),
+      iconFragSrc,
+      "IconProgram",
+    );
     gl.useProgram(this.program);
 
     // Texture unit bindings
@@ -158,6 +164,7 @@ export class IconProgram {
     const ns = settings.name;
     gl.useProgram(this.program);
 
+    applyStand(gl, this.program);
     gl.uniformMatrix3fv(this.uCamera, false, cameraMatrix);
     gl.uniform1f(this.uTime, performance.now() / 1000);
     gl.uniform1f(this.uLerpSpeed, ns.lerpSpeed);

@@ -47,8 +47,11 @@ bool inEMZone(vec2 p) {
 }
 
 
+//SMOOTH
+
 void main() {
-  ivec2 tc = ivec2(floor(vWorldPos));
+  float hold;
+  ivec2 tc = smoothTile(vWorldPos, uint(OWNER_MASK) | (1u << FALLOUT_BIT), hold);
   if (tc.x < 0 || tc.y < 0 || tc.x >= int(uMapSize.x) || tc.y >= int(uMapSize.y))
     discard;
 
@@ -62,12 +65,17 @@ void main() {
   // Renders for owned tiles too so the player's territory color can't bleed
   // through dim/transparent spots in the fallout bloom above.
   if (fallout) {
-    vec2 tcMod = mod(vec2(tc), 6.2831853);
+    // The 3D view chars the ground instead, in finer grain.
+    vec2 tcMod = mod(uSmooth > 0.5 ? floor(vWorldPos * 3.0) : vec2(tc), 6.2831853);
     float h = fract(sin(tcMod.x * 12.9898 + tcMod.y * 78.233) * 43758.5453);
     float noise = uStaleNukeBase + h * uStaleNukeVariation;
     vec3 ground = inEMZone(vec2(tc) + 0.5)
       ? vec3(0.06, 0.16, 0.32) + vec3(0.3, 0.6, 1.0) * noise
       : uStaleNukeColor + vec3(noise);
+    if (uSmooth > 0.5 && !inEMZone(vec2(tc) + 0.5)) {
+      fragColor = vec4(vec3(0.10, 0.09, 0.08) + noise * 0.12, 0.78);
+      return;
+    }
     fragColor = vec4(ground, uStaleNukeAlpha);
     return;
   }

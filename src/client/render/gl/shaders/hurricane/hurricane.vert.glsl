@@ -19,7 +19,7 @@ void main() {
   vec2 local = (aPos - 0.5) * 2.0;
   vec2 world = aStorm.xy + local * reach;
   vec3 clip = uCamera * vec3(world, 1.0);
-  gl_Position = vec4(clip.xy, 0.0, 1.0);
+  gl_Position = vec4(clip.xy, 0.0, clip.z);
   vLocal = local;
   vStorm = aStorm;
   vSeed = aSeed;

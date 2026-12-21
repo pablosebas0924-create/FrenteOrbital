@@ -12,6 +12,8 @@ uniform vec4 uFxWorld[FX_TYPE_COUNT]; // worldW, worldH, 0, 0
 out vec2  vAtlasUV;
 flat out float vAlpha;
 
+//STAND
+
 void main() {
   int type = int(aInstPos.z + 0.5);
   float frameIdx = floor(aInstFlags.x + 0.5);
@@ -23,8 +25,7 @@ void main() {
   vec2 center = vec2(aInstPos.x + 0.5, aInstPos.y + 0.5);
   vec2 worldPos = center + (aPos - 0.5) * vec2(world.x, world.y);
 
-  vec3 clip = uCamera * vec3(worldPos, 1.0);
-  gl_Position = vec4(clip.xy, 0.0, 1.0);
+  gl_Position = stand(center, worldPos);
 
   float u = (frameIdx + aPos.x) * uv.z;
   float v = uv.x + aPos.y * uv.y;

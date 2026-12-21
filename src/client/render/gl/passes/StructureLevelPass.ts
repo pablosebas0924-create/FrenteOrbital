@@ -29,6 +29,7 @@ import {
 import { DynamicInstanceBuffer } from "../DynamicBuffer";
 import type { RenderSettings } from "../RenderSettings";
 import { createProgram } from "../utils/GlUtils";
+import { applyStand, standing, withStand } from "../utils/Stand";
 import type { GlyphTables } from "./name-pass/AtlasData";
 import { buildGlyphTables, parseAtlasData } from "./name-pass/AtlasData";
 import { buildGlyphMetricsTex } from "./name-pass/DataTextures";
@@ -216,7 +217,12 @@ export class StructureLevelPass {
     };
 
     // Compile shaders
-    this.program = createProgram(gl, vertSrc, fragSrc, "StructureLevelPass");
+    this.program = createProgram(
+      gl,
+      withStand(vertSrc),
+      fragSrc,
+      "StructureLevelPass",
+    );
 
     // Texture unit bindings
     gl.useProgram(this.program);
@@ -381,6 +387,7 @@ export class StructureLevelPass {
     const sl = this.settings.structureLevel;
 
     gl.useProgram(this.program);
+    applyStand(gl, this.program);
     gl.uniformMatrix3fv(this.uCamera, false, cameraMatrix);
     gl.uniform1f(this.uZoom, zoom);
     gl.uniform1f(this.uIconSize, ss.iconSize);
@@ -392,8 +399,9 @@ export class StructureLevelPass {
     gl.uniform1f(this.uBase, font.base);
     gl.uniform1f(this.uDistRange, font.distanceRange);
     gl.uniform1f(this.uOutlineWidth, sl.outlineWidth);
-    gl.uniform1f(this.uLevelScale, sl.scale);
-    gl.uniform1f(this.uLevelOffsetY, sl.offsetY);
+    gl.uniform1f(this.uLevelScale, standing() ? sl.scale * 0.5 : sl.scale);
+    // In 3D the number goes at the foot of the building, not over its roofs.
+    gl.uniform1f(this.uLevelOffsetY, standing() ? -1.95 : sl.offsetY);
     gl.uniform1i(this.uHighlightMask, this.highlightMask);
     gl.uniform1f(this.uHighlightDimAlpha, ss.highlightDimAlpha);
     gl.uniform1i(this.uClassic, classic ? 1 : 0);

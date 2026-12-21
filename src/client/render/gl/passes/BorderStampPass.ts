@@ -13,6 +13,7 @@ import { TILE_DEFINES } from "../utils/TileCodec";
 
 import borderStampFragSrc from "../shaders/day-night/border-stamp.frag.glsl?raw";
 import borderStampVertSrc from "../shaders/day-night/border-stamp.vert.glsl?raw";
+import { applySmoothTile, withSmoothTile } from "../utils/SmoothTile";
 
 export class BorderStampPass {
   private gl: WebGL2RenderingContext;
@@ -61,7 +62,7 @@ export class BorderStampPass {
     this.program = createProgram(
       gl,
       borderStampVertSrc,
-      shaderSrc(borderStampFragSrc, {
+      shaderSrc(withSmoothTile(borderStampFragSrc), {
         PALETTE_SIZE: getPaletteSize(),
         ...TILE_DEFINES,
       }),
@@ -124,6 +125,7 @@ export class BorderStampPass {
     const mo = this.settings.mapOverlay;
 
     gl.useProgram(this.program);
+    applySmoothTile(gl, this.program);
     gl.uniformMatrix3fv(this.uCam, false, cameraMatrix);
     gl.uniform2f(this.uMapSize, this.mapW, this.mapH);
     gl.uniform1ui(this.uHighlightOwner, this.highlightOwner);

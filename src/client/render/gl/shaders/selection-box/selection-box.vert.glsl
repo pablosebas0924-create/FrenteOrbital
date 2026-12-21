@@ -18,5 +18,5 @@ void main() {
   vWorld = uCenter + 0.5 + local * r;
 
   vec3 clip = uCamera * vec3(vWorld, 1.0);
-  gl_Position = vec4(clip.xy, 0.0, 1.0);
+  gl_Position = vec4(clip.xy, 0.0, clip.z);
 }

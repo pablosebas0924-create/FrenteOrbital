@@ -1,5 +1,7 @@
+import type { Cell } from "@openfront/engine-api/game/GameTypes";
 import { EventBus } from "@openfront/shared/EventBus";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { view3d } from "../../src/client/render/three/View3D";
 import {
   GOTO_INTERVAL_MS,
   GoToPositionEvent,
@@ -101,6 +103,56 @@ describe("TransformHandler", () => {
       vi.advanceTimersByTime(GOTO_INTERVAL_MS * 5);
       expect(handler.offsetX).toBe(x);
       expect(handler.offsetY).toBe(y);
+    });
+  });
+
+  describe("in the 3D view", () => {
+    const sized = () => {
+      const { handler, eventBus } = makeHandler();
+      vi.spyOn(handler, "boundingRect").mockReturnValue({
+        left: 0,
+        top: 0,
+        width: 1200,
+        height: 800,
+      } as DOMRect);
+      handler.override(-100, -100, 4);
+      return { handler, eventBus };
+    };
+
+    beforeEach(() => {
+      view3d.active = true;
+      view3d.heightAt = (x) => (x > 230 ? 3 : 0);
+    });
+    afterEach(() => {
+      view3d.active = false;
+      view3d.heightAt = () => 0;
+    });
+
+    it("goes from the screen to the map and back", () => {
+      const { handler } = sized();
+      const w = handler.screenToWorldCoordinatesFloat(300, 620);
+      const s = handler.worldToScreenCoordinates(w as Cell);
+      expect(s.x).toBeCloseTo(300, 0);
+      expect(s.y).toBeCloseTo(620, 0);
+    });
+
+    it("zooms towards the cursor", () => {
+      const { handler } = sized();
+      const before = handler.screenToWorldCoordinatesFloat(420, 500);
+      handler.onZoom({ x: 420, y: 500, delta: -150 } as any);
+      const after = handler.screenToWorldCoordinatesFloat(420, 500);
+      expect(handler.scale).toBeGreaterThan(4);
+      expect(after.x).toBeCloseTo(before.x, 1);
+      expect(after.y).toBeCloseTo(before.y, 1);
+    });
+
+    it("moves the ground with the hand when dragged", () => {
+      const { handler } = sized();
+      const at = handler.screenToWorldCoordinatesFloat(600, 400);
+      handler.onMove({ deltaX: 40, deltaY: 30 } as any);
+      const now = handler.screenToWorldCoordinatesFloat(640, 430);
+      expect(now.x).toBeCloseTo(at.x, 0);
+      expect(now.y).toBeCloseTo(at.y, 0);
     });
   });
 });

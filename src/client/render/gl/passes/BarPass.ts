@@ -1,4 +1,5 @@
 import { frenteFx } from "../../FrenteFx";
+import { FLIGHT_HEIGHT, view3d } from "../../three/View3D";
 /**
  * BarPass — instanced health/progress bars and warship veterancy pips.
  *
@@ -18,7 +19,9 @@ import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { maxHealthWithVeterancy } from "@openfront/engine-lib/game/Veterancy";
 import type { RendererConfig, UnitState } from "../../types";
 import {
+  UT_CARGO_PLANE,
   UT_EM_FIELD,
+  UT_FIGHTER,
   UT_MISSILE_SILO,
   UT_RAILGUN,
   UT_SAM_LAUNCHER,
@@ -26,6 +29,7 @@ import {
 } from "../../types";
 import type { RenderSettings } from "../RenderSettings";
 import { createProgram } from "../utils/GlUtils";
+import { applyStand, standing, withStand } from "../utils/Stand";
 
 import barFragSrc from "../shaders/bar/bar.frag.glsl?raw";
 import barVertSrc from "../shaders/bar/bar.vert.glsl?raw";
@@ -40,6 +44,14 @@ const BYTES_PER_INSTANCE = FLOATS_PER_INSTANCE * 4;
 // ---------------------------------------------------------------------------
 // BarPass
 // ---------------------------------------------------------------------------
+
+/** In the 3D view an aircraft's bar follows it up: this many tiles north. */
+function barLift(unitType: string): number {
+  if (!view3d.active) return 0;
+  const h =
+    unitType === UT_FIGHTER || unitType === UT_CARGO_PLANE ? FLIGHT_HEIGHT : 0;
+  return h * view3d.skew;
+}
 
 export class BarPass {
   private gl: WebGL2RenderingContext;
@@ -87,7 +99,12 @@ export class BarPass {
     this.veterancyHealthBonus = config.warshipVeterancyHealthBonus();
 
     // --- Shader program ---
-    this.program = createProgram(gl, barVertSrc, barFragSrc, "BarPass");
+    this.program = createProgram(
+      gl,
+      withStand(barVertSrc),
+      barFragSrc,
+      "BarPass",
+    );
     this.uCamera = gl.getUniformLocation(this.program, "uCamera")!;
     this.uBarSize = gl.getUniformLocation(this.program, "uBarSize")!;
     this.uBarOffset = gl.getUniformLocation(this.program, "uBarOffset")!;
@@ -194,9 +211,13 @@ export class BarPass {
     const b = this.settings.bar;
 
     gl.useProgram(this.program);
+    applyStand(gl, this.program);
     gl.uniformMatrix3fv(this.uCamera, false, cameraMat);
     gl.uniform1f(this.uSolid, 0); // health/progress bars use the colored path
-    gl.uniform1f(this.uBorderWidth, b.borderWidth);
+    // Standing up in the 3D view they are slimmer than flat on the map.
+    const thin = standing() ? 0.45 : 1;
+    const wide = standing() ? 0.75 : 1;
+    gl.uniform1f(this.uBorderWidth, b.borderWidth * thin);
     gl.uniform3f(this.uThresholds, b.threshold1, b.threshold2, b.threshold3);
     gl.uniform3f(this.uColorRed, b.colorRedR, b.colorRedG, b.colorRedB);
     gl.uniform3f(
@@ -216,8 +237,12 @@ export class BarPass {
 
     // Health bars
     if (this.healthCount > 0) {
-      gl.uniform2f(this.uBarSize, b.healthBarW, b.healthBarH);
-      gl.uniform2f(this.uBarOffset, -b.healthBarW / 2, b.healthBarOffsetY);
+      gl.uniform2f(this.uBarSize, b.healthBarW * wide, b.healthBarH * thin);
+      gl.uniform2f(
+        this.uBarOffset,
+        (-b.healthBarW * wide) / 2,
+        b.healthBarOffsetY,
+      );
       gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuf);
       gl.bufferSubData(
         gl.ARRAY_BUFFER,
@@ -229,8 +254,12 @@ export class BarPass {
 
     // Progress bars
     if (this.progressCount > 0) {
-      gl.uniform2f(this.uBarSize, b.progressBarW, b.progressBarH);
-      gl.uniform2f(this.uBarOffset, -b.progressBarW / 2, b.progressBarOffsetY);
+      gl.uniform2f(this.uBarSize, b.progressBarW * wide, b.progressBarH * thin);
+      gl.uniform2f(
+        this.uBarOffset,
+        (-b.progressBarW * wide) / 2,
+        b.progressBarOffsetY,
+      );
       gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuf);
       gl.bufferSubData(
         gl.ARRAY_BUFFER,
@@ -278,7 +307,8 @@ export class BarPass {
     if (this.healthCount >= this.maxBars) return;
     const off = this.healthCount * FLOATS_PER_INSTANCE;
     this.healthData[off] = unit.pos % this.mapW;
-    this.healthData[off + 1] = (unit.pos - this.healthData[off]) / this.mapW;
+    this.healthData[off + 1] =
+      (unit.pos - this.healthData[off]) / this.mapW - barLift(unit.unitType);
     this.healthData[off + 2] = progress;
     this.healthCount++;
   }

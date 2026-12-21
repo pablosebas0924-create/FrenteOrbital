@@ -16,6 +16,7 @@ import type { RenderSettings } from "../../RenderSettings";
 import statusFragSrc from "../../shaders/name/status-icon.frag.glsl?raw";
 import statusVertSrc from "../../shaders/name/status-icon.vert.glsl?raw";
 import { createProgram } from "../../utils/GlUtils";
+import { applyStand, withStand } from "../../utils/Stand";
 import type { FlagAtlasArray } from "./FlagAtlasArray";
 import type { ParsedAtlas } from "./Types";
 
@@ -59,7 +60,7 @@ export class StatusIconProgram {
 
     this.program = createProgram(
       gl,
-      statusVertSrc,
+      withStand(statusVertSrc),
       statusFragSrc,
       "StatusIconProgram",
     );
@@ -171,6 +172,7 @@ export class StatusIconProgram {
     const ns = settings.name;
     gl.useProgram(this.program);
 
+    applyStand(gl, this.program);
     gl.uniformMatrix3fv(this.uCamera, false, cameraMatrix);
     gl.uniform1f(this.uTime, performance.now() / 1000);
     gl.uniform1f(this.uLerpSpeed, ns.lerpSpeed);

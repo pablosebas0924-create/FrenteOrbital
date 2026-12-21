@@ -77,7 +77,7 @@ void main() {
   vec2 worldPos = center + (aPos - 0.5) * 2.0 * extent;
 
   vec3 clip = uCamera * vec3(worldPos, 1.0);
-  gl_Position = vec4(clip.xy, 0.0, 1.0);
+  gl_Position = vec4(clip.xy, 0.0, clip.z);
 
   // vLocalPos stays normalized to the ring radius (dist 1.0 = radius r), so
   // scale by extent/r instead of the fixed margin.

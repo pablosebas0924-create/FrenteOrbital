@@ -22,6 +22,8 @@ out vec2 vUV;
 flat out int vBoxType; // 0=name, 1=flag, 2=center
 flat out vec4 vColor;
 
+//STAND
+
 void main() {
   // 3 debug boxes per player: 0=name, 1=flag, 2=center crosshair
   int playerIdx = gl_InstanceID / 3;
@@ -103,6 +105,5 @@ void main() {
   vUV = aPos;
   vBoxType = boxType;
   vec2 worldPos = mix(boxMin, boxMax, aPos);
-  vec3 clip = uCamera * vec3(worldPos, 1.0);
-  gl_Position = vec4(clip.xy, 0.0, 1.0);
+  gl_Position = stand(vec2(wx, wy), worldPos);
 }

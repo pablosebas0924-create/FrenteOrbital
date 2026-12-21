@@ -39,6 +39,8 @@ flat out int vIconType;  // 0 = flag, 1 = emoji, -1 = discard
 flat out int vFlagLayer; // valid when vIconType == 0
 out float vHoverAlpha;
 
+//STAND
+
 void main() {
   // Decode instance ID → playerIdx + iconType (0=flag, 1=emoji)
   int playerIdx = gl_InstanceID / 2;
@@ -170,8 +172,7 @@ void main() {
   vec2 worldPos = iconOrigin + aPos * vec2(iconW, iconH);
 
   // Camera transform
-  vec3 clip = uCamera * vec3(worldPos, 1.0);
-  gl_Position = vec4(clip.xy, 0.0, 1.0);
+  gl_Position = stand(vec2(wx, wy), worldPos);
 
   vIconType = iconType;
 }

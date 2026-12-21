@@ -232,16 +232,35 @@ export function toTarget(
 }
 
 /**
- * Bind the screen (default framebuffer), set viewport, run draw callback.
+ * Where "the screen" is. The 3D view draws the flat map into its own picture
+ * first and points the passes there; null is the canvas itself.
  */
+let output: { fbo: WebGLFramebuffer; w: number; h: number } | null = null;
+
+export function setOutput(
+  target: { fbo: WebGLFramebuffer; w: number; h: number } | null,
+): void {
+  output = target;
+}
+
+/** Bind the current output (the canvas, or the 3D view's ground picture). */
+export function bindOutput(
+  gl: WebGL2RenderingContext,
+  w: number,
+  h: number,
+): void {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, output?.fbo ?? null);
+  gl.viewport(0, 0, output?.w ?? w, output?.h ?? h);
+}
+
+/** Draw to the current output, with the given canvas size. */
 export function toScreen(
   gl: WebGL2RenderingContext,
   w: number,
   h: number,
   draw: () => void,
 ): void {
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.viewport(0, 0, w, h);
+  bindOutput(gl, w, h);
   draw();
 }
 

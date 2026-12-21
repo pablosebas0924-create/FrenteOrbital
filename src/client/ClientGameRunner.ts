@@ -714,6 +714,9 @@ function createWebGLView(
     trackGLInit("ok", "");
   }
 
+  // Frente Orbital: the 3D view (players can turn it off in the settings).
+  view.enable3D();
+
   (window as unknown as { __webglView?: unknown }).__webglView = view;
 
   return { view, glCanvas, cachedWebGLFrameCallback };

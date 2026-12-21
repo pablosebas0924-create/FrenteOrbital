@@ -15,6 +15,7 @@
 import type { RenderSettings } from "../RenderSettings";
 import { getPaletteSize } from "../utils/ColorUtils";
 import { createMapQuad, createProgram, shaderSrc } from "../utils/GlUtils";
+import { applySmoothTile, withSmoothTile } from "../utils/SmoothTile";
 import { FALLOUT_BIT, OWNER_MASK, TILE_DEFINES } from "../utils/TileCodec";
 
 import overlayVertSrc from "../shaders/map-overlay/overlay.vert.glsl?raw";
@@ -142,7 +143,7 @@ export class TerritoryPass {
     this.program = createProgram(
       gl,
       overlayVertSrc,
-      shaderSrc(territoryFragSrc, {
+      shaderSrc(withSmoothTile(territoryFragSrc), {
         PALETTE_SIZE: getPaletteSize(),
         ...TILE_DEFINES,
       }),
@@ -437,6 +438,7 @@ export class TerritoryPass {
     const mo = this.settings.mapOverlay;
 
     gl.useProgram(this.program);
+    applySmoothTile(gl, this.program);
     gl.uniformMatrix3fv(this.uCamera, false, cameraMatrix);
     gl.uniform2f(this.uMapSize, this.mapW, this.mapH);
     gl.uniform1i(this.uAltView, this.altView ? 1 : 0);

@@ -9,6 +9,7 @@ import type { RenderSettings } from "../../RenderSettings";
 import debugBoxFragSrc from "../../shaders/name/debug-box.frag.glsl?raw";
 import debugBoxVertSrc from "../../shaders/name/debug-box.vert.glsl?raw";
 import { createProgram } from "../../utils/GlUtils";
+import { applyStand, withStand } from "../../utils/Stand";
 import type { ParsedAtlas } from "./Types";
 
 // Must match FLAG_CELL_W / FLAG_CELL_H in FlagAtlasArray.ts.
@@ -40,7 +41,7 @@ export class DebugProgram {
 
     this.program = createProgram(
       gl,
-      debugBoxVertSrc,
+      withStand(debugBoxVertSrc),
       debugBoxFragSrc,
       "DebugProgram",
     );
@@ -83,6 +84,7 @@ export class DebugProgram {
     const ns = settings.name;
     gl.useProgram(this.program);
 
+    applyStand(gl, this.program);
     gl.uniformMatrix3fv(this.uCamera, false, cameraMatrix);
     gl.uniform1f(this.uTime, performance.now() / 1000);
     gl.uniform1f(this.uLerpSpeed, ns.lerpSpeed);

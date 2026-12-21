@@ -37,6 +37,7 @@ import type { RenderSettings } from "./RenderSettings";
 
 export class MapRenderer {
   private renderer: GPURenderer | null = null;
+  private wants3D = false;
   private resizeObs: ResizeObserver | null = null;
   // Stored layer data for context-restore re-creation.
   private storedLayers: MapLayer[] = [];
@@ -98,10 +99,17 @@ export class MapRenderer {
       this.raf,
       this.caf,
     );
+    if (this.wants3D) this.renderer.enable3D();
 
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width > 0) this.renderer.resize(rect.width, rect.height);
   };
+
+  /** Use the 3D view in this game (the player's setting turns it on or off). */
+  enable3D(): void {
+    this.wants3D = true;
+    this.renderer?.enable3D();
+  }
 
   private handleContextLost = (e: Event) => {
     // preventDefault is what asks the browser to restore the context. Disposal

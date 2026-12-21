@@ -18,6 +18,7 @@ const BLOOM_TILE_SCALE = 8;
 
 import type { RenderSettings } from "../RenderSettings";
 import {
+  bindOutput,
   createFullscreenQuad,
   createMapQuad,
   createProgram,
@@ -383,8 +384,7 @@ export class FalloutBloomPass {
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
     // --- 3. Composite: camera-projected map quad → screen ---
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, cw, ch);
+    bindOutput(gl, cw, ch);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 

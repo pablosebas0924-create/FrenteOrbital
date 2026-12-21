@@ -11,6 +11,7 @@
 
 import { deviceProfile } from "../../../DeviceProfile";
 import { frenteFx } from "../../FrenteFx";
+import { view3d } from "../../three/View3D";
 import type { UnitState } from "../../types";
 import { UT_RAILGUN_SHOT } from "../../types";
 import { createProgram } from "../utils/GlUtils";
@@ -169,6 +170,8 @@ export class LightningPass {
 
   /** Wildfires: flickering flame tongues over the burning ground. */
   private drawFires(now: number, px: number): void {
+    // The 3D view burns with real flames and smoke.
+    if (view3d.active) return;
     const FIRE = 8;
     for (const f of frenteFx.fires) {
       const n = detail(Math.max(8, Math.floor(f.radius * 2.2)));
@@ -204,6 +207,7 @@ export class LightningPass {
 
   /** Volcanic ash: slow dark puffs drifting over the no-fly zone. */
   private drawAsh(now: number, px: number): void {
+    if (view3d.active) return;
     const ASH = 14;
     for (const c of frenteFx.ash) {
       const rand = mulberry(c.id * 37 + 3);

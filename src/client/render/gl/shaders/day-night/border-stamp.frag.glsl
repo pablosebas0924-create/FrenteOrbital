@@ -20,8 +20,11 @@ uniform vec3 uFriendlyTint;
 in vec2 vWorldPos;
 out vec4 fragColor;
 
+//SMOOTH
+
 void main() {
-  ivec2 tc = ivec2(floor(vWorldPos));
+  float hold;
+  ivec2 tc = smoothTile(vWorldPos, uint(OWNER_MASK), hold);
   if (tc.x < 0 || tc.y < 0 || tc.x >= int(uMapSize.x) || tc.y >= int(uMapSize.y)) discard;
 
   uint raw = texelFetch(uTileTex, tc, 0).r;
@@ -56,11 +59,14 @@ void main() {
       }
       // Defense bonus: checkerboard darken (applied AFTER tint, matching game)
       if (defense) {
-        bool checker = ((tc.x + tc.y) & 1) == 1;
+        bool checker = uSmooth > 0.5
+          ? fract((vWorldPos.x + vWorldPos.y) * 0.5) > 0.5
+          : ((tc.x + tc.y) & 1) == 1;
         if (checker) bc *= uDefenseCheckerDarken;
       }
     }
-    fragColor = vec4(bc, 1.0);
+    float edge = uSmooth > 0.5 ? 1.0 - smoothstep(0.8, 0.92, hold) : 1.0;
+    fragColor = vec4(bc, edge);
     return;
   }
 

@@ -18,5 +18,5 @@ void main() {
 
   // Offset in screen pixels → NDC
   vec2 pixelToNDC = 2.0 / uViewport;
-  gl_Position = vec4(clip.xy + vLocal * uHalfSize * pixelToNDC, 0.0, 1.0);
+  gl_Position = vec4(clip.xy + vLocal * uHalfSize * pixelToNDC * clip.z, 0.0, clip.z);
 }

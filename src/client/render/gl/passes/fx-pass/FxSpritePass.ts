@@ -20,6 +20,7 @@ import {
 import { DynamicInstanceBuffer } from "../../DynamicBuffer";
 import type { RenderSettings } from "../../RenderSettings";
 import { createProgram, shaderSrc } from "../../utils/GlUtils";
+import { applyStand, withStand } from "../../utils/Stand";
 import { nukeExplosionRadius } from "./FxSettings";
 
 import { assetUrl } from "@openfront/shared/AssetUrls";
@@ -208,7 +209,7 @@ export class FxSpritePass {
 
     this.program = createProgram(
       gl,
-      shaderSrc(spriteVertSrc, { FX_TYPE_COUNT }),
+      shaderSrc(withStand(spriteVertSrc), { FX_TYPE_COUNT }),
       spriteFragSrc,
       "FxSpritePass",
     );
@@ -514,6 +515,7 @@ export class FxSpritePass {
     if (this.spriteCount === 0 || !this.atlasReady) return;
     const gl = this.gl;
     gl.useProgram(this.program);
+    applyStand(gl, this.program);
     gl.uniformMatrix3fv(this.uCamera, false, cameraMatrix);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);

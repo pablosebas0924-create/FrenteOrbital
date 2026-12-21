@@ -6,6 +6,15 @@ import {
   ZOOM_DELTA_DIVISOR,
   ZoomEvent,
 } from "./InputHandler";
+import {
+  createProjection,
+  pickGround,
+  project,
+  Projection3D,
+  toNdc,
+  unproject,
+  view3d,
+} from "./render/three/View3D";
 import { GameView, PlayerView, UnitView } from "./view";
 
 export class GoToPlayerEvent implements GameEvent {
@@ -41,6 +50,8 @@ export class TransformHandler {
   private targetScale: number | null = null;
   private intervalID: NodeJS.Timeout | null = null;
   private changed = false;
+
+  private proj: Projection3D = createProjection();
 
   constructor(
     private game: GameView,
@@ -86,6 +97,38 @@ export class TransformHandler {
     this.changed = false;
   }
 
+  /** Map position at the middle of the canvas. */
+  private center(): { x: number; y: number } {
+    const { width, height } = this.boundingRect();
+    return {
+      x:
+        this.offsetX +
+        this.game.width() / 2 +
+        (width - this.game.width()) / (2 * this.scale),
+      y:
+        this.offsetY +
+        this.game.height() / 2 +
+        (height - this.game.height()) / (2 * this.scale),
+    };
+  }
+
+  /** The 3D view's camera, the same one the renderer draws with. */
+  private projection(): Projection3D {
+    const { width, height } = this.boundingRect();
+    const c = this.center();
+    return project(this.proj, c.x, c.y, this.scale, width, height, this.scale);
+  }
+
+  /** Map position under a canvas point in the 3D view, following the hills. */
+  private pick3D(canvasX: number, canvasY: number): { x: number; y: number } {
+    const { width, height } = this.boundingRect();
+    return pickGround(
+      this.projection(),
+      (canvasX / width) * 2 - 1,
+      1 - (canvasY / height) * 2,
+    );
+  }
+
   handleTransform(context: CanvasRenderingContext2D) {
     // Disable image smoothing for pixelated effect
     context.imageSmoothingEnabled = false;
@@ -102,6 +145,12 @@ export class TransformHandler {
   }
 
   worldToCanvasCoordinates(cell: Cell): { x: number; y: number } {
+    if (view3d.active) {
+      const { width, height } = this.boundingRect();
+      const h = view3d.heightAt(cell.x, cell.y);
+      const q = toNdc(this.projection(), cell.x, cell.y, h);
+      return { x: ((q.x + 1) / 2) * width, y: ((1 - q.y) / 2) * height };
+    }
     // Step 1: Convert from Cell coordinates to game coordinates
     // (reverse of Math.floor operation - we'll use the exact values)
     const gameX = cell.x;
@@ -142,6 +191,7 @@ export class TransformHandler {
     screenY: number,
   ): { x: number; y: number } {
     const canvasCoords = this.screenToCanvasCoordinates(screenX, screenY);
+    if (view3d.active) return this.pick3D(canvasCoords.x, canvasCoords.y);
     const gameX =
       (canvasCoords.x - this.game.width() / 2) / this.scale +
       this.offsetX +
@@ -173,6 +223,22 @@ export class TransformHandler {
   }
 
   screenBoundingRect(): [Cell, Cell] {
+    if (view3d.active) {
+      // The tilted screen shows a trapezoid of map: take the box around it.
+      const p = this.projection();
+      const corners = [
+        unproject(p, -1, -1, 0),
+        unproject(p, 1, -1, 0),
+        unproject(p, -1, 1, 0),
+        unproject(p, 1, 1, 0),
+      ];
+      const xs = corners.map((c) => c.x);
+      const ys = corners.map((c) => c.y);
+      return [
+        new Cell(Math.floor(Math.min(...xs)), Math.floor(Math.min(...ys))),
+        new Cell(Math.floor(Math.max(...xs)), Math.floor(Math.max(...ys))),
+      ];
+    }
     const canvasRect = this.boundingRect();
     const canvasWidth = canvasRect.width;
     const canvasHeight = canvasRect.height;
@@ -208,6 +274,10 @@ export class TransformHandler {
   }
 
   screenCenter(): { screenX: number; screenY: number } {
+    if (view3d.active) {
+      const c = this.center();
+      return { screenX: Math.floor(c.x), screenY: Math.floor(c.y) };
+    }
     const [upperLeft, bottomRight] = this.screenBoundingRect();
     return {
       screenX: upperLeft.x + Math.floor((bottomRight.x - upperLeft.x) / 2),
@@ -321,6 +391,24 @@ export class TransformHandler {
 
     const canvasCoords = this.screenToCanvasCoordinates(event.x, event.y);
 
+    if (view3d.active) {
+      // Keep the map point under the cursor where it is.
+      const newScale = this.scale;
+      this.scale = oldScale;
+      const before = this.pick3D(canvasCoords.x, canvasCoords.y);
+      const center = this.center();
+      this.scale = newScale;
+      const moved = this.center();
+      this.offsetX += center.x - moved.x;
+      this.offsetY += center.y - moved.y;
+      const after = this.pick3D(canvasCoords.x, canvasCoords.y);
+      this.offsetX += before.x - after.x;
+      this.offsetY += before.y - after.y;
+      this.clampOffsets();
+      this.changed = true;
+      return;
+    }
+
     // Calculate the world point we want to zoom towards
     const zoomPointX =
       (canvasCoords.x - this.game.width() / 2) / oldScale + this.offsetX;
@@ -375,7 +463,9 @@ export class TransformHandler {
   onMove(event: DragEvent) {
     this.clearTarget();
     this.offsetX -= event.deltaX / this.scale;
-    this.offsetY -= event.deltaY / this.scale;
+    // The tilted ground is foreshortened: a drag covers more of it.
+    const lean = view3d.active ? Math.cos(this.projection().tilt) : 1;
+    this.offsetY -= event.deltaY / this.scale / lean;
     this.clampOffsets();
     this.changed = true;
   }

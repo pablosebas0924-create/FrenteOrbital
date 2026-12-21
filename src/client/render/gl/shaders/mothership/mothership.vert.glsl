@@ -19,7 +19,7 @@ flat out vec2 vLayer;
 void main() {
   vec2 world = mix(aBox.xy, aBox.zw, aPos);
   vec3 clip = uCamera * vec3(world, 1.0);
-  gl_Position = vec4(clip.xy, 0.0, 1.0);
+  gl_Position = vec4(clip.xy, 0.0, clip.z);
   vWorld = world;
   vSites = aSites;
   vParams = aParams;

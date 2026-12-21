@@ -14,6 +14,8 @@ import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { translateText } from "../../Utils";
 import type { SpiralRibbon } from "../frame/SpiralTrails";
 import { frenteFx } from "../FrenteFx";
+import { Scene3D } from "../three/Scene3D";
+import { setView3dReady, unproject, view3d } from "../three/View3D";
 import type {
   AttackRingInput,
   BonusEvent,
@@ -41,6 +43,7 @@ import { DefenseCoveragePass } from "./passes/DefenseCoveragePass";
 import { FalloutBloomPass } from "./passes/FalloutBloomPass";
 import { FalloutLightPass } from "./passes/FalloutLightPass";
 import { FxPass } from "./passes/fx-pass";
+import { nukeExplosionRadius } from "./passes/fx-pass/FxSettings";
 import { HurricaneCloudPass } from "./passes/HurricaneCloudPass";
 import { LightmapPass } from "./passes/LightmapPass";
 import { LightningPass } from "./passes/LightningPass";
@@ -79,6 +82,7 @@ import {
 import { renderDpr } from "./utils/Dpr";
 import {
   createTexture2D,
+  setOutput,
   toScreen,
   toTarget,
   type RenderTarget,
@@ -89,6 +93,7 @@ import {
   type GPUResources,
 } from "./utils/GpuResources";
 import { HeatManager } from "./utils/HeatManager";
+import { setStand } from "./utils/Stand";
 
 /** Ghost types that trigger SAM radius overlay (matches upstream SAMRadiusLayer). */
 const SAM_RADIUS_GHOST_TYPES = new Set([
@@ -105,6 +110,18 @@ const SAM_RADIUS_HIGHLIGHT_TYPES = new Set([
   "Atom Bomb",
   "Hydrogen Bomb",
 ]);
+
+/** 3D view: share of the territory colour's usual strength. */
+const TERRITORY_ALPHA_3D = 0.55;
+/** 3D view: how high storm clouds float, in tiles. */
+const STORM_HEIGHTS = [11, 16];
+/** Corners of the screen in clip space. */
+const CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+] as const;
 
 const GRID_VIEW_KEY = "renderer:grid_view_enabled";
 
@@ -218,14 +235,17 @@ export class GPURenderer {
   /** Reusable scratch buffer of {x,y,r,g,b} for the selection-box pass. */
   private readonly selectionBoxEntries: import("./passes/SelectionBoxPass").SelectionEntry[] =
     [];
+  /** The 3D view, if this game uses it (see enable3D). */
+  private scene3d: Scene3D | null = null;
+  private readonly stormCam = new Float32Array(9);
   private readonly textBoundsScratch = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
 
   constructor(
     canvas: HTMLCanvasElement,
     header: RendererConfig,
-    terrainSource: () => Uint8Array,
+    private terrainSource: () => Uint8Array,
     paletteData: Float32Array,
-    config: Config,
+    private config: Config,
     settings: RenderSettings,
     raf: typeof requestAnimationFrame = requestAnimationFrame.bind(window),
     caf: typeof cancelAnimationFrame = cancelAnimationFrame.bind(window),
@@ -667,6 +687,38 @@ export class GPURenderer {
     this.startLoop();
   }
 
+  /**
+   * Set up the 3D view. Whether it is shown is the player's setting
+   * (view3d.active); if the device can't build it the game stays in 2D.
+   */
+  enable3D(): void {
+    if (this.scene3d !== null || this.terrainBytesTex === null) return;
+    try {
+      this.scene3d = new Scene3D(
+        this.gl,
+        this.mapW,
+        this.mapH,
+        this.terrainSource(),
+        this.terrainSource,
+        this.terrainBytesTex,
+        this.paletteData,
+        this.config,
+      );
+    } catch (e) {
+      if (this.gl.isContextLost()) throw e;
+      console.error("[Renderer] 3D view not available", e);
+      this.drop3D();
+    }
+  }
+
+  private drop3D(): void {
+    this.scene3d?.dispose();
+    this.scene3d = null;
+    setView3dReady(false);
+    setOutput(null);
+    setStand(null);
+  }
+
   private renderLoop = (): void => {
     this.draw();
     this.animId = this.raf(this.renderLoop);
@@ -938,6 +990,7 @@ export class GPURenderer {
     this.barPass.updateBars(units, this.lastStructures, gameTick);
     this.pointLightPass.updateLights(units);
     this.heatManager.decayHeat();
+    this.scene3d?.updateUnits(units, gameTick);
   }
 
   updateNames(
@@ -991,10 +1044,18 @@ export class GPURenderer {
       }
     }
     this.defenseCoveragePass.updateDefensePosts(posts);
+    this.scene3d?.updateStructures(units);
   }
 
   applyDeadUnits(deadUnits: DeadUnitFx[]): void {
-    if (deadUnits.length > 0) this.fxPass.applyDeadUnits(deadUnits);
+    if (deadUnits.length === 0) return;
+    this.fxPass.applyDeadUnits(deadUnits);
+    if (this.scene3d === null) return;
+    for (const u of deadUnits) {
+      this.scene3d.explode(u, (type) =>
+        nukeExplosionRadius(this.settings.fx, type),
+      );
+    }
   }
 
   applyRailroadDust(tileRefs: number[]): void {
@@ -1013,6 +1074,7 @@ export class GPURenderer {
     if (rects.length === 0) return;
     this.terrainPass.applyTerrainRects(rects, bytes);
     this.railroadPass.applyTerrainRects(rects, bytes);
+    this.scene3d?.terrainChanged(rects);
   }
 
   /**
@@ -1065,6 +1127,7 @@ export class GPURenderer {
 
   updateGhostPreview(data: GhostPreviewData | null): void {
     this.structurePass.updateGhostPreview(data);
+    this.scene3d?.setGhost(data);
     this.railroadPass.updateGhostPreview(data);
     this.rangeCirclePass.updateGhostPreview(data);
     this.crosshairPass.updateGhostPreview(data);
@@ -1143,6 +1206,7 @@ export class GPURenderer {
   setHighlightStructureTypes(unitTypes: string[] | null): void {
     this.structurePass.setHighlightTypes(unitTypes);
     this.structureLevelPass.setHighlightTypes(unitTypes);
+    this.scene3d?.setHighlight(unitTypes);
     this.samHighlightVisible =
       unitTypes !== null &&
       unitTypes.some((t) => SAM_RADIUS_HIGHLIGHT_TYPES.has(t));
@@ -1176,6 +1240,7 @@ export class GPURenderer {
     this.unitPass.setAltView(active);
     this.structurePass.setAltView(active);
     this.trailPass.setAltView(active);
+    this.scene3d?.setFlat(active);
   }
 
   setGridView(active: boolean): void {
@@ -1305,6 +1370,11 @@ export class GPURenderer {
   }
 
   private renderFrame(): void {
+    if (this.scene3d !== null && view3d.active) {
+      this.renderFrame3D(this.scene3d);
+      return;
+    }
+    setStand(null);
     const cam = this.shake(this.camera.getMatrix());
     const z = Math.max(1e-3, this.camera.zoom);
     frenteFx.view = {
@@ -1334,16 +1404,162 @@ export class GPURenderer {
     this.renderOverlays(cam, zoom);
   }
 
+  /**
+   * The 3D view. The map's flat layers — ground, territories, borders —
+   * are painted into a picture of the ground first; Scene3D lays it over the
+   * relief and stands the models on it; labels and storm clouds go on top.
+   */
+  private renderFrame3D(s: Scene3D): void {
+    const gl = this.gl;
+    const pe = this.settings.passEnabled;
+    const cw = this.canvas.width;
+    const ch = this.canvas.height;
+    const zoom = this.camera.zoom;
+    const cssZoom = zoom / renderDpr();
+    const { offsetX, offsetY } = this.camera;
+    const shake = this.shakeNow();
+    s.setSelected(this.selectedUnitIds);
+    s.begin(offsetX, offsetY, zoom, cw, ch, cssZoom, shake.x, shake.y);
+    this.frameView3D(s);
+    setStand(null);
+    view3d.smooth = !this.altView && zoom > 1.3;
+
+    if (this.altView) {
+      // The strategic overlay: the classic icons on the tilted map.
+      toScreen(gl, cw, ch, () => this.drawBaseLayer(s.proj.ground));
+      this.renderOverlays(s.proj.ground, zoom);
+      return;
+    }
+
+    const cam = s.groundCam;
+    const picture = s.groundTarget;
+    setOutput(picture);
+    if (this.isLightCompositingActive()) {
+      this.resizeSceneTargetIfNeeded(picture.w, picture.h);
+      const sceneTex = toTarget(gl, this.sceneTarget, () =>
+        this.drawGroundLayer(s),
+      );
+      const lightTex = this.lightmapPass.draw(
+        cam,
+        picture.w,
+        picture.h,
+        this.frameTick,
+      );
+      toScreen(gl, cw, ch, () =>
+        this.nightCompositePass.draw(sceneTex, lightTex),
+      );
+    } else {
+      toScreen(gl, cw, ch, () => this.drawGroundLayer(s));
+    }
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    this.spawnOverlayPass.draw(cam);
+    if (pe.borderStamp) this.borderStampPass.draw(cam);
+    if (pe.railroad) this.railroadPass.draw(cam, zoom);
+    if (pe.falloutBloom) this.bloomPass.draw(cam, this.frameTick);
+    this.samRadiusPass.draw(cam);
+    this.rangeCirclePass.draw(cam);
+    this.nukeTrajectoryPass.draw(cam);
+    this.smallPlayerGlowPass.draw(cam);
+    this.updateSelectionBox();
+    this.selectionBoxPass.draw(cam, this.frameTick);
+    this.moveIndicatorPass.draw(cam, zoom);
+    this.nukeTelegraphPass.draw(cam);
+    if (pe.trail) this.trailPass.draw(cam);
+    this.spiralRibbonPass.draw(cam);
+    if (pe.unit) this.lightningPass.draw(cam, zoom);
+    if (pe.fx) {
+      this.fxPass.tick();
+      this.fxPass.drawFlat(cam, zoom);
+    }
+    this.crosshairPass.draw(cam);
+    if (this.gridView) this.coordinateGridPass.draw(cam, zoom);
+    setOutput(null);
+    view3d.smooth = false;
+
+    s.draw(cssZoom);
+
+    const top = s.proj.ground;
+    if (pe.structure) this.structureLevelPass.draw(top, zoom);
+    if (pe.bar) this.barPass.draw(top);
+    if (pe.fx) this.fxPass.drawStanding(top);
+    if (pe.name) {
+      this.namePass.draw(top, this.nightCompositePass.getAmbient());
+    }
+    this.worldTextPass.tick(zoom, this.textBoundsScratch);
+    this.worldTextPass.draw(top, zoom);
+    // Two sheets of cloud, one over the other, give storms some body.
+    for (const h of STORM_HEIGHTS) {
+      this.hurricaneCloudPass.draw(s.planeAt(h, this.stormCam));
+    }
+    gl.disable(gl.BLEND);
+  }
+
+  /** Land, sea and territories of the 3D view. */
+  private drawGroundLayer(s: Scene3D): void {
+    const gl = this.gl;
+    let land: MapLayerPass | undefined;
+    let water: MapLayerPass | undefined;
+    for (const p of this.mapLayerPasses.values()) {
+      if (p.placement === 0) land ??= p;
+      else water ??= p;
+    }
+    s.drawGround(land, water);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    if (!this.settings.passEnabled.territory) return;
+    // Thinner than on the flat map, so the ground shows through.
+    const mo = this.settings.mapOverlay;
+    const alpha = mo.territoryAlpha;
+    mo.territoryAlpha = alpha * TERRITORY_ALPHA_3D;
+    this.territoryPass.draw(s.groundCam);
+    mo.territoryAlpha = alpha;
+  }
+
+  /** What the tilted camera shows, for sounds and for the map's texts. */
+  private frameView3D(s: Scene3D): void {
+    const b = this.textBoundsScratch;
+    b.minX = b.minY = Infinity;
+    b.maxX = b.maxY = -Infinity;
+    for (const [nx, ny] of CORNERS) {
+      const q = unproject(s.proj, nx, ny, 0);
+      b.minX = Math.min(b.minX, q.x);
+      b.maxX = Math.max(b.maxX, q.x);
+      b.minY = Math.min(b.minY, q.y);
+      b.maxY = Math.max(b.maxY, q.y);
+    }
+    frenteFx.view = {
+      cx: this.camera.offsetX,
+      cy: this.camera.offsetY,
+      halfW: (b.maxX - b.minX) / 2,
+      halfH: (b.maxY - b.minY) / 2,
+    };
+    b.minX -= 100;
+    b.minY -= 100;
+    b.maxX += 100;
+    b.maxY += 100;
+  }
+
   /** Frente Orbital: a short camera shake for quakes, eruptions, landings. */
   private shakeCam = new Float32Array(9);
   private shake(cam: Float32Array): Float32Array {
-    const now = performance.now();
-    if (now >= frenteFx.shakeUntil) return cam;
-    const left = Math.min(1, (frenteFx.shakeUntil - now) / 600);
+    const { x, y } = this.shakeNow();
+    if (x === 0 && y === 0) return cam;
     this.shakeCam.set(cam);
-    this.shakeCam[6] += Math.sin(now / 23) * 0.006 * left;
-    this.shakeCam[7] += Math.cos(now / 31) * 0.006 * left;
+    this.shakeCam[6] += x;
+    this.shakeCam[7] += y;
     return this.shakeCam;
+  }
+
+  private shakeNow(): { x: number; y: number } {
+    const now = performance.now();
+    if (now >= frenteFx.shakeUntil) return { x: 0, y: 0 };
+    const left = Math.min(1, (frenteFx.shakeUntil - now) / 600);
+    return {
+      x: Math.sin(now / 23) * 0.006 * left,
+      y: Math.cos(now / 31) * 0.006 * left,
+    };
   }
 
   private isLightCompositingActive(): boolean {
@@ -1529,6 +1745,7 @@ export class GPURenderer {
    */
   dispose({ releaseContext = true }: { releaseContext?: boolean } = {}): void {
     this.stopLoop();
+    this.drop3D();
     for (const p of this.mapLayerPasses.values()) p.dispose();
     this.mapLayerPasses.clear();
     if (this.terrainBytesTex) {

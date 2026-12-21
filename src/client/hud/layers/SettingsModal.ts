@@ -13,6 +13,7 @@ import {
   AlternateViewEvent,
   ToggleRenderDebugGuiEvent,
 } from "../../InputHandler";
+import { setView3dEnabled, view3dEnabled } from "../../render/three/View3D";
 import { type SavedGameError, uploadSavedGame } from "../../SavedGamesApi";
 import { lastUserMeResponse } from "../../UserMeBroadcast";
 import type { UserSettingModal } from "../../UserSettingModal";
@@ -214,6 +215,11 @@ export class SettingsModal extends LitElement implements Controller {
   private onTerrainButtonClick() {
     this.alternateView = !this.alternateView;
     this.eventBus.emit(new AlternateViewEvent(this.alternateView));
+    this.requestUpdate();
+  }
+
+  private on3DButtonClick() {
+    setView3dEnabled(!view3dEnabled());
     this.requestUpdate();
   }
 
@@ -629,6 +635,25 @@ export class SettingsModal extends LitElement implements Controller {
           </div>
         </div>
         ${hudSwitch(this.alternateView)}
+      </button>
+
+      <button
+        class=${ROW}
+        role="switch"
+        aria-checked=${view3dEnabled()}
+        data-toggle-3d
+        @click="${this.on3DButtonClick}"
+      >
+        <of-icon name="city" size="20" class="text-white/70"></of-icon>
+        <div class="flex min-w-0 flex-1 flex-col">
+          <div class="text-sm font-semibold">
+            ${translateText("user_setting.view_3d")}
+          </div>
+          <div class="text-xs text-white/55">
+            ${translateText("user_setting.view_3d_desc")}
+          </div>
+        </div>
+        ${hudSwitch(view3dEnabled())}
       </button>
     `;
   }

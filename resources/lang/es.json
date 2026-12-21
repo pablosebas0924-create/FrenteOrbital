@@ -2740,6 +2740,8 @@
     "toggle_view_desc": "Alternar vista (terreno/países)",
     "toggle_visibility": "Alternar visibilidad",
     "unbind": "Desvincular",
+    "view_3d": "Vista en 3D",
+    "view_3d_desc": "Relieve, edificios y unidades realistas. Quítala si el juego va lento.",
     "view_options": "Ver opciones",
     "zoom_controls": "Controles de zoom",
     "zoom_in": "Acercar",

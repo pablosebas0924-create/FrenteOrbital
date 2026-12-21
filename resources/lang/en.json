@@ -4459,6 +4459,8 @@
     "toggle_view_desc": "Alternate view (terrain/countries).",
     "toggle_visibility": "Toggle Visibility",
     "unbind": "Unbind",
+    "view_3d": "3D view",
+    "view_3d_desc": "Relief, realistic buildings and units. Turn it off if the game runs slowly.",
     "view_options": "View Options",
     "zoom_controls": "Zoom Controls",
     "zoom_in": "Zoom In",

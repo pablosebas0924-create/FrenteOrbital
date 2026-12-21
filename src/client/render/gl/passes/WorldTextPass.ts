@@ -12,6 +12,7 @@ import type { BonusEvent, ConquestFx } from "../../types";
 import type { RenderSettings } from "../RenderSettings";
 import { renderDpr } from "../utils/Dpr";
 import { createProgram } from "../utils/GlUtils";
+import { applyStand, withStand } from "../utils/Stand";
 import type { GlyphTables } from "./name-pass/AtlasData";
 import { buildGlyphTables, parseAtlasData } from "./name-pass/AtlasData";
 import { buildGlyphMetricsTex } from "./name-pass/DataTextures";
@@ -171,7 +172,12 @@ export class WorldTextPass {
     this.base = atlas.base;
 
     // Compile shaders
-    this.program = createProgram(gl, vertSrc, fragSrc, "WorldTextPass");
+    this.program = createProgram(
+      gl,
+      withStand(vertSrc),
+      fragSrc,
+      "WorldTextPass",
+    );
 
     // Texture unit bindings
     gl.useProgram(this.program);
@@ -622,6 +628,7 @@ export class WorldTextPass {
 
     const gl = this.gl;
     gl.useProgram(this.program);
+    applyStand(gl, this.program);
     gl.uniformMatrix3fv(this.uCamera, false, cameraMatrix);
     gl.uniform1f(this.uZoom, zoom);
     const dpr = renderDpr();
