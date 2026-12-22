@@ -297,6 +297,14 @@ export interface RenderSettings {
     statusOutlineWidth: number;
     /** Alpha multiplier applied to a name while the cursor is over it. */
     hoverFadeAlpha: number;
+    /** Names fade as they grow from one height to the other, in CSS pixels… */
+    zoomFadeStartPx: number;
+    zoomFadeEndPx: number;
+    /** …or, whatever their size, between these zooms (CSS pixels per tile). */
+    zoomFadeStart: number;
+    zoomFadeEnd: number;
+    /** What is left of a name up close (1 = never fades). */
+    zoomFadeAlpha: number;
     /** White glow behind the hovered player's name: px past the outline. */
     hoverGlowWidth: number;
     /** Peak opacity of the hover glow (0 disables it). */

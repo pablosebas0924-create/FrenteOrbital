@@ -80,7 +80,13 @@ describe("MotionPlanResolver", () => {
       },
     ]);
     expect(r.plannedUnitIds()).toEqual([1, 2, 3]);
-    for (let tick = 1; tick <= 8; tick++) r.advance(tick, u.store);
+    // From the first tick no car is ahead of the next, or of the engine.
+    for (let tick = 1; tick <= 8; tick++) {
+      r.advance(tick, u.store);
+      const at = [2, 3, 1].map((id) => u.pos.get(id)!);
+      expect(at).toEqual([Math.max(0, tick * 2 - 3), tick * 2 - 1, tick * 2]);
+      expect(at[0]).toBeLessThan(at[1]);
+    }
     const [engine, car1, car2] = [1, 2, 3].map((id) => u.pos.get(id)!);
     expect(engine).toBe(16);
     // Both behind the engine, `spacing` tiles apart.

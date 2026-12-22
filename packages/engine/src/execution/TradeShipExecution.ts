@@ -10,6 +10,7 @@ import {
 import { findClosestBy } from "@openfront/engine-lib/Util";
 import { z } from "zod";
 import { Execution, Game, Player, Unit } from "../game/Game";
+import { tradeShipSpawn } from "../game/ShipSpawn";
 import { WaterPathFinder } from "../pathfinding/PathFinder";
 import { PathStatus } from "../pathfinding/types";
 import { execSnapshotType } from "../snapshot/ExecutionSnapshot";
@@ -55,10 +56,10 @@ export class TradeShipExecution implements Execution {
     }
 
     if (this.tradeShip === undefined) {
-      const spawn = this.origOwner.canBuild(
-        UnitType.TradeShip,
-        this.srcPort.tile(),
-      );
+      const src = this.srcPort.tile();
+      const spawn =
+        this.origOwner.canBuild(UnitType.TradeShip, src) !== false &&
+        tradeShipSpawn(this.mg, src, this._dstPort.tile());
       if (spawn === false) {
         console.warn(`cannot build trade ship`);
         this.active = false;
@@ -68,6 +69,13 @@ export class TradeShipExecution implements Execution {
         targetUnit: this._dstPort,
         lastSetSafeFromPirates: ticks,
       });
+      // The voyage, and its pay, still count from the port itself.
+      const dst = this._dstPort.tile();
+      const full = this.pathFinder.findPath(src, dst);
+      const left = this.pathFinder.findPath(spawn, dst);
+      if (full !== null && left !== null) {
+        this.tilesTraveled = full.length - left.length;
+      }
       this.mg.stats().boatSendTrade(this.origOwner, this._dstPort.owner());
     }
 

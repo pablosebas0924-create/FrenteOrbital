@@ -37,6 +37,7 @@ out float vNameShade;     // name fill grayscale shade (0.0 = black)
 flat out float vHighlight; // 1.0 when this player is hovered (white glow)
 
 //STAND
+//ZOOMFADE
 
 void main() {
   // 1. Decode instance ID → playerIdx, lineIdx, charPos
@@ -180,6 +181,8 @@ void main() {
   // so units underneath stay visible. Hit test runs on the CPU (NamePass).
   float hoverAlpha = (uFadeOwnerID > 0.0 && smallID == uFadeOwnerID)
     ? uHoverFadeAlpha : 1.0;
+  // …and as the camera comes closer.
+  hoverAlpha *= zoomFade(screenSize, uZoomFade.w);
 
   // 11. UV interpolation across quad
   vUV = vec2(mix(u0, u1, aPos.x), mix(v0, v1, aPos.y));

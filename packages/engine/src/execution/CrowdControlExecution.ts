@@ -20,6 +20,7 @@ import { zInt, zPlayerRef } from "@openfront/engine-lib/snapshot/SnapshotType";
 import { assertNever } from "@openfront/engine-lib/Util";
 import { z } from "zod";
 import { Execution, Game, Player, Unit } from "../game/Game";
+import { navigableWaterNear } from "../game/ShipSpawn";
 import { execSnapshotType } from "../snapshot/ExecutionSnapshot";
 import type {
   ExecRecord,
@@ -526,7 +527,14 @@ export class CrowdControlExecution implements Execution {
       });
     }
     if (sea.size === 0) return;
-    const tile = random.randElement([...sea]);
+    const coast = random.randElement([...sea]);
+    const tile = navigableWaterNear(
+      mg,
+      coast,
+      UnitType.Warship,
+      mg.getWaterComponent(coast),
+    );
+    if (tile === null) return;
     const warship = this.crowdControlPlayer().buildUnit(
       UnitType.Warship,
       tile,

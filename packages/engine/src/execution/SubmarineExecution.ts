@@ -11,6 +11,7 @@ import {
 import { z } from "zod";
 import { stormHoldsBack } from "../game/FrenteWeather";
 import { Execution, Game, isUnit, Player, Unit } from "../game/Game";
+import { warnIfNoWater } from "../game/ShipSpawn";
 import { WaterPathFinder } from "../pathfinding/PathFinder";
 import { PathStatus } from "../pathfinding/types";
 import { execSnapshotType } from "../snapshot/ExecutionSnapshot";
@@ -119,6 +120,7 @@ export class SubmarineExecution implements Execution {
     if (this.sub === null) {
       const spawn = this.player.canBuild(UnitType.Submarine, this.destination);
       if (spawn === false) {
+        warnIfNoWater(mg, this.player, UnitType.Submarine, this.destination);
         this.active = false;
         return;
       }

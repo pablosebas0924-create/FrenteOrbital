@@ -12,27 +12,45 @@ import {
 } from "../DeviceProfile";
 import { translateText } from "../Utils";
 
-const OPTIONS: { kind: DeviceKind; icon: string; key: string; desc: string }[] =
-  [
-    {
-      kind: "mobile",
-      icon: "📱",
-      key: "frente.device.mobile",
-      desc: "frente.device.mobile_desc",
-    },
-    {
-      kind: "laptop",
-      icon: "💻",
-      key: "frente.device.laptop",
-      desc: "frente.device.laptop_desc",
-    },
-    {
-      kind: "pc",
-      icon: "🖥️",
-      key: "frente.device.pc",
-      desc: "frente.device.pc_desc",
-    },
-  ];
+const ICONS: Record<DeviceKind, string> = {
+  mobile:
+    "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2",
+  laptop: "M6 5h12a1 1 0 0 1 1 1v9H5V6a1 1 0 0 1 1-1zM2.5 19h19",
+  pc: "M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM12 16v4M8 20h8",
+};
+
+function deviceIcon(kind: DeviceKind, size: string) {
+  return html`<svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class="${size} shrink-0"
+    aria-hidden="true"
+  >
+    <path d=${ICONS[kind]} />
+  </svg>`;
+}
+
+const OPTIONS: { kind: DeviceKind; key: string; desc: string }[] = [
+  {
+    kind: "mobile",
+    key: "frente.device.mobile",
+    desc: "frente.device.mobile_desc",
+  },
+  {
+    kind: "laptop",
+    key: "frente.device.laptop",
+    desc: "frente.device.laptop_desc",
+  },
+  {
+    kind: "pc",
+    key: "frente.device.pc",
+    desc: "frente.device.pc_desc",
+  },
+];
 
 /**
  * Frente Orbital — "where are you playing?": phone, laptop or PC. Asked the
@@ -78,13 +96,13 @@ export class FrenteDevicePicker extends LitElement {
     const current = OPTIONS.find((o) => o.kind === this.kind)!;
     return html`<button
       type="button"
-      class="mt-2 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-white/80 hover:bg-white/10 ${
+      class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-white/80 cursor-pointer transition-colors duration-150 motion-reduce:transition-none hover:border-white/30 hover:bg-white/10 active:bg-white/20 focus-visible:outline-2 focus-visible:outline-cyan-300 ${
         this.locked ? "pointer-events-none opacity-50" : ""
       }"
       ?disabled=${this.locked}
       @click=${() => openDeviceModal()}
     >
-      ${current.icon} ${translateText(current.key)} ·
+      ${deviceIcon(this.kind, "size-4")} ${translateText(current.key)} ·
       <span class="text-cyan-300"
         >${translateText("frente.device.change")}</span
       >
@@ -161,7 +179,9 @@ export class FrenteDeviceModal extends LitElement {
                 }"
                 @click=${() => this.pick(o.kind)}
               >
-                <span class="text-3xl">${o.icon}</span>
+                <span class="text-cyan-300"
+                  >${deviceIcon(o.kind, "size-8")}</span
+                >
                 <span class="flex flex-col">
                   <span class="font-bold"
                     >${translateText(o.key)}

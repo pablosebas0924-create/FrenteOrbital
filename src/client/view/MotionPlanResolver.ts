@@ -218,7 +218,9 @@ export class MotionPlanResolver {
           if (carId === 0) continue;
           const carTile = units.tileOf(carId);
           if (carTile === undefined) continue;
-          const tile = usedGet((i + 1) * plan.spacing + 2);
+          // Counted back from the engine, as TrainExecution does.
+          const behind = (plan.carUnitIds.length - 1 - i) * plan.spacing;
+          const tile = usedGet(plan.usedLen - 1 - behind);
           if (tile !== null && tile !== carTile) {
             units.move(carId, tile);
             didMove = true;

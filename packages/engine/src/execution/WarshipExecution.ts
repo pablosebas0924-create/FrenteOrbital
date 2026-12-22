@@ -20,6 +20,7 @@ import {
   Unit,
   UnitParams,
 } from "../game/Game";
+import { warnIfNoWater } from "../game/ShipSpawn";
 import { WaterPathFinder } from "../pathfinding/PathFinder";
 import { PathStatus } from "../pathfinding/types";
 import { execSnapshotType } from "../snapshot/ExecutionSnapshot";
@@ -66,6 +67,12 @@ export class WarshipExecution implements Execution {
       if (spawn === false) {
         console.warn(
           `Failed to spawn warship for ${this.input.owner.name()} at ${this.input.patrolTile}`,
+        );
+        warnIfNoWater(
+          mg,
+          this.input.owner,
+          UnitType.Warship,
+          this.input.patrolTile,
         );
         return;
       }

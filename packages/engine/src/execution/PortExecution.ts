@@ -7,6 +7,7 @@ import {
 } from "@openfront/engine-lib/snapshot/SnapshotType";
 import { z } from "zod";
 import { Execution, Game, Unit } from "../game/Game";
+import { seasOf } from "../game/ShipSpawn";
 import { execSnapshotType } from "../snapshot/ExecutionSnapshot";
 import type {
   ExecRecord,
@@ -116,12 +117,8 @@ export class PortExecution implements Execution {
   }
 
   tradingPorts(): WeightedPort[] {
-    const sourceComponents = new Set<number>();
-    for (const neighbor of this.mg.neighbors(this.port!.tile())) {
-      if (!this.mg.isWater(neighbor)) continue;
-      const comp = this.mg.getWaterComponent(neighbor);
-      if (comp !== null) sourceComponents.add(comp);
-    }
+    // No sea trade across an isolated lake.
+    const sourceComponents = seasOf(this.mg, this.port!.tile());
     const ports = this.mg
       .players()
       .filter((p) => p !== this.port!.owner() && p.canTrade(this.port!.owner()))

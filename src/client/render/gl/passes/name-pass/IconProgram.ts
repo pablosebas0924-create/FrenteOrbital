@@ -15,6 +15,7 @@ import { createProgram } from "../../utils/GlUtils";
 import { applyStand, withStand } from "../../utils/Stand";
 import type { FlagAtlasArray } from "./FlagAtlasArray";
 import { FLAG_CELL_H, FLAG_CELL_W } from "./FlagAtlasArray";
+import { applyZoomFade, withZoomFade } from "./NameFade";
 import type { ParsedAtlas } from "./Types";
 
 const emojiAtlasUrl = assetUrl("atlases/emoji-atlas.png");
@@ -58,7 +59,7 @@ export class IconProgram {
 
     this.program = createProgram(
       gl,
-      withStand(iconVertSrc),
+      withStand(withZoomFade(iconVertSrc)),
       iconFragSrc,
       "IconProgram",
     );
@@ -165,6 +166,7 @@ export class IconProgram {
     gl.useProgram(this.program);
 
     applyStand(gl, this.program);
+    applyZoomFade(gl, this.program, cameraMatrix, ns);
     gl.uniformMatrix3fv(this.uCamera, false, cameraMatrix);
     gl.uniform1f(this.uTime, performance.now() / 1000);
     gl.uniform1f(this.uLerpSpeed, ns.lerpSpeed);

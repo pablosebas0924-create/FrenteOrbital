@@ -5,11 +5,11 @@ import { NavNotificationsController } from "./NavNotificationsController";
 
 const MOBILE_ITEM =
   "nav-menu-item block w-full text-left font-bold uppercase tracking-[0.05em] " +
-  "text-white/70 transition-all duration-200 cursor-pointer " +
-  "hover:text-blue-600 hover:translate-x-2.5 " +
-  "hover:drop-shadow-[0_0_20px_rgba(37,99,235,0.5)] " +
-  "[&.active]:text-blue-600 [&.active]:translate-x-2.5 " +
-  "[&.active]:drop-shadow-[0_0_20px_rgba(37,99,235,0.5)] " +
+  "border-l-2 border-transparent pl-3 text-white/70 cursor-pointer " +
+  "transition-colors duration-150 motion-reduce:transition-none " +
+  "hover:text-white active:text-cyan-200 focus-visible:outline-2 " +
+  "focus-visible:outline-cyan-300 " +
+  "[&.active]:border-cyan-400 [&.active]:text-white " +
   "text-[clamp(18px,2.8vh,32px)] py-[clamp(0.2rem,0.8vh,0.75rem)]";
 
 @customElement("mobile-nav-bar")

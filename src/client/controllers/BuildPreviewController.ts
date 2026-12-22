@@ -45,6 +45,7 @@ import {
 } from "../Transport";
 import { UIState } from "../UIState";
 import { UserSettings } from "../UserSettings";
+import { translateText } from "../Utils";
 import { GameView } from "../view";
 
 /** True for nuke types (AtomBomb, HydrogenBomb): ghost is preserved after placement so user can place multiple or keep selection (Enter/key confirm). */
@@ -1086,8 +1087,9 @@ export class BuildPreviewController implements Controller {
       const unit = this.effectiveBuildableUnit(preventStacking);
       if (unit && this.isGhostReadyForConfirm(preventStacking)) {
         this.createStructure(tile, preventStacking, unit, endsPlacement);
-      } else if (endsPlacement) {
-        this.removeGhostStructure();
+      } else {
+        this.warnNoWater(unit);
+        if (endsPlacement) this.removeGhostStructure();
       }
       return;
     }
@@ -1154,6 +1156,7 @@ export class BuildPreviewController implements Controller {
           !this.isBuildableUnitReady(unit, confirmation.preventStacking)
         ) {
           this.pendingConfirmations.splice(0, batchSize);
+          this.warnNoWater(unit);
           if (confirmation.endsPlacement) {
             this.removeGhostStructure();
           }
@@ -1217,6 +1220,20 @@ export class BuildPreviewController implements Controller {
     this.pendingConfirmations.splice(
       0,
       this.confirmationBatchSize(confirmation),
+    );
+  }
+
+  /** Say why a ship wasn't built: nowhere for it to float. */
+  private warnNoWater(unit: BuildableUnit | null | undefined): void {
+    if (unit?.noWater !== true) return;
+    window.dispatchEvent(
+      new CustomEvent("show-message", {
+        detail: {
+          message: translateText("events_display.no_water_for_ship"),
+          color: "red",
+          duration: 4000,
+        },
+      }),
     );
   }
 

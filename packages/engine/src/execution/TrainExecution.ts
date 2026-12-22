@@ -234,12 +234,14 @@ export class TrainExecution implements Execution {
   }
 
   private updateCarsPositions(newTile: TileRef) {
-    if (this.cars.length > 0) {
-      for (let i = this.cars.length - 1; i >= 0; --i) {
-        const carTileIndex = (i + 1) * this.spacing + 2;
-        if (this.usedTiles.length > carTileIndex) {
-          this.cars[i].move(this.usedTiles[carTileIndex]);
-        }
+    // Counted back from the engine (the newest tile), so the cars leave the
+    // station one after another behind it. MotionPlanResolver does the same.
+    const last = this.cars.length - 1;
+    for (let i = last; i >= 0; --i) {
+      const behind = (last - i) * this.spacing;
+      const carTileIndex = this.usedTiles.length - 1 - behind;
+      if (carTileIndex >= 0) {
+        this.cars[i].move(this.usedTiles[carTileIndex]);
       }
     }
     if (this.train !== null) {

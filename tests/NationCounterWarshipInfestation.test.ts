@@ -239,7 +239,8 @@ describe("Counter Warship Infestation", () => {
     }
 
     // Build a port for the nation on the coast
-    const coastTile = game.ref(3, 4);
+    const coastTile = game.ref(7, 4);
+    nation.conquer(coastTile);
     nation.buildUnit(UnitType.Port, coastTile, {});
 
     // Give nation plenty of gold to be one of the richest

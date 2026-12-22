@@ -12,6 +12,7 @@ import nameFragSrc from "../../shaders/name/name.frag.glsl?raw";
 import nameVertSrc from "../../shaders/name/name.vert.glsl?raw";
 import { createProgram, shaderSrc } from "../../utils/GlUtils";
 import { applyStand, withStand } from "../../utils/Stand";
+import { applyZoomFade, withZoomFade } from "./NameFade";
 import type { ParsedAtlas } from "./Types";
 import { LINES_PER_PLAYER, MAX_CHARS } from "./Types";
 
@@ -66,7 +67,10 @@ export class TextProgram {
 
     this.program = createProgram(
       gl,
-      shaderSrc(withStand(nameVertSrc), { MAX_CHARS, LINES_PER_PLAYER }),
+      shaderSrc(withStand(withZoomFade(nameVertSrc)), {
+        MAX_CHARS,
+        LINES_PER_PLAYER,
+      }),
       nameFragSrc,
       "TextProgram",
     );
@@ -182,6 +186,7 @@ export class TextProgram {
     gl.useProgram(this.program);
 
     applyStand(gl, this.program);
+    applyZoomFade(gl, this.program, cameraMatrix, ns);
     gl.uniformMatrix3fv(this.uCamera, false, cameraMatrix);
     gl.uniform1f(this.uTime, performance.now() / 1000);
     gl.uniform1f(this.uDistRange, this.distanceRange);

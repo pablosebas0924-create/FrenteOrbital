@@ -11,6 +11,7 @@ import {
 import { z } from "zod";
 import { stormHoldsBack } from "../game/FrenteWeather";
 import { Execution, Game, isUnit, Player, Unit } from "../game/Game";
+import { warnIfNoWater } from "../game/ShipSpawn";
 import { WaterPathFinder } from "../pathfinding/PathFinder";
 import { PathStatus } from "../pathfinding/types";
 import { execSnapshotType } from "../snapshot/ExecutionSnapshot";
@@ -79,6 +80,12 @@ export class AircraftCarrierExecution implements Execution {
         this.holdTile,
       );
       if (spawn === false) {
+        warnIfNoWater(
+          this.mg,
+          this.player,
+          UnitType.AircraftCarrier,
+          this.holdTile,
+        );
         this.active = false;
         return;
       }

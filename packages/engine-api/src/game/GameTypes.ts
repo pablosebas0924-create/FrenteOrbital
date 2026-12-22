@@ -414,6 +414,8 @@ export interface BuildableUnit {
   ghostRailPaths: TileRef[][];
   /** Frente Orbital: still waiting for research in the tech tree. */
   techLocked?: boolean;
+  /** Frente Orbital: a ship that can't be built for want of navigable water. */
+  noWater?: boolean;
 }
 
 // Total price of buying `amount` of a buildable in one intent. Upgrades use

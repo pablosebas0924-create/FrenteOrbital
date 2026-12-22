@@ -328,11 +328,12 @@ describe("Frente Orbital — aircraft carriers", () => {
 
     // The MIRV leaves from the submarine, which surfaces.
     const from = p1.canBuild(UnitType.MIRV, game.ref(2, 12));
-    expect(from).toBe(sub.tile());
-    sub.launch(); // what MIRVExecution does to its launcher
+    const launcher = subs.find((s) => s.tile() === from)!;
+    expect(launcher).toBeDefined();
+    launcher.launch(); // what MIRVExecution does to its launcher
     executeTicks(game, 1);
-    expect(sub.isInCooldown()).toBe(true);
-    expect(sub.reachedTarget()).toBe(true);
+    expect(launcher.isInCooldown()).toBe(true);
+    expect(launcher.reachedTarget()).toBe(true);
   });
 
   test("carriers host fighters and a railgun, shoot ships and repair", () => {

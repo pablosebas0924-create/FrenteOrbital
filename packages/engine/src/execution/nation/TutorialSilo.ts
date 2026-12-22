@@ -1,6 +1,7 @@
 import { TileRef } from "@openfront/engine-api/game/GameMap";
 import { PlayerType, UnitType } from "@openfront/engine-api/game/GameTypes";
 import { Game, Player } from "../../game/Game";
+import { navigableWaterNear } from "../../game/ShipSpawn";
 import { MissileSiloExecution } from "../MissileSiloExecution";
 import { NukeExecution } from "../NukeExecution";
 
@@ -89,7 +90,14 @@ function buildHarbor(game: Game, nation: Player, human: Player): void {
   topUpGold(game, nation, UnitType.Port);
   nation.buildUnit(UnitType.Port, port, {});
   topUpGold(game, nation, UnitType.Warship);
-  nation.buildUnit(UnitType.Warship, dock, { patrolTile: dock });
+  const spot =
+    navigableWaterNear(
+      game,
+      dock,
+      UnitType.Warship,
+      game.getWaterComponent(dock),
+    ) ?? dock;
+  nation.buildUnit(UnitType.Warship, spot, { patrolTile: spot });
 }
 
 /** How far the empire's warship wanders from its dock, in tiles. */

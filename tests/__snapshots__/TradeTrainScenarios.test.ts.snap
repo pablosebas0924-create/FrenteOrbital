@@ -3,20 +3,20 @@
 exports[`trade ship scenarios > a thousand ports each, giant map 1`] = `
 {
   "a": {
-    "arrivalsPerMinute": 139.3,
-    "goldPerMinute": 61250000,
-    "shipsArrived": 1393,
-    "shipsSent": 1448,
-    "tradeGold": 612457386n,
+    "arrivalsPerMinute": 139.4,
+    "goldPerMinute": 61760000,
+    "shipsArrived": 1394,
+    "shipsSent": 1453,
+    "tradeGold": 617602696n,
   },
   "b": {
-    "arrivalsPerMinute": 136,
-    "goldPerMinute": 61250000,
-    "shipsArrived": 1360,
-    "shipsSent": 1468,
-    "tradeGold": 612457386n,
+    "arrivalsPerMinute": 138.3,
+    "goldPerMinute": 61760000,
+    "shipsArrived": 1383,
+    "shipsSent": 1481,
+    "tradeGold": 617602696n,
   },
-  "goldPerTrade": 222500,
+  "goldPerTrade": 222400,
 }
 `;
 
@@ -63,20 +63,20 @@ exports[`trade ship scenarios > across the ocean, level-3 port 1`] = `
 exports[`trade ship scenarios > fifty ports each, long route 1`] = `
 {
   "a": {
-    "arrivalsPerMinute": 78.45,
-    "goldPerMinute": 23870000,
-    "shipsArrived": 523,
-    "shipsSent": 793,
-    "tradeGold": 159115866n,
+    "arrivalsPerMinute": 77.7,
+    "goldPerMinute": 23780000,
+    "shipsArrived": 518,
+    "shipsSent": 785,
+    "tradeGold": 158516963n,
   },
   "b": {
-    "arrivalsPerMinute": 81.15,
-    "goldPerMinute": 23870000,
-    "shipsArrived": 541,
-    "shipsSent": 824,
-    "tradeGold": 159115866n,
+    "arrivalsPerMinute": 81.45,
+    "goldPerMinute": 23780000,
+    "shipsArrived": 543,
+    "shipsSent": 827,
+    "tradeGold": 158516963n,
   },
-  "goldPerTrade": 149500,
+  "goldPerTrade": 149400,
 }
 `;
 
@@ -143,38 +143,38 @@ exports[`trade ship scenarios > ten ports each across the ocean 1`] = `
 exports[`trade ship scenarios > ten ports, ~500-tile route 1`] = `
 {
   "a": {
-    "arrivalsPerMinute": 40.4,
-    "goldPerMinute": 8472000,
-    "shipsArrived": 202,
+    "arrivalsPerMinute": 40.8,
+    "goldPerMinute": 8515000,
+    "shipsArrived": 204,
     "shipsSent": 254,
-    "tradeGold": 42359819n,
+    "tradeGold": 42576515n,
   },
   "b": {
     "arrivalsPerMinute": 40.8,
-    "goldPerMinute": 8472000,
+    "goldPerMinute": 8515000,
     "shipsArrived": 204,
     "shipsSent": 253,
-    "tradeGold": 42359819n,
+    "tradeGold": 42576515n,
   },
-  "goldPerTrade": 104300,
+  "goldPerTrade": 104400,
 }
 `;
 
 exports[`trade ship scenarios > ten ports, ~1800-tile route 1`] = `
 {
   "a": {
-    "arrivalsPerMinute": 31.1,
-    "goldPerMinute": 10260000,
-    "shipsArrived": 311,
-    "shipsSent": 441,
-    "tradeGold": 102630600n,
+    "arrivalsPerMinute": 31,
+    "goldPerMinute": 10280000,
+    "shipsArrived": 310,
+    "shipsSent": 440,
+    "tradeGold": 102801200n,
   },
   "b": {
-    "arrivalsPerMinute": 30,
-    "goldPerMinute": 10260000,
-    "shipsArrived": 300,
-    "shipsSent": 433,
-    "tradeGold": 102630600n,
+    "arrivalsPerMinute": 30.2,
+    "goldPerMinute": 10280000,
+    "shipsArrived": 302,
+    "shipsSent": 434,
+    "tradeGold": 102801200n,
   },
   "goldPerTrade": 168000,
 }

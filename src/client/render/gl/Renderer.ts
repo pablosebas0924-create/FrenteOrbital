@@ -14,6 +14,7 @@ import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { translateText } from "../../Utils";
 import type { SpiralRibbon } from "../frame/SpiralTrails";
 import { frenteFx } from "../FrenteFx";
+import type { PlannedRoutes } from "../three/Scene3D";
 import { Scene3D } from "../three/Scene3D";
 import { setView3dReady, unproject, view3d } from "../three/View3D";
 import type {
@@ -241,6 +242,7 @@ export class GPURenderer {
     [];
   /** The 3D view, if this game uses it (see enable3D). */
   private scene3d: Scene3D | null = null;
+  private routes: PlannedRoutes | null = null;
   private readonly stormCam = new Float32Array(9);
   private readonly textBoundsScratch = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
 
@@ -710,6 +712,7 @@ export class GPURenderer {
         this.settings.flight,
       );
       if (this.railState !== null) this.scene3d.setRails(this.railState);
+      if (this.routes !== null) this.scene3d.setRoutes(this.routes);
     } catch (e) {
       if (this.gl.isContextLost()) throw e;
       console.error("[Renderer] 3D view not available", e);
@@ -988,6 +991,11 @@ export class GPURenderer {
     this.railroadPass.uploadRailroadState(data);
     this.railState = data;
     this.scene3d?.setRails(data);
+  }
+
+  setRoutes(routes: PlannedRoutes): void {
+    this.routes = routes;
+    this.scene3d?.setRoutes(routes);
   }
 
   updateUnits(units: Map<number, UnitState>, gameTick: number): void {

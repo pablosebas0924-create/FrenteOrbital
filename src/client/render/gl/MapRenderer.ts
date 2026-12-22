@@ -14,6 +14,7 @@
 import type { MapLayer } from "@openfront/engine-api/game/MapFiles";
 import type { Config } from "@openfront/engine-lib/configuration/Config";
 import type { SpiralRibbon } from "../frame/SpiralTrails";
+import type { PlannedRoutes } from "../three/Scene3D";
 import type {
   AttackRingInput,
   BonusEvent,
@@ -247,6 +248,10 @@ export class MapRenderer {
   }
   uploadRailroadState(data: Uint8Array): void {
     this.renderer?.uploadRailroadState(data);
+  }
+  /** The motion plans units follow; a live map, set once. */
+  setRoutes(routes: PlannedRoutes): void {
+    this.renderer?.setRoutes(routes);
   }
   updateUnits(units: Map<number, UnitState>, gameTick: number): void {
     this.renderer?.updateUnits(units, gameTick);

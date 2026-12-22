@@ -762,6 +762,7 @@
     "ignore": "Ignorar",
     "missile_intercepted": "Misil interceptado {unit}",
     "no_boats_available": "No hay buques disponibles, máximo {max}",
+    "no_water_for_ship": "No hay agua navegable para el barco: necesita espacio libre, unido al mar y a tu costa",
     "railgun_impact": "{name} te ha alcanzado con el cañón de rieles",
     "railgun_inbound": "{name} - ¡EL CAÑÓN DE RIELES TE HA DISPARADO!",
     "received_gold_from_captured_ship": "Recibiste {gold} de oro del buque capturado a {name}",

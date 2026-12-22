@@ -18,6 +18,7 @@ import statusVertSrc from "../../shaders/name/status-icon.vert.glsl?raw";
 import { createProgram } from "../../utils/GlUtils";
 import { applyStand, withStand } from "../../utils/Stand";
 import type { FlagAtlasArray } from "./FlagAtlasArray";
+import { applyZoomFade, withZoomFade } from "./NameFade";
 import type { ParsedAtlas } from "./Types";
 
 const statusAtlasUrl = assetUrl("atlases/status-atlas.png");
@@ -60,7 +61,7 @@ export class StatusIconProgram {
 
     this.program = createProgram(
       gl,
-      withStand(statusVertSrc),
+      withStand(withZoomFade(statusVertSrc)),
       statusFragSrc,
       "StatusIconProgram",
     );
@@ -173,6 +174,7 @@ export class StatusIconProgram {
     gl.useProgram(this.program);
 
     applyStand(gl, this.program);
+    applyZoomFade(gl, this.program, cameraMatrix, ns);
     gl.uniformMatrix3fv(this.uCamera, false, cameraMatrix);
     gl.uniform1f(this.uTime, performance.now() / 1000);
     gl.uniform1f(this.uLerpSpeed, ns.lerpSpeed);

@@ -1353,6 +1353,7 @@
     "missile_intercepted": "SAM intercepted {unit}",
     "naval_invasion_inbound": "Naval invasion incoming from {name} ({troops})",
     "no_boats_available": "No boats available, max {max}",
+    "no_water_for_ship": "No navigable water here for the ship: it needs open water joined to the sea and to your coast",
     "other_players_count": "{count, plural, one {# other} other {# others}}",
     "railgun_impact": "{name} hit you with the railgun",
     "railgun_inbound": "{name} - RAILGUN FIRED AT YOU",

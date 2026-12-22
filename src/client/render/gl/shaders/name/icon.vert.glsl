@@ -40,6 +40,7 @@ flat out int vFlagLayer; // valid when vIconType == 0
 out float vHoverAlpha;
 
 //STAND
+//ZOOMFADE
 
 void main() {
   // Decode instance ID → playerIdx + iconType (0=flag, 1=emoji)
@@ -167,6 +168,10 @@ void main() {
   // over any part of it. Hit test runs on the CPU (NamePass).
   vHoverAlpha = (uFadeOwnerID > 0.0 && pd4.z == uFadeOwnerID)
     ? uHoverFadeAlpha : 1.0;
+  // The flag goes with the name as the camera comes closer; an emoji is a
+  // message, and stays legible.
+  vHoverAlpha *= zoomFade(
+    screenSize, iconType == 0 ? uZoomFade.w : max(uZoomFade.w, 0.45));
 
   // Quad world position
   vec2 worldPos = iconOrigin + aPos * vec2(iconW, iconH);

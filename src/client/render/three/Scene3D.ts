@@ -81,9 +81,18 @@ import type { GunPaint, GunSite, Pose } from "./RailGuns";
 import { gunParts, onModel, RailGuns } from "./RailGuns";
 import presentFrag from "./shaders/present.frag.glsl?raw";
 import screenVert from "./shaders/screen.vert.glsl?raw";
-import type { HullClass, Ship } from "./Ships";
-import { HULLS, keepClear, launchShip, sail, snapShip } from "./Ships";
+import type { HullClass, Route, Ship } from "./Ships";
+import {
+  HULLS,
+  keepClear,
+  launchShip,
+  sail,
+  snapShip,
+  ROUTE_AHEAD,
+} from "./Ships";
 import { cityTier } from "./structures";
+import type { Train } from "./Trains";
+import { carAt, lay, newTrain, run } from "./Trains";
 import type { Projection3D } from "./View3D";
 import {
   createProjection,
@@ -139,6 +148,8 @@ const SHIPS: Readonly<Record<string, HullClass>> = {
   [UT_AIRCRAFT_CARRIER]: HULLS.carrier,
   [UT_SUBMARINE]: HULLS.submarine,
 };
+/** A ship or plane that hasn't moved for this long (ms) has stopped. */
+const STOPPED = 500;
 /** Closer than this to its airport an airliner comes in to land (tiles). */
 const FINAL_APPROACH = 26;
 /** Below this share of its health a fighter is on its way home to repair. */
@@ -197,6 +208,23 @@ interface Track {
   puff: number;
 }
 
+/** Motion plans by unit id (MotionPlanResolver's). */
+export type PlannedRoutes = ReadonlyMap<
+  number,
+  {
+    planId: number;
+    startTick: number;
+    ticksPerStep: number;
+    path: ArrayLike<number>;
+  }
+>;
+
+/** A train as it is drawn: its engine first, then its cars in order. */
+interface TrainSet {
+  train: Train;
+  cars: { id: number; owner: number; look: string; hidden: boolean }[];
+}
+
 interface Building {
   unit: UnitState;
   x: number;
@@ -237,6 +265,8 @@ export class Scene3D {
   private cities: Cities;
   private rails: Uint8Array | null = null;
   /** Airliners down on the runway, gone from the game already. */
+  private routes: PlannedRoutes | null = null;
+  private trains = new Map<number, TrainSet>();
   private arrivals: { t: Track; until: number }[] = [];
   /** Where planes were last drawn before they left the game. */
   private lost: { pos: number; x: number; y: number; h: number }[] = [];
@@ -445,18 +475,85 @@ export class Scene3D {
         t.ay = y;
       }
     }
+    this.updateTrains(units);
+  }
+
+  private updateTrains(units: Map<number, UnitState>): void {
+    for (const u of units.values()) {
+      if (u.unitType !== UT_TRAIN || u.trainType !== TrainType.Engine) continue;
+      if (!u.isActive || this.trains.has(u.id)) continue;
+      // Built right after their engine: the tail first, then the cars, back
+      // to front.
+      const cars = [u];
+      for (let id = u.id + 1; ; id++) {
+        const car = units.get(id);
+        if (car?.unitType !== UT_TRAIN) break;
+        if (car.trainType === TrainType.Engine) break;
+        cars.push(car);
+      }
+      const [engine, ...rest] = cars;
+      const points = [...rest, engine].map(
+        (c) =>
+          [
+            (c.pos % this.mapW) + 0.5,
+            Math.floor(c.pos / this.mapW) + 0.5,
+          ] as const,
+      );
+      const leaving = rest.length < 2 || rest[0].pos === rest[1].pos;
+      this.trains.set(u.id, {
+        train: newTrain(points, leaving),
+        cars: [engine, ...rest.reverse()].map((c) => ({
+          id: c.id,
+          owner: c.ownerID,
+          look: "",
+          hidden: false,
+        })),
+      });
+    }
+    for (const [id, set] of this.trains) {
+      if (set.train.done) continue;
+      const t = this.tracks.get(id);
+      if (t === undefined) {
+        this.trains.delete(id);
+        continue;
+      }
+      lay(set.train, t.x1, t.y1);
+      set.cars = set.cars.filter((c) => this.tracks.has(c.id));
+      for (const c of set.cars) {
+        const u = this.tracks.get(c.id)!.unit;
+        c.owner = u.ownerID;
+        c.look =
+          u.trainType !== TrainType.Carriage
+            ? "engine"
+            : u.loaded
+              ? "loaded"
+              : "carriage";
+      }
+    }
   }
 
   /** A unit has left the game: remember what its end still needs. */
   private bury(t: Track, now: number): void {
+    if (t.unit.unitType === UT_TRAIN) {
+      const { x, y, h } = t.pose;
+      this.lost.push({ pos: t.unit.pos, x, y, h });
+      const set = this.trains.get(t.unit.id);
+      // Arrived: the rest of it still has to roll in.
+      if (set !== undefined && t.unit.reachedTarget) set.train.done = true;
+      return;
+    }
     const p = t.plane;
     if (p === null || frenteFx.hidden.has(t.unit.id)) return;
     this.lost.push({ pos: t.unit.pos, x: p.x, y: p.y, h: p.h });
+    if (t.unit.unitType === UT_CARGO_PLANE && t.unit.reachedTarget) {
+      const strip = this.stripOf(t.unit.targetUnitId);
+      if (strip !== null) comeIn(p, strip);
+    }
     if (
       t.unit.unitType === UT_CARGO_PLANE &&
       (p.phase === "approach" || p.phase === "rollout")
     ) {
-      this.arrivals.push({ t, until: now + 5000 });
+      this.arrivals.push({ t, until: now + 20000 });
     }
   }
 
@@ -562,6 +659,11 @@ export class Scene3D {
   }
 
   /** The railways on the map: a tile state each, 0 = none. */
+  /** The planned ways of the units that have one, as they are updated. */
+  setRoutes(routes: PlannedRoutes): void {
+    this.routes = routes;
+  }
+
   setRails(rails: Uint8Array): void {
     this.rails = rails;
     this.cities.disturbAll();
@@ -668,7 +770,10 @@ export class Scene3D {
     } else if (type === UT_SHELL) {
       if (unit.reachedTarget) p.blast(x, y, h, 1.5, d * 0.4);
     } else if (type === UT_TRAIN) {
-      if (!unit.reachedTarget) p.blast(x, y, h, 2, d * 0.6);
+      if (!unit.reachedTarget) {
+        const at = this.lost.find((l) => l.pos === unit.pos) ?? { x, y, h };
+        p.blast(at.x, at.y, at.h, 2, d * 0.6);
+      }
     } else if (type === UT_ALIEN_SHIP) {
       if (!unit.reachedTarget) p.blast(x, y, h + 5, 5, d);
     } else if (STRUCTURE_TYPES.has(type)) {
@@ -1386,21 +1491,14 @@ export class Scene3D {
     }
     this.sailShips(cssZoom, now, dt);
     this.flyPlanes(cssZoom, now, dt, ceiling);
+    this.runTrains(cssZoom, now, dt);
     for (const t of this.tracks.values()) {
       const u = t.unit;
       const type = u.unitType;
       if (u.waitTicks > 0 || frenteFx.hidden.has(u.id)) continue;
-      let key: string = type;
-      if (type === UT_TRAIN) {
-        key =
-          u.trainType === TrainType.Engine ||
-          u.trainType === TrainType.TailEngine
-            ? "engine"
-            : u.loaded
-              ? "loaded"
-              : "carriage";
-      }
-      const v = VEHICLES[key];
+      // Trains are drawn whole, by runTrains.
+      if (type === UT_TRAIN) continue;
+      const v = VEHICLES[type];
       if (v === undefined) continue;
       const scale = Math.max(v.len, v.px / cssZoom);
       const moving = t.speed > 0.1 && now - t.at < 1200;
@@ -1433,15 +1531,6 @@ export class Scene3D {
         h = 4.5 + Math.sin(time * 1.6 + u.id) * 0.5;
         h += this.field.heightAt(t.x, t.y);
         roll = Math.sin(time * 1.1 + u.id) * 0.07;
-      } else if (type === UT_TRAIN) {
-        h = this.field.heightAt(t.x, t.y) + 0.05;
-        const c = Math.cos(t.yaw) * scale * 0.5;
-        const s = Math.sin(t.yaw) * scale * 0.5;
-        pitch = Math.atan2(
-          this.field.heightAt(t.x + c, t.y + s) -
-            this.field.heightAt(t.x - c, t.y - s),
-          scale,
-        );
       }
       // Nothing flies behind the camera.
       if (h > 0) h = (h * ceiling) / (h * 0.6 + ceiling);
@@ -1486,10 +1575,119 @@ export class Scene3D {
     }
   }
 
+  /** Whole trains, every car on the track behind the one before it. */
+  private runTrains(cssZoom: number, now: number, dt: number): void {
+    const ceiling = this.proj.eye[2] * 0.8;
+    for (const [id, set] of this.trains) {
+      const { train, cars } = set;
+      const t = this.tracks.get(id);
+      let pace = 0;
+      let left = 0;
+      if (t !== undefined) {
+        if (now - t.at < STOPPED) pace = t.speed;
+        left = Math.hypot(t.x1 - t.x, t.y1 - t.y);
+      }
+      const sizes = cars.map((c) => {
+        const v = VEHICLES[c.look];
+        return Math.max(v.len, v.px / cssZoom);
+      });
+      const length = sizes.reduce((sum, s) => sum + s, 0);
+      if (!run(train, pace, left, length, dt)) {
+        this.trains.delete(id);
+        continue;
+      }
+      let back = 0;
+      for (let i = 0; i < cars.length; i++) {
+        const car = cars[i];
+        const size = sizes[i];
+        const at = carAt(train, back + size / 2, size);
+        back += size;
+        const { x, y, yaw } = at;
+        const track = this.tracks.get(car.id);
+        if (track !== undefined) {
+          car.hidden = frenteFx.hidden.has(car.id);
+          track.pose.x = x;
+          track.pose.y = y;
+        }
+        let h = this.field.heightAt(x, y) + 0.05;
+        if (h > 0) h = (h * ceiling) / (h * 0.6 + ceiling);
+        if (track !== undefined) track.pose.h = h;
+        if (car.hidden || at.out < 0.05 || !this.visible(x, y, h, size)) {
+          continue;
+        }
+        const out = Math.min(at.out, this.outdoors(x, y, size, cssZoom));
+        if (out < 0.05) continue;
+        const c = Math.cos(yaw) * size * 0.5;
+        const s = Math.sin(yaw) * size * 0.5;
+        const [r, g, b] = this.colorOf(car.owner);
+        this.list.push({
+          model: VEHICLES[car.look].model,
+          x,
+          y,
+          h: h + 0.03 * size,
+          scale: size * out,
+          yaw,
+          pitch: Math.atan2(
+            this.field.heightAt(x + c, y + s) -
+              this.field.heightAt(x - c, y - s),
+            size,
+          ),
+          roll: 0,
+          r,
+          g,
+          b,
+          seed: (car.id * 0.6180339) % 1,
+          glow: 0,
+        });
+      }
+    }
+  }
+
+  /** 0 under a station's roof … 1 clear of it: a train doesn't cut its walls. */
+  private outdoors(
+    x: number,
+    y: number,
+    size: number,
+    cssZoom: number,
+  ): number {
+    let out = 1;
+    for (const b of this.buildings.values()) {
+      const type = b.unit.unitType;
+      if (type !== UT_FACTORY && type !== UT_CITY && type !== UT_PORT) continue;
+      const wide = this.isTown(b.unit) ? 4 : this.plot(cssZoom) * 0.62;
+      const d = Math.hypot(b.x - x, b.y - y) - wide / 2;
+      if (d < size) out = Math.min(out, smooth(d / size));
+    }
+    return out;
+  }
+
+  /** What is left of a ship's planned way, or null if it has none. */
+  private routeOf(t: Track): Route | null {
+    const plan = this.routes?.get(t.unit.id);
+    if (plan === undefined) return null;
+    const { path } = plan;
+    const steps = Math.floor(
+      (this.gameTick - plan.startTick) / Math.max(1, plan.ticksPerStep),
+    );
+    const at = Math.min(path.length - 1, Math.max(0, steps));
+    // Not where the unit is: a plan it has yet to take up.
+    if (path[at] !== t.unit.pos) return null;
+    const points: number[] = [];
+    const end = Math.min(path.length, at + ROUTE_AHEAD);
+    for (let i = at; i < end; i++) {
+      points.push(
+        (path[i] % this.mapW) + 0.5,
+        Math.floor(path[i] / this.mapW) + 0.5,
+      );
+    }
+    return { plan: plan.planId, points };
+  }
+
   /** Ships sail after their simulated positions, clear of land and others. */
   private sailShips(cssZoom: number, now: number, dt: number): void {
     const close: Ship[] = [];
     const time = this.frame.time;
+    const land = (x: number, y: number) => this.field.land(x, y);
     for (const t of this.tracks.values()) {
       const type = t.unit.unitType;
       const hull = SHIPS[type];
@@ -1500,17 +1698,17 @@ export class Scene3D {
       s.len = len;
       const seen = this.visible(t.x, t.y, 0, len + 12);
       // Jumps, and what nobody sees, need no seamanship.
-      if (!seen || Math.hypot(t.x - s.x, t.y - s.y) > 40) {
-        snapShip(s, t.x, t.y, t.yaw);
+      const pace = now - t.at < STOPPED ? t.speed : 0;
+      if (!seen || Math.hypot(t.x - s.x, t.y - s.y) > 60) {
+        snapShip(s, t.x, t.y, t.yaw, pace);
       } else {
-        const pace = now - t.at < 1200 ? t.speed : 0;
-        sail(s, t.x, t.y, pace, time, dt);
+        sail(s, t.x, t.y, pace, time, dt, land, this.routeOf(t));
       }
       // Drawn as mere symbols from far away, they may overlap.
       // (One the fog of war hides mustn't give itself away.)
       const hidden = frenteFx.hidden.has(t.unit.id);
       if (seen && !hidden && len < v.len * 1.5) close.push(s);
-      else s.offX = s.offY = 0;
+      else s.offX = s.offY = s.goalX = s.goalY = 0;
     }
     if (close.length > 0) {
       const quays: Building[] = [];
@@ -1519,8 +1717,8 @@ export class Scene3D {
         if (this.visible(b.x, b.y, 0, 30)) quays.push(b);
       }
       const yard = PLOT * 0.62;
-      const land = (x: number, y: number): boolean => {
-        if (this.field.land(x, y)) return true;
+      const blocked = (x: number, y: number): boolean => {
+        if (land(x, y)) return true;
         for (const q of quays) {
           const dx = x - q.x;
           const dy = y - q.y;
@@ -1528,7 +1726,7 @@ export class Scene3D {
         }
         return false;
       };
-      keepClear(close, land, dt);
+      keepClear(close, blocked, dt);
     }
     for (const t of this.tracks.values()) {
       const s = t.ship;
@@ -1607,7 +1805,14 @@ export class Scene3D {
         // Seen from the start (not after loading or scrolling here)?
         if (now - t.born < 500 && strip !== null) {
           const { x, y } = strip.pose;
-          if (Math.hypot(x - t.x, y - t.y) < 12) takeOff(p, strip);
+          if (Math.hypot(x - t.x, y - t.y) < 12) {
+            const to = kind === "cargo" ? this.stripOf(u.targetUnitId) : null;
+            const way =
+              to === null
+                ? undefined
+                : Math.atan2(to.pose.y - y, to.pose.x - x);
+            takeOff(p, strip, way);
+          }
         }
       }
       // What the game does at home, and what that looks like.
@@ -1636,9 +1841,8 @@ export class Scene3D {
         this.field.heightAt(p.x, p.y),
         this.field.heightAt(ax, ay),
       );
-      const pace = gone || now - t.at > 1200 ? 0 : t.speed;
       const high = squash(cruiseHeight(kind, below, this.flight));
-      fly(p, kind, t.x, t.y, pace, high, strip, this.flight, dt);
+      fly(p, kind, t.x, t.y, high, strip, this.flight, dt);
       // On a deck or a runway it is as small as the planes parked there.
       const parked = (strip?.pose.scale ?? 0) * 0.13;
       const len = Math.max(
@@ -1660,7 +1864,9 @@ export class Scene3D {
       if (type === UT_FIGHTER || type === UT_CARGO_PLANE) step(t, false);
     }
     this.arrivals = this.arrivals.filter(
-      (a) => now < a.until && a.t.plane!.phase !== "parked",
+      (a) =>
+        now < a.until &&
+        (a.t.plane!.phase === "approach" || a.t.plane!.phase === "rollout"),
     );
     for (const a of this.arrivals) {
       step(a.t, true);

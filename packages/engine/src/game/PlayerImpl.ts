@@ -93,6 +93,12 @@ import {
 import { GameImpl } from "./GameImpl";
 import { diffPlayerUpdate, packAttackTroopDeltas } from "./GameUpdateUtils";
 import {
+  isPortShip,
+  navalSpawn,
+  noWaterFor,
+  tradeShipSpawn,
+} from "./ShipSpawn";
+import {
   bumpTraversalGeneration,
   tileTraversalScratch,
 } from "./TileTraversalScratch";
@@ -1745,6 +1751,16 @@ export class PlayerImpl implements Player {
           : [],
         techLocked: !this.hasTechFor(u),
       };
+      if (
+        tile !== null &&
+        !inSpawnPhase &&
+        canBuild === false &&
+        isPortShip(u) &&
+        this.canBuildUnitType(u, buildCost) &&
+        noWaterFor(mg, this, u, tile)
+      ) {
+        result[i].noWater = true;
+      }
     }
 
     return result;
@@ -1782,7 +1798,7 @@ export class PlayerImpl implements Player {
       case UnitType.Port:
         return this.portSpawn(targetTile, validTiles);
       case UnitType.Warship:
-        return this.warshipSpawn(targetTile);
+        return navalSpawn(this.mg, this, unitType, targetTile);
       case UnitType.Submarine:
         return this.submarineSpawn(targetTile);
       case UnitType.Shell:
@@ -1867,7 +1883,7 @@ export class PlayerImpl implements Player {
     ) {
       return false;
     }
-    return this.warshipSpawn(tile);
+    return navalSpawn(this.mg, this, UnitType.Submarine, tile);
   }
 
   /** Like a warship (leaves from a port), capped per player. */
@@ -1878,7 +1894,7 @@ export class PlayerImpl implements Player {
     ) {
       return false;
     }
-    return this.warshipSpawn(tile);
+    return navalSpawn(this.mg, this, UnitType.AircraftCarrier, tile);
   }
 
   /** One per player, on own land or mounted on an own aircraft carrier. */
@@ -2000,25 +2016,6 @@ export class PlayerImpl implements Player {
     return false;
   }
 
-  warshipSpawn(tile: TileRef): TileRef | false {
-    if (!this.mg.isWater(tile)) {
-      return false;
-    }
-
-    const tileComponent = this.mg.getWaterComponent(tile);
-    const bestPort = findClosestBy(
-      this.units(UnitType.Port),
-      (port) => this.mg.manhattanDist(port.tile(), tile),
-      (port) =>
-        port.isActive() &&
-        !port.isUnderConstruction() &&
-        tileComponent !== null &&
-        this.mg.hasWaterComponent(port.tile(), tileComponent),
-    );
-
-    return bestPort?.tile() ?? false;
-  }
-
   landBasedUnitSpawn(tile: TileRef): TileRef | false {
     return this.mg.isLand(tile) && !this.mg.isImpassable(tile) ? tile : false;
   }
@@ -2108,7 +2105,7 @@ export class PlayerImpl implements Player {
 
   tradeShipSpawn(targetTile: TileRef): TileRef | false {
     return this.units(UnitType.Port).find((u) => u.tile() === targetTile)
-      ? targetTile
+      ? tradeShipSpawn(this.mg, targetTile)
       : false;
   }
   tileChangeVersion(): number {

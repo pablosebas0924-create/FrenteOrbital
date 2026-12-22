@@ -16,6 +16,7 @@ import {
 } from "@openfront/engine-lib/snapshot/SnapshotType";
 import { z } from "zod";
 import { Execution, Game, Player, Unit } from "../game/Game";
+import { launchTile, warnNoWater } from "../game/ShipSpawn";
 import { targetTransportTile } from "../game/TransportShipUtils";
 import { WaterPathFinder } from "../pathfinding/PathFinder";
 import { PathStatus } from "../pathfinding/types";
@@ -129,6 +130,7 @@ export class TransportShipExecution implements Execution {
       console.warn(
         `${this.attacker} cannot send ship to ${this.target}, cannot find target tile`,
       );
+      warnNoWater(mg, this.attacker);
       this.active = false;
       return;
     }
@@ -139,11 +141,20 @@ export class TransportShipExecution implements Execution {
       console.warn(
         `${this.attacker} cannot send ship to ${this.target}, cannot find start tile`,
       );
+      warnNoWater(mg, this.attacker);
       this.active = false;
       return;
     }
 
-    this.src = src;
+    // `src` is the beach; the boat itself starts on the water off it.
+    const route = this.pathFinder.findPath(src, this.dst);
+    const launch = route === null ? null : launchTile(mg, route);
+    if (launch === null) {
+      warnNoWater(mg, this.attacker);
+      this.active = false;
+      return;
+    }
+    this.src = launch;
 
     this.boat = this.attacker.buildUnit(UnitType.TransportShip, this.src, {
       troops: this.troops,
@@ -154,12 +165,16 @@ export class TransportShipExecution implements Execution {
     if (fullPath.length === 0 || fullPath[0] !== this.src) {
       fullPath.unshift(this.src);
     }
+    // It waits there as long as the way from the beach would have taken, so
+    // it lands when it always did.
+    const head = Math.max(0, (route?.length ?? 0) - fullPath.length);
+    this.lastMove = ticks + head;
 
     const motionPlan: MotionPlanRecord = {
       kind: "grid",
       unitId: this.boat.id(),
       planId: this.motionPlanId,
-      startTick: ticks + this.ticksPerMove,
+      startTick: ticks + head + this.ticksPerMove,
       ticksPerStep: this.ticksPerMove,
       path: fullPath,
     };

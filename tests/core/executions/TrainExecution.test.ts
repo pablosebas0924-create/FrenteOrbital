@@ -13,6 +13,7 @@ import { setup } from "../../util/Setup";
 async function currentSegmentFixture(
   splitIndex: number,
   reverseDirection = false,
+  numCars = 1,
 ) {
   const game = await setup("plains", { instantBuild: true }, [
     new PlayerInfo("p1", PlayerType.Human, null, "p1"),
@@ -45,7 +46,7 @@ async function currentSegmentFixture(
 
   const source = reverseDirection ? stationB : stationA;
   const destination = reverseDirection ? stationA : stationB;
-  const exec = new TrainExecution(net, player, source, destination, 1);
+  const exec = new TrainExecution(net, player, source, destination, numCars);
   exec.init(game, 0);
   expect(exec.isActive()).toBe(true);
 
@@ -76,6 +77,21 @@ async function currentSegmentFixture(
 }
 
 describe("TrainExecution", () => {
+  it("the cars follow the engine out of the station", async () => {
+    const { exec, player } = await currentSegmentFixture(4, false, 2);
+    // The engine, then its cars: the tail first, the one behind it last.
+    const [engine, ...cars] = player.units(UnitType.Train);
+    expect(cars).toHaveLength(3);
+    for (let tick = 1; tick <= 3; tick++) {
+      exec.tick(tick);
+      cars.forEach((car, i) => {
+        const behind = 1 + (cars.length - 1 - i) * 2;
+        expect(car.tile()).toBe(Math.max(1, engine.tile() - behind));
+      });
+    }
+    expect(engine.tile()).toBeGreaterThan(5);
+  });
+
   it("visits and pays a station inserted ahead of the engine", async () => {
     const { exec, insertedStation, player, splitRail } =
       await currentSegmentFixture(4);

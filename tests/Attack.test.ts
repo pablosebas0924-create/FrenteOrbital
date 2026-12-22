@@ -157,7 +157,8 @@ describe("Attack", () => {
     expect(ship.isActive()).toBe(true);
 
     ship.updateTransportShipState({ isRetreating: true });
-    game.executeNextTick();
+    // It set out from the water off the beach: back to it first.
+    for (let i = 0; i < 10 && ship.isActive(); i++) game.executeNextTick();
 
     expect(ship.isActive()).toBe(false);
     expect(boat_troops).toBeLessThan(defender.troops());

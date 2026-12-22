@@ -29,7 +29,7 @@
     "cargoHeight": 20,
     "terrainFollow": 0.7,
     "clearance": 11,
-    "maxBank": 1.05
+    "maxBank": 0.6
   },
   "falloutBloom": {
     "broilSpeedCold": 0.0018,
@@ -256,6 +256,11 @@
     "statusRowOffset": 1.4,
     "statusOutlineWidth": 6,
     "hoverFadeAlpha": 0.5,
+    "zoomFadeStartPx": 50,
+    "zoomFadeEndPx": 170,
+    "zoomFadeStart": 4,
+    "zoomFadeEnd": 11,
+    "zoomFadeAlpha": 0.06,
     "hoverGlowWidth": 5,
     "hoverGlowAlpha": 0.75,
     "flagAlpha": 1

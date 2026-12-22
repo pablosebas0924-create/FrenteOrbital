@@ -162,8 +162,10 @@ export class NavUtilityIcons extends LitElement {
     const box = this.size === "mobile" ? "w-9 h-9" : "w-10 h-10";
     return (
       `nav-menu-item flex items-center justify-center ${box} rounded-full ` +
-      "text-white/70 hover:text-malibu-blue cursor-pointer transition-colors " +
-      "[&.active]:text-malibu-blue"
+      "text-white/70 cursor-pointer transition-colors duration-150 " +
+      "motion-reduce:transition-none hover:bg-white/10 hover:text-white " +
+      "active:bg-white/20 focus-visible:outline-2 " +
+      "focus-visible:outline-cyan-300 [&.active]:text-cyan-300"
     );
   }
 
@@ -395,7 +397,7 @@ export class NavUtilityIcons extends LitElement {
           </button>
           ${
             this._notifications.showBellDot()
-              ? this.renderDot("bg-red-500")
+              ? this.renderDot("bg-amber-300")
               : ""
           }
         </div>
@@ -427,7 +429,7 @@ export class NavUtilityIcons extends LitElement {
           </button>
           ${
             this._notifications.showHelpDot()
-              ? this.renderDot("bg-yellow-400")
+              ? this.renderDot("bg-amber-300")
               : ""
           }
         </div>

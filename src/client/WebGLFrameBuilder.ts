@@ -276,6 +276,7 @@ export class WebGLFrameBuilder {
     this.syncTerrainDeltas(gameView);
     this.syncNukeImpacts(gameView);
     this.resolveDeadUnitExplosions(gameView);
+    this.view.setRoutes(gameView.motionPlans());
     uploadFrameData(this.view, gameView.frameData());
   }
 

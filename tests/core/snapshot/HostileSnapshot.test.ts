@@ -631,7 +631,7 @@ describe("hostile snapshots: transport ships", () => {
     game.addExecution(
       new TransportShipExecution(defender, game.ref(15, 8), 100),
     );
-    executeTicks(game, 3);
+    executeTicks(game, 6);
     f = fixture(game, MAP);
   });
 

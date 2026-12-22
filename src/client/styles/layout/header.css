@@ -30,6 +30,8 @@
 }
 
 .l-header__highlightText {
-  color: var(--color-malibu-blue);
-  font-weight: 700;
+  color: rgb(255 255 255 / 0.6);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

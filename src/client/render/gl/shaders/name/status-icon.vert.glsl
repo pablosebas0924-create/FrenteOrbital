@@ -89,6 +89,7 @@ vec4 cellUV(int idx) {
 }
 
 //STAND
+//ZOOMFADE
 
 void main() {
   // Decode instance ID → playerIdx + iconSlot (0..8 status row, 9 = verified
@@ -236,6 +237,10 @@ void main() {
   // is over any part of it. Hit test runs on the CPU (NamePass).
   vHoverAlpha = (uFadeOwnerID > 0.0 && pd4.z == uFadeOwnerID)
     ? uHoverFadeAlpha : 1.0;
+  // As the camera comes closer the badge goes with the name; the rest say
+  // something (a target, an alliance running out) and stay legible.
+  vHoverAlpha *= zoomFade(
+    screenSize, isVerifiedSlot ? uZoomFade.w : max(uZoomFade.w, 0.45));
 
   // Dark-outline margin: grow the alliance icon's quad outward into the cell's
   // transparent padding so the outline halo isn't clipped at the quad edge.
