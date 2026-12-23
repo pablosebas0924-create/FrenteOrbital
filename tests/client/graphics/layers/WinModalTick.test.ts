@@ -458,32 +458,18 @@ describe("WinModal title and stats", () => {
     expect(modal!.querySelector("[data-win-stats]")).toBeNull();
   });
 
-  it("draws a headline the pixel font has every letter of in that font", async () => {
+  it("draws a headline the display font has every letter of in that font", async () => {
     await open(meWinning("You Won!"));
     const title = modal!.querySelector("#win-modal-title")!;
     expect(title.getAttribute("data-title-font")).toBe("display");
     expect(title.textContent!.trim()).toBe("You Won!");
   });
 
-  it("lifts each ! and ? of a pixel-font headline on its own, without changing the text", async () => {
-    await open(meWinning("Ready? Go!!"));
-    const title = modal!.querySelector("#win-modal-title")!;
-    expect(title.textContent!.trim()).toBe("Ready? Go!!");
-    const marks = [...title.querySelectorAll("span")].map((s) => s.textContent);
-    expect(marks).toEqual(["?", "!", "!"]);
-  });
-
-  it("draws an accented headline in the pixel font without its accents, and keeps them for screen readers", async () => {
+  it("draws an accented headline in the display font, as it is written", async () => {
     await open(meWinning("Vous avez gagné\u202f!"));
     const title = modal!.querySelector("#win-modal-title")!;
     expect(title.getAttribute("data-title-font")).toBe("display");
-    expect(title.querySelector("[aria-hidden='true']")?.textContent).toBe(
-      "Vous avez gagne !",
-    );
-    // The real spelling, for screen readers: the part not hidden from them.
-    expect(
-      title.querySelector(":scope > span:not([aria-hidden])")?.textContent,
-    ).toBe("Vous avez gagné\u202f!");
+    expect(title.textContent!.trim()).toBe("Vous avez gagné\u202f!");
   });
 
   it("keeps a headline in another script in the UI font", async () => {
@@ -493,7 +479,7 @@ describe("WinModal title and stats", () => {
     expect(title.textContent!.trim()).toBe("Вы победили!");
   });
 
-  it("never draws a title with a player's name in the pixel font", async () => {
+  it("never draws a title with a player's name in the display font", async () => {
     await open(
       makeGame({
         winner: ["player", "bob"],

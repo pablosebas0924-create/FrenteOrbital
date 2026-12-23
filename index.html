@@ -24,7 +24,7 @@
       html.preload {
         visibility: visible !important;
         opacity: 1 !important;
-        background-color: #111827 !important;
+        background-color: #071412 !important;
       }
 
       html.preload body {
@@ -377,24 +377,34 @@
         }
       })();
     </script>
-    <div id="hex-grid" class="fixed inset-0 -z-50 pointer-events-none">
-      <div
-        id="background-layer"
-        class="absolute inset-x-0 top-0 -bottom-[4cm] bg-cover opacity-30 [filter:brightness(1.0)] dark:[filter:sepia(0.2)_saturate(1.2)_hue-rotate(180deg)_brightness(0.9)]"
-        style="
-          background-image: var(--background-image-url);
-          background-position: center top;
-        "
-      ></div>
-      <div
-        class="absolute inset-0 bg-center bg-no-repeat bg-contain hidden lg:block"
-        style="background-image: var(--desktop-logo-image-url); opacity: 0.5"
-      ></div>
-      <div
-        class="absolute inset-0 bg-center bg-no-repeat bg-contain lg:hidden"
-        style="background-image: var(--mobile-logo-image-url); opacity: 0.5"
-      ></div>
+    <script id="christmas-season">
+      // The Christmas edition (src/client/styles/frente/christmas.css), 1
+      // December through 6 January local time. Same marker and setting scheme
+      // as Halloween above (UserSettings.christmasTheme, same key and default).
+      (() => {
+        const now = new Date();
+        const month = now.getMonth();
+        if (month === 11 || (month === 0 && now.getDate() <= 6)) {
+          document.body.dataset.christmasSeason = "";
+          if (localStorage.getItem("settings.christmasTheme") !== "false") {
+            document.body.classList.add("christmas-theme");
+          }
+        }
+      })();
+    </script>
+    <!-- The menu's backdrop: the Earth from orbit. -->
+    <div
+      id="hex-grid"
+      class="in-[.in-game]:hidden fixed inset-0 -z-50 overflow-hidden bg-[#071412] pointer-events-none"
+    >
+      <frente-globe class="absolute inset-0 block"></frente-globe>
+      <div class="fo-shade absolute inset-0"></div>
     </div>
+
+    <!-- Christmas: behind the menu, and over the map (under the HUD) in game. -->
+    <frente-snow
+      class="hidden fixed inset-0 -z-40 in-[.in-game]:z-50 pointer-events-none"
+    ></frente-snow>
 
     <!-- LEFT SIDEBAR MENU -->
 
@@ -590,7 +600,7 @@
              column and the tutorial panel: below sm both sit just over the
              panel, where the popup opens. -->
         <div
-          class="flex flex-col pointer-events-auto hud-panel side-bar:backdrop-blur-none sm:rounded-tr-lg sm:max-lg:landscape:rounded-tr-none sm:max-lg:landscape:rounded-tl-lg lg:rounded-t-lg min-[1200px]:rounded-lg order-3 sm:order-none z-10 has-[[data-ratio-popup]]:z-30 max-[1200px]:-mb-[env(safe-area-inset-bottom)] max-lg:-ml-[env(safe-area-inset-left)] sm:max-lg:landscape:ml-0 max-sm:-mr-[env(safe-area-inset-right)] sm:max-lg:landscape:-mr-[env(safe-area-inset-right)]"
+          class="fo-dock fo-lights flex flex-col pointer-events-auto hud-panel side-bar:backdrop-blur-none sm:rounded-tr-lg sm:max-lg:landscape:rounded-tr-none sm:max-lg:landscape:rounded-tl-lg lg:rounded-t-lg min-[1200px]:rounded-lg order-3 sm:order-none z-10 has-[[data-ratio-popup]]:z-30 max-[1200px]:-mb-[env(safe-area-inset-bottom)] max-lg:-ml-[env(safe-area-inset-left)] sm:max-lg:landscape:ml-0 max-sm:-mr-[env(safe-area-inset-right)] sm:max-lg:landscape:-mr-[env(safe-area-inset-right)]"
         >
           <control-panel
             class="w-full side-bar:rounded-[inherit] side-bar:backdrop-blur-hud"
@@ -658,7 +668,7 @@
          sidebar: the card is centered when it fits and shifts right or narrows
          to clear the open leaderboard instead of covering it. -->
     <div
-      class="[body:not(.in-game)_&]:hidden! contents lg:fixed lg:top-0 lg:inset-x-0 lg:z-1000 lg:grid lg:grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] lg:items-start lg:pointer-events-none"
+      class="[body:not(.in-game)_&]:hidden! contents lg:fixed lg:top-0 lg:inset-x-0 lg:z-1000 lg:grid lg:grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] lg:items-start lg:p-3 lg:pointer-events-none"
     >
       <game-left-sidebar
         class="hud-zoom lg:col-start-1 lg:justify-self-start"

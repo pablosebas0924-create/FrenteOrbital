@@ -1440,6 +1440,7 @@
     "allies_trade_on": "Trade with allies only",
     "allies_trade_on_desc": "Your ports and airports will only trade with allies (less gold, but allied trade pays +15%)",
     "based_on": "Frente Orbital is a modified version of OpenFront (AGPL-3.0). Not an official OpenFront game.",
+    "christmas_edition": "Christmas edition",
     "day_minutes": "Day/night · day min",
     "debt": {
       "after": "You'll be",
@@ -1717,8 +1718,12 @@
         "what": "Patrols the sea, captures trade ships and sinks enemy boats and warships."
       }
     },
-    "how_to_play": "How do you want to play?",
-    "how_to_play_sub": "Pick a mode. To play with friends, one creates the room and shares the code.",
+    "hud": {
+      "group_defense": "Defence",
+      "group_economy": "Economy",
+      "group_forces": "Forces",
+      "group_strategic": "Strategic weapons"
+    },
     "mode_friends": "Play with friends",
     "mode_friends_cta": "Create room",
     "mode_friends_desc": "Create a private room, choose map and rules, and send the code to your friends.",
@@ -4336,6 +4341,8 @@
     "camera_movement": "Camera Movement",
     "center_camera": "Center Camera",
     "center_camera_desc": "Center camera on player.",
+    "christmas_theme_desc": "Snow, lights and sleighs on the menu and in games. From 1 December to 6 January.",
+    "christmas_theme_label": "Christmas",
     "coordinate_grid_desc": "Toggle the alphanumeric grid overlay.",
     "coordinate_grid_label": "Coordinate Grid",
     "cursor_cost_label_desc": "Show a cost pill under the build cursor icon.",

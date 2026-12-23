@@ -96,14 +96,14 @@ export class FrenteDevicePicker extends LitElement {
     const current = OPTIONS.find((o) => o.kind === this.kind)!;
     return html`<button
       type="button"
-      class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-white/80 cursor-pointer transition-colors duration-150 motion-reduce:transition-none hover:border-white/30 hover:bg-white/10 active:bg-white/20 focus-visible:outline-2 focus-visible:outline-cyan-300 ${
+      class="mt-2 inline-flex items-center gap-1 px-4 py-1 text-[13px] text-slate-300 hover:text-white ${
         this.locked ? "pointer-events-none opacity-50" : ""
       }"
       ?disabled=${this.locked}
       @click=${() => openDeviceModal()}
     >
       ${deviceIcon(this.kind, "size-4")} ${translateText(current.key)} ·
-      <span class="text-cyan-300"
+      <span class="underline underline-offset-2"
         >${translateText("frente.device.change")}</span
       >
     </button>`;
@@ -174,12 +174,12 @@ export class FrenteDeviceModal extends LitElement {
                 type="button"
                 class="flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
                   o.kind === kind
-                    ? "border-cyan-400/70 bg-cyan-500/15"
+                    ? "border-aquarius bg-malibu-blue/25"
                     : "border-white/10 bg-white/5 hover:bg-white/10"
                 }"
                 @click=${() => this.pick(o.kind)}
               >
-                <span class="text-cyan-300"
+                <span class="text-blue-300"
                   >${deviceIcon(o.kind, "size-8")}</span
                 >
                 <span class="flex flex-col">

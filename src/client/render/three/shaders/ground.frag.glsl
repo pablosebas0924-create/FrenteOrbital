@@ -14,6 +14,7 @@ uniform float uPeak;     // height of the tallest mountains, in tiles
 uniform float uTime;
 uniform float uMotion;   // 0 = still water (weak devices)
 uniform int uPlanet;     // 0 Earth, 1 Moon, 2 Mars
+uniform vec2 uWinter;    // the Christmas edition's snow (0 or 1), the map's height
 uniform int uHasLand;
 uniform int uHasWater;
 uniform int uHasScorch;
@@ -33,6 +34,13 @@ float hash(vec2 p) {
   p = fract(p * vec2(0.1031, 0.1030));
   p += dot(p, p.yx + 33.33);
   return fract((p.x + p.y) * p.x * 95.4307);
+}
+
+// How far a place is under the Christmas snow, by its latitude: deep in the
+// north, thinning out towards the tropics.
+float snowfall(float y, float rough) {
+  float deg = (0.5 - y / uWinter.y) * 180.0;
+  return uWinter.x * smoothstep(33.0, 54.0, deg + rough);
 }
 
 // How much land there is around a point: a quadratic B-spline over the tiles,
@@ -124,6 +132,15 @@ vec3 land(vec2 p, vec2 uv, float near) {
     float cap = smoothstep(line, line + 0.22, high / uPeak + (n1.r - 0.5) * 0.28 - slope * 0.14);
     cap *= 1.0 - smoothstep(0.12, 0.24, satellite.r - satellite.b);
     c = mix(c, vec3(0.93, 0.95, 0.98), cap * 0.85);
+    // Christmas: a white blanket with the woods, the field edges and the bare
+    // rock still showing through.
+    float fallen = snowfall(p.y, (n0.g - 0.5) * 30.0 + high / uPeak * 26.0);
+    fallen *= 1.0 - 0.5 * wood * near * smoothstep(0.45, 0.7, n3.g);
+    fallen *= 1.0 - 0.55 * rock;
+    // No blanket over hot desert, only a dusting on its northern edge.
+    fallen *= 1.0 - 0.85 * smoothstep(0.10, 0.22, satellite.r - satellite.b) * (1.0 - smoothstep(34.0, 46.0, (0.5 - uv.y) * 180.0));
+    vec3 white = vec3(0.86, 0.90, 0.95) * (0.86 + 0.14 * n1.a + 0.22 * (luma - 0.35));
+    c = mix(c, white, clamp(fallen, 0.0, 1.0) * 0.86);
   } else {
     vec3 tint = uPlanet == 1 ? vec3(1.0) : vec3(1.1, 0.97, 0.86);
     c = mix(vec3(luma), c, uPlanet == 1 ? 0.6 : 1.12) * tint;

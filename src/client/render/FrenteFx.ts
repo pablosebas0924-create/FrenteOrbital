@@ -94,6 +94,8 @@ export const frenteFx = {
   shocks: [] as FxShock[],
   /** 0 = full day, 1 = deep night. */
   night: 0,
+  /** The Christmas edition: snow on the ground and roofs, sleighs. */
+  winter: false,
   /** smallIDs of the alien factions (their buildings are drawn their way). */
   alienOwners: new Set<number>(),
   /** Units the fog of war hides (enemy submarines, enemies in the dark). */
@@ -111,6 +113,7 @@ export const frenteFx = {
     this.pulses = [];
     this.shocks = [];
     this.night = 0;
+    this.winter = false;
     this.hidden = new Set();
     this.alienOwners = new Set();
     this.shakeUntil = 0;

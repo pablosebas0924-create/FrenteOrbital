@@ -28,7 +28,7 @@ import type { TeamStats } from "./TeamStats";
 // Look. Sizes, colours, radii and spacing of each part live here, so a
 // change of look is one edit. The templates below only hold structure.
 const PANEL =
-  "max-lg:fixed max-lg:top-0 max-lg:left-0 max-lg:z-900 lg:pointer-events-auto flex flex-col mt-(--bar-offset) max-h-[calc(100vh/var(--hud-zoom,1)-80px)] overflow-y-auto p-1 hud-panel rounded-br-lg text-white transition-[margin-top] duration-150 motion-reduce:transition-none max-[360px]:[--stats-end-track:2rem]";
+  "max-lg:fixed max-lg:top-0 max-lg:left-0 max-lg:z-900 lg:pointer-events-auto flex flex-col mt-(--bar-offset) max-h-[calc(100vh/var(--hud-zoom,1)-80px)] overflow-y-auto p-1 hud-panel rounded-br-lg lg:rounded-lg text-white transition-[margin-top] duration-150 motion-reduce:transition-none max-[360px]:[--stats-end-track:2rem]";
 // In portrait below lg the unit bar is a 66px column on the right edge: the
 // open panel stops 10px before it, and a wide table scrolls sideways inside.
 // Below lg it also starts under the warning icons at the top, and on Poki

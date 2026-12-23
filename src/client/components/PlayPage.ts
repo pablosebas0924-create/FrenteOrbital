@@ -17,25 +17,22 @@ export class PlayPage extends LitElement {
 
   render() {
     return html`
-      <div
-        id="page-play"
-        class="flex flex-col gap-4 w-full px-0 lg:px-4 min-h-0"
-      >
+      <div id="page-play" class="flex flex-col w-full px-0 min-h-0">
         <token-login class="absolute"></token-login>
         <rewards-modal class="absolute"></rewards-modal>
 
         <!-- Mobile: Fixed top bar -->
         <div
-          class="lg:hidden fixed left-0 right-0 top-[var(--top-ad-height,0px)] z-40 pt-[env(safe-area-inset-top)] bg-surface border-b border-white/10"
+          class="lg:hidden fixed left-0 right-0 top-[var(--top-ad-height,0px)] z-40 pt-[env(safe-area-inset-top)] bg-surface"
         >
           <!-- Frente Orbital: under 380px a centred logo can't fit beside the
                three icons, so it takes the room between them instead. -->
           <div
-            class="grid grid-cols-[auto_minmax(0,1fr)_auto] min-[380px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center h-14 px-2 gap-2"
+            class="fo-lights grid grid-cols-[auto_minmax(0,1fr)_auto] min-[380px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center h-14 px-2 gap-2"
           >
             <button
               id="hamburger-btn"
-              class="col-start-1 justify-self-start h-10 shrink-0 aspect-[4/3] flex text-white/90 rounded-lg items-center justify-center transition-colors duration-150 motion-reduce:transition-none hover:bg-white/10 active:bg-white/20 focus-visible:outline-2 focus-visible:outline-cyan-300"
+              class="col-start-1 justify-self-start h-10 shrink-0 aspect-[4/3] flex text-white/90 rounded-lg items-center justify-center transition-colors duration-150 motion-reduce:transition-none hover:bg-white/10 active:bg-white/20 focus-visible:outline-2 focus-visible:outline-blue-300"
               data-i18n-aria-label="main.menu"
               aria-expanded="false"
               aria-controls="sidebar-menu"
@@ -58,9 +55,7 @@ export class PlayPage extends LitElement {
               </svg>
             </button>
 
-            <div
-              class="col-start-2 flex items-center justify-center text-malibu-blue min-w-0"
-            >
+            <div class="col-start-2 flex items-center justify-center min-w-0">
               <frente-logo size="xs"></frente-logo>
             </div>
 
@@ -75,44 +70,34 @@ export class PlayPage extends LitElement {
           </div>
         </div>
 
-        <!-- Top strip: news + identity on the left, Streaming Now on the right. The 2fr/1fr
-             split only exists while the panel is live (.streaming-live via has-[]) —
-             otherwise the left column takes the full row. -->
+        <!-- Mobile: spacer for fixed top bar -->
+        <div class="lg:hidden h-[calc(env(safe-area-inset-top)+56px)]"></div>
+
+        <!-- Who and where: the name of the game over the Earth, then the
+             player's own. The globe (index.html) shows to the right of it. -->
         <div
-          class="group/strip w-full lg:pb-0 sm:compact:pb-0 flex flex-col gap-4 lg:grid lg:grid-cols-1 lg:has-[.streaming-live]:grid-cols-[2fr_1fr] lg:gap-4 lg:items-stretch"
+          class="flex w-full flex-col gap-5 px-4 pt-6 pb-3 sm:px-0 lg:max-w-[30rem] lg:pt-[clamp(0.5rem,3dvh,2.5rem)]"
         >
-          <!-- Mobile: spacer for fixed top bar -->
-          <div
-            class="lg:hidden h-[calc(env(safe-area-inset-top)+56px)] -mb-4 sm:mb-0"
-          ></div>
-
-          <!-- Jingle Jam (GOSH Charity), 1–14 Dec: full width above news and identity.
-               Hidden unless /jinglejam.json says otherwise. -->
-
-          <!-- Left column: news banner + identity row, stacked tight. -->
-          <div class="flex flex-col gap-2 min-w-0">
-            <!-- Off on compact screens (see styles.css), like Streaming Now. -->
-
-            <!-- Identity row: username over the currently selected cosmetic background. -->
+          <div class="flex flex-col gap-2">
+            <frente-logo size="lg"></frente-logo>
+            <p
+              class="fo-xmas-only text-base text-cyber-yellow"
+              data-i18n="frente.christmas_edition"
+            ></p>
+          </div>
+          <div class="relative z-20">
+            <!-- Selected skin/pattern fills the box like the player's territory in game. -->
+            <cosmetic-background
+              class="absolute inset-0 z-0 overflow-hidden rounded-lg pointer-events-none"
+            ></cosmetic-background>
             <div
-              class="relative bg-surface border-y border-white/10 overflow-visible flex items-center sm:min-h-[60px] sm:compact:min-h-[45px] sm:flex-1 sm:z-20 sm:border sm:rounded-xl"
+              class="relative z-10 flex w-full min-w-0 items-center rounded-lg bg-black/45 p-1 inset-ring inset-ring-white/20"
             >
-              <!-- Selected skin/pattern fills the bubble like the player's territory in game. -->
-              <cosmetic-background
-                class="absolute inset-0 z-0 overflow-hidden sm:rounded-xl pointer-events-none"
-              ></cosmetic-background>
-              <div
-                class="relative z-10 flex h-full w-full min-w-0 items-center bg-surface/80 p-1 sm:rounded-xl"
-              >
-                <username-input
-                  class="flex-1 min-w-0 h-10 sm:h-[50px] sm:compact:h-[38px]"
-                ></username-input>
-              </div>
+              <username-input
+                class="flex-1 min-w-0 h-10 sm:h-[46px] sm:compact:h-[38px]"
+              ></username-input>
             </div>
           </div>
-
-          <!-- Right column: Streaming Now (desktop only), stretched to the left column's
-               full height so the top strip has no dead space. -->
         </div>
 
         <game-mode-selector></game-mode-selector>

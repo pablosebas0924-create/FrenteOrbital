@@ -34,12 +34,12 @@ const supportsPopover = "showPopover" in HTMLElement.prototype;
 const PANEL =
   "relative w-full px-2 py-1 text-sm side-bar:px-5 side-bar:pb-[9px] lg:p-2";
 // Below lg one row: gold, troop bar, ratio label, slider. In portrait the
-// label and slider give way to the ratio button. From lg two rows, the rate
-// chip over the ratio label in the first column. That column's 6.5rem is
-// RATE's width: keep the two equal.
+// label and slider give way to the ratio button. From lg two rows: gold,
+// troops and their rate, then the ratio label and slider. The last column's
+// 6.5rem is RATE's width: keep the two equal.
 const GRID =
-  "grid grid-cols-[auto_minmax(0,8fr)_auto_minmax(0,5fr)] items-center gap-x-2 side-bar:grid-cols-[auto_minmax(0,1fr)_auto] lg:grid-cols-[6.5rem_minmax(0,1fr)_auto] lg:gap-y-1";
-const CHIP = "flex h-6 items-center rounded-sm font-bold tabular-nums";
+  "grid grid-cols-[auto_minmax(0,8fr)_auto_minmax(0,5fr)] items-center gap-x-2 side-bar:grid-cols-[auto_minmax(0,1fr)_auto] lg:grid-cols-[6.5rem_minmax(0,1fr)_6.5rem] lg:gap-y-1.5";
+const CHIP = "flex h-6 lg:h-8 items-center rounded-sm font-bold tabular-nums";
 const BAR_TEXT_SHADOW = "drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]";
 // The well is darker than the panel on purpose: it keeps the white numbers
 // readable over a bright map when the HUD is see-through.
@@ -49,16 +49,16 @@ const TRACK_BORDER = {
   alert: "border-red-500",
 } as const;
 const TROOP_FILL = "bg-malibu-blue";
-const TROOPS_OUT = "bg-sky-300";
+const TROOPS_OUT = "fo-troops-out bg-cyber-yellow";
 // Below lg the count at the start and the max at the end, with the rate in
 // the middle. From lg "count / max", centred on the slash.
 const TROOPS_LINE = "gap-1 px-1.5";
-const TROOPS = `text-xs font-bold text-white lg:text-base ${BAR_TEXT_SHADOW}`;
+const TROOPS = `text-xs font-bold text-white lg:text-lg ${BAR_TEXT_SHADOW}`;
 // A fixed width from lg, so the icon after the max does not move with it.
-const MAX_TROOPS = "lg:w-14";
+const MAX_TROOPS = "lg:w-[4.25rem]";
 // In the middle of the bar below lg; from lg a chip in the grid's empty
-// first column.
-const RATE = `text-[11px] transition-colors duration-700 ${BAR_TEXT_SHADOW} lg:absolute lg:inset-y-0 lg:end-full lg:me-2 lg:w-[6.5rem] lg:justify-center lg:text-[13px] lg:drop-shadow-none`;
+// last column.
+const RATE = `text-[11px] transition-colors duration-700 ${BAR_TEXT_SHADOW} lg:absolute lg:inset-y-0 lg:start-full lg:ms-2 lg:w-[6.5rem] lg:justify-center lg:text-[13px] lg:drop-shadow-none`;
 const RATE_TREND = {
   up: "text-green-400 lg:bg-green-400/12",
   down: "text-orange-400 lg:bg-orange-400/14",
@@ -66,7 +66,7 @@ const RATE_TREND = {
 // As wide as its widest amount (999.9M), so the bar does not move as gold
 // comes in.
 const GOLD =
-  "gap-1 bg-cyber-yellow/8 px-1.5 text-xs text-cyber-yellow min-w-18.5 lg:min-w-[5.5rem] lg:gap-1.5 lg:px-2 lg:text-sm";
+  "gap-1 bg-cyber-yellow/8 px-1.5 text-xs text-cyber-yellow min-w-18.5 lg:gap-1.5 lg:px-2 lg:text-base";
 // The top-layer box the pop is drawn in, laid over the chip.
 const GOLD_POP_LAYER =
   "fixed inset-auto m-0 p-0 border-0 bg-transparent overflow-visible pointer-events-none";
@@ -689,7 +689,7 @@ export class ControlPanel extends LitElement implements Controller {
         data-troop-bar
         ?data-alert=${this._lowTroopsAlert}
         ?data-attacking=${this._attackingTroops > 0}
-        class="relative h-6 min-w-0 lg:col-start-2 lg:row-start-1 ${this.tutorialHighlightClass(
+        class="relative h-6 lg:h-8 min-w-0 lg:col-start-2 lg:row-start-1 ${this.tutorialHighlightClass(
           "troops",
         )}"
       >
@@ -717,7 +717,7 @@ export class ControlPanel extends LitElement implements Controller {
           }
         </div>
         <div
-          class="relative flex h-6 items-center overflow-hidden lg:overflow-visible ${TROOPS_LINE}"
+          class="relative flex h-6 lg:h-8 items-center overflow-hidden lg:overflow-visible ${TROOPS_LINE}"
           translate="no"
         >
           <span
@@ -786,7 +786,7 @@ export class ControlPanel extends LitElement implements Controller {
     return html`
       <span
         data-gold
-        class="relative shrink-0 lg:col-start-3 lg:row-start-1 ${CHIP} ${GOLD} ${this.tutorialHighlightClass(
+        class="relative shrink-0 lg:col-start-1 lg:row-start-1 ${CHIP} ${GOLD} ${this.tutorialHighlightClass(
           "gold",
         )}"
         translate="no"

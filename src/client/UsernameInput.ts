@@ -145,7 +145,7 @@ const NAME_BOX =
 // box; the span only lands on the same pixel when it sizes from font metrics
 // too. Any fixed leading drifts a pixel under some fonts.
 const NAME_TEXT =
-  "text-lg/[normal] sm:text-xl/[normal] font-semibold tracking-wide " +
+  "text-lg/[normal] sm:text-xl/[normal] font-bold " +
   "[text-shadow:0_1px_2px_rgba(0,0,0,0.9)]";
 
 @customElement("username-input")
@@ -1092,7 +1092,7 @@ export class UsernameInput extends LitElement {
         <button
           type="button"
           id="clan-tag-button"
-          class="flex h-full w-[7.25rem] items-center justify-between gap-0.5 rounded-lg bg-transparent px-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 ${
+          class="flex h-full w-[7.25rem] items-center justify-between gap-0.5 rounded-lg bg-transparent px-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300/70 ${
             invalid
               ? "ring-2 ring-red-400/70"
               : this.clanMenuOpen
@@ -1348,7 +1348,7 @@ export class UsernameInput extends LitElement {
         minlength="${MIN_USERNAME_LENGTH}"
         maxlength="${MAX_USERNAME_LENGTH}"
         aria-label=${translateText("username.enter_username")}
-        class="text-left text-white placeholder-white/50 transition-colors text-ellipsis hover:bg-white/5 focus:bg-white/5 focus:outline-none focus:ring-2 focus:ring-cyan-300/70 ${NAME_BOX} ${NAME_TEXT}"
+        class="text-left text-white placeholder-white/50 transition-colors text-ellipsis hover:bg-white/5 focus:bg-white/5 focus:outline-none focus:ring-2 focus:ring-blue-300/70 ${NAME_BOX} ${NAME_TEXT}"
       />
     `;
   }
@@ -1358,9 +1358,9 @@ export class UsernameInput extends LitElement {
       <button
         type="button"
         id="random-name-toggle"
-        class="shrink-0 h-full max-h-[44px] px-1.5 flex items-center justify-center rounded-lg border transition-colors focus-visible:outline-2 focus-visible:outline-cyan-300 cursor-pointer ${
+        class="shrink-0 h-full max-h-[44px] px-1.5 flex items-center justify-center rounded-lg border transition-colors focus-visible:outline-2 focus-visible:outline-blue-300 cursor-pointer ${
           this.anonymizeActive
-            ? "border-cyan-300/50 bg-cyan-400/15 text-cyan-200 hover:border-cyan-300/80 hover:bg-cyan-400/25"
+            ? "border-blue-300/50 bg-blue-400/15 text-blue-200 hover:border-blue-300/80 hover:bg-blue-400/25"
             : "border-white/15 bg-black/25 text-white/70 hover:border-white/25 hover:bg-black/40 hover:text-white"
         }"
         aria-pressed=${this.anonymizeActive ? "true" : "false"}
@@ -1393,7 +1393,7 @@ export class UsernameInput extends LitElement {
       <button
         type="button"
         id="verified-name-toggle"
-        class="group flex h-full w-full items-center justify-center gap-1.5 rounded-lg border px-2 transition-colors cursor-pointer select-none active:bg-white/10 focus-visible:outline-2 focus-visible:outline-cyan-300 ${
+        class="group flex h-full w-full items-center justify-center gap-1.5 rounded-lg border px-2 transition-colors cursor-pointer select-none active:bg-white/10 focus-visible:outline-2 focus-visible:outline-blue-300 ${
           eligible
             ? "border-malibu-blue/50 bg-malibu-blue/10 hover:border-malibu-blue/80 hover:bg-malibu-blue/20"
             : "border-white/15 bg-black/25 hover:border-white/25 hover:bg-black/40"

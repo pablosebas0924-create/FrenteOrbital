@@ -291,7 +291,7 @@ export class FrenteCredit extends LitElement implements Controller {
         : "border-amber-400/30 text-amber-100";
     const alarm = !this.mine.defaulted && (urgent || tier >= 3);
     return html`<button
-      class="fixed left-2 top-[52%] z-[60] flex items-center gap-1.5 rounded-lg border bg-slate-900/85 px-2 py-1 text-xs font-bold shadow hover:bg-slate-800 ${tone} ${
+      class="fixed left-2 lg:left-3 top-[52%] z-[60] flex items-center gap-1.5 rounded-lg border bg-slate-900/85 px-2.5 py-1.5 text-xs font-bold shadow hover:bg-slate-800 ${tone} ${
         alarm ? "fo-debt-alarm" : ""
       }"
       title=${t("title")}

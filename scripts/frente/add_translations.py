@@ -8,8 +8,6 @@ ROOT = Path(__file__).resolve().parents[2]
 STRINGS = {
     "en": {
         "frente": {
-            "how_to_play": "How do you want to play?",
-            "how_to_play_sub": "Pick a mode. To play with friends, one creates the room and shares the code.",
             "mode_friends": "Play with friends",
             "mode_friends_desc": "Create a private room, choose map and rules, and send the code to your friends.",
             "mode_friends_cta": "Create room",
@@ -80,8 +78,6 @@ STRINGS = {
     },
     "es": {
         "frente": {
-            "how_to_play": "¿Cómo quieres jugar?",
-            "how_to_play_sub": "Elige un modo. Para jugar con amigos, uno crea la sala y comparte el código.",
             "mode_friends": "Partida con amigos",
             "mode_friends_desc": "Crea una sala privada, elige mapa y reglas, y pasa el código a tus amigos.",
             "mode_friends_cta": "Crear sala",

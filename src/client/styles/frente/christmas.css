@@ -1,0 +1,110 @@
+/* The Christmas edition: 1 December to 6 January, while the player leaves it
+   on (Settings). Decoration only, over frente/theme.css: snow, fairy lights,
+   holly red for the main button. Red stays off the HUD's controls, where it
+   means danger. The snowy ground and the sleighs are in render/three. */
+:root {
+  --fo-holly: #c22b38;
+  /* 96 × 16: a wire with four bulbs; the two strings blink in turn. */
+  --fo-lights-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 16'%3E%3Cpath d='M0 3c8 5 16 5 24 0s16 5 24 0 16 5 24 0 16 5 24 0' fill='none' stroke='%23315b4d' stroke-width='1.4'/%3E%3Cg%3E%3Crect x='10.500' y='5' width='3' height='3' fill='%23214437'/%3E%3Cellipse cx='12' cy='11' rx='2.600' ry='3.600' fill='%23ff4a4a'/%3E%3Crect x='58.500' y='5' width='3' height='3' fill='%23214437'/%3E%3Cellipse cx='60' cy='11' rx='2.600' ry='3.600' fill='%233fd98a'/%3E%3C/g%3E%3C/svg%3E");
+  --fo-lights-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 16'%3E%3Crect x='34.500' y='5' width='3' height='3' fill='%23214437'/%3E%3Cellipse cx='36' cy='11' rx='2.600' ry='3.600' fill='%23ffcb52'/%3E%3Crect x='82.500' y='5' width='3' height='3' fill='%23214437'/%3E%3Cellipse cx='84' cy='11' rx='2.600' ry='3.600' fill='%23f4faf8'/%3E%3C/svg%3E");
+}
+
+body.christmas-theme .fo-xmas-only {
+  display: revert;
+}
+body.christmas-theme .fo-xmas-hide {
+  display: none;
+}
+
+/* A string of lights along an element's top edge. */
+body.christmas-theme .fo-lights {
+  position: relative;
+}
+body.christmas-theme .fo-lights::before,
+body.christmas-theme .fo-lights::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background-repeat: repeat-x;
+  background-size: 96px 16px;
+  pointer-events: none;
+}
+body.christmas-theme .fo-lights::before {
+  background-image: var(--fo-lights-a);
+  animation: fo-twinkle 3.2s ease-in-out infinite;
+}
+body.christmas-theme .fo-lights::after {
+  background-image: var(--fo-lights-b);
+  animation: fo-twinkle 3.2s ease-in-out -1.6s infinite;
+}
+
+@keyframes fo-twinkle {
+  50% {
+    filter: brightness(0.55) saturate(0.8);
+  }
+}
+
+:where(:root.reduce-motion) body.christmas-theme .fo-lights::before,
+:where(:root.reduce-motion) body.christmas-theme .fo-lights::after {
+  animation: none;
+}
+
+/* On the menu the lights hang from the bar at the top. */
+body.christmas-theme desktop-nav-bar .fo-lights::before,
+body.christmas-theme desktop-nav-bar .fo-lights::after,
+body.christmas-theme play-page .fo-lights::before,
+body.christmas-theme play-page .fo-lights::after {
+  top: 100%;
+}
+
+/* In a game they sit on the command dock's edge, clear of its controls. */
+body.christmas-theme .fo-dock::before,
+body.christmas-theme .fo-dock::after {
+  bottom: 100%;
+  transform: scaleY(-1);
+}
+body.christmas-theme
+  .fo-dock:not(:has([data-control-panel]:not(.hidden)))::before,
+body.christmas-theme
+  .fo-dock:not(:has([data-control-panel]:not(.hidden)))::after {
+  display: none;
+}
+/* The unit column's fixed host must not be pinned to the dock, and the
+   phone's attack rows sit right on it: no lights there. */
+@media (width < 64rem) {
+  body.christmas-theme .fo-dock::before,
+  body.christmas-theme .fo-dock::after {
+    display: none;
+  }
+}
+
+body.christmas-theme .fo-primary {
+  background-color: var(--fo-holly);
+}
+body.christmas-theme .fo-primary:hover:not(:disabled) {
+  background-color: #d63a47;
+}
+
+/* Snow settled on the main button and on the dialogs of the game. */
+body.christmas-theme .fo-snowcap::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: -5px;
+  height: 13px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 13'%3E%3Cpath d='M0 3C25 0 45 4 80 2S135 0 160 3V8C150 8 148 12 138 12S126 7 117 7 106 11 97 11 85 7 76 7 64 12 54 12 43 7 34 7 22 11 14 11 6 8 0 8Z' fill='%23f4faf8'/%3E%3C/svg%3E")
+    0 0 / 160px 13px repeat-x;
+}
+
+/* Troops on the attack march in candy-cane stripes. */
+body.christmas-theme .fo-troops-out {
+  background-image: repeating-linear-gradient(
+    115deg,
+    #f4faf8 0 7px,
+    #d9404d 7px 14px
+  );
+}

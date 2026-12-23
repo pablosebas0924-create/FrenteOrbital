@@ -7,9 +7,17 @@ in vec4 vLook; // paving, light: disc x, y, how urban, random; street: across, a
 uniform float uPxPerTile;
 uniform float uNight;
 uniform float uTime;
+uniform vec2 uWinter;    // the Christmas edition's snow (0 or 1), the map's height
 uniform int uLayer; // 0 paving, 1 streets, 2 lamplight, 3 alien growth, 4 its glow
 
 out vec4 fragColor;
+
+// How far a place is under the Christmas snow, by its latitude: deep in the
+// north, thinning out towards the tropics.
+float snowfall(float y, float rough) {
+  float deg = (0.5 - y / uWinter.y) * 180.0;
+  return uWinter.x * smoothstep(33.0, 54.0, deg + rough);
+}
 
 float hash(vec2 p) {
   p = fract(p * vec2(0.1031, 0.1030));
@@ -51,6 +59,7 @@ void main() {
     vec3 garden = mix(vec3(0.36, 0.42, 0.22), vec3(0.47, 0.46, 0.30), n);
     vec3 paved = vec3(0.56, 0.54, 0.50) * (0.86 + 0.26 * n);
     vec3 c = mix(garden, paved, smoothstep(0.28, 0.62, vLook.z + (n - 0.5) * 0.3));
+    c = mix(c, vec3(0.86, 0.90, 0.95), snowfall(vPos.y, 0.0) * smoothstep(0.15, 0.6, n) * 0.85);
     fragColor = vec4(c, smoothstep(1.0, 0.45, r + (n - 0.5) * 0.35) * 0.72);
     return;
   }

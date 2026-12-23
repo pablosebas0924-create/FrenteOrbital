@@ -2,6 +2,8 @@
 @import "./halloween.css";
 @import "./styles/hud/tokens.css";
 @import "./styles/hud/utilities.css";
+@import "./styles/frente/theme.css";
+@import "./styles/frente/christmas.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant hover (&:hover);
@@ -32,36 +34,38 @@
   /* Every transition class without its own duration, mostly hover colours:
      short enough that a hover answers at once. */
   --default-transition-duration: 100ms;
-  --font-display: "OpenFront", Inter, Arial, sans-serif;
+  --font-display: "Frente", "Segoe UI", "Noto Sans", sans-serif;
+  --font-sans:
+    "Frente", ui-sans-serif, system-ui, "Segoe UI", "Noto Sans", sans-serif;
 
-  /* Openfront.io brand palette — see Openfront_Brand_Guidelines.pdf §4 */
-  --color-malibu-blue: #0084d1;
-  --color-aquarius: #3fa9f5;
+  /* Frente Orbital's palette (the names are upstream's, so merges stay
+     simple): the green of the northern lights, the gold of city lights and
+     petrol black. The greys and shapes are in styles/frente/theme.css. */
+  --color-malibu-blue: #0f8660; /* the main action; white on it is 4.6:1 */
+  --color-aquarius: #2fb98a;
   --color-dawn-blue: #cccccc;
   --color-bright-white: #ffffff;
-  --color-bright-blue: #1e90ff;
+  --color-bright-blue: #17a676;
 
-  /* Openfront Masters sub-brand */
-  --color-cyber-yellow: #ffd700;
+  --color-cyber-yellow: #ffcb52;
   --color-limestone: #999999;
 
   /* Background & decorative — not for standalone UI use */
-  --color-deep-navy: #0a1628;
-  --color-hex-cyan: #00c8ff;
+  --color-deep-navy: #0a1d1b;
+  --color-hex-cyan: #5fe0b4;
   --color-frame-orange: #f97316;
 
   /* App-specific surface colors */
-  --color-surface: #0a1628;
+  --color-surface: #0a1d1b;
 
-  --shadow-malibu-blue: 0 0 15px rgba(0, 132, 209, 0.2);
-  --shadow-malibu-blue-soft: 0 0 12px rgba(0, 132, 209, 0.2);
-  --shadow-malibu-blue-strong: 0 0 15px rgba(0, 132, 209, 0.3);
-  --shadow-malibu-blue-pill: 0 0 6px rgba(0, 132, 209, 0.35);
-  --shadow-malibu-blue-ring-sm: 0 0 0 4px rgba(0, 132, 209, 0.2);
-  --shadow-malibu-blue-ring-lg: 0 0 0 6px rgba(0, 132, 209, 0.3);
-  --shadow-lobby-card-hover: 0 0 0 2px #0084d1, 0 0 20px rgba(0, 132, 209, 0.5);
-  --shadow-action-card-hover:
-    0 0 0 1px #0084d1, 0 0 12px rgba(0, 132, 209, 0.35);
+  --shadow-malibu-blue: 0 0 15px rgb(15 134 96 / 0.2);
+  --shadow-malibu-blue-soft: 0 0 12px rgb(15 134 96 / 0.2);
+  --shadow-malibu-blue-strong: 0 0 15px rgb(15 134 96 / 0.3);
+  --shadow-malibu-blue-pill: 0 0 6px rgb(15 134 96 / 0.35);
+  --shadow-malibu-blue-ring-sm: 0 0 0 4px rgb(15 134 96 / 0.2);
+  --shadow-malibu-blue-ring-lg: 0 0 0 6px rgb(15 134 96 / 0.3);
+  --shadow-lobby-card-hover: 0 0 0 2px var(--color-aquarius);
+  --shadow-action-card-hover: 0 0 0 1px var(--color-aquarius);
 }
 
 /* Reduce motion stills Tailwind's loops. Tailwind declares its theme on

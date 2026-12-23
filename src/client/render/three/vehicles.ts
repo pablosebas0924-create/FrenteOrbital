@@ -7,6 +7,7 @@
 import {
   BodySection,
   MAT,
+  Material,
   Mesh,
   MeshBuilder,
   RGB,
@@ -424,6 +425,112 @@ function fighterBody(b: MeshBuilder, col: RGB): void {
 function fighter(): Mesh {
   const b = new MeshBuilder();
   fighterBody(b, SKIN);
+  return b.build();
+}
+
+const FUR: RGB = [134, 92, 58];
+const GOLD: RGB = [232, 186, 84];
+
+/** A reindeer at a gallop, its chest at the origin. */
+function reindeer(b: MeshBuilder, nose: RGB, m: Material) {
+  b.body(
+    [
+      { x: -0.075, ry: 0.006, rz: 0.008, z: 0.004 },
+      { x: -0.06, ry: 0.017, rz: 0.019, z: 0.002 },
+      { x: 0, ry: 0.017, rz: 0.021 },
+      { x: 0.03, ry: 0.01, rz: 0.014, z: 0.01 },
+    ],
+    8,
+    FUR,
+  );
+  b.rod([0.018, 0, 0.008], [0.046, 0, 0.05], 0.012, 0.008, FUR);
+  b.rod([0.04, 0, 0.052], [0.078, 0, 0.044], 0.011, 0.007, FUR);
+  b.box(0.082, 0, 0.038, 0.012, 0.012, 0.012, nose, m);
+  b.box(-0.08, 0, 0.008, 0.01, 0.01, 0.014, WHITE);
+  for (const s of [-1, 1]) {
+    const y = s * 0.012;
+    b.rod([0.015, y, -0.008], [0.058, y, -0.034], 0.006, 0.004, FUR);
+    b.rod([-0.055, y, -0.008], [-0.098, y, -0.036], 0.006, 0.004, FUR);
+    b.rod(
+      [0.044, y * 0.5, 0.058],
+      [0.034, y * 2.4, 0.098],
+      0.0035,
+      0.002,
+      GOLD,
+    );
+    b.rod([0.039, y * 1.5, 0.078], [0.06, y * 2.2, 0.1], 0.003, 0.002, GOLD);
+  }
+}
+
+/**
+ * Christmas's freighter: a sleigh in its owner's colour, a sack of presents
+ * and four reindeer in pairs, the first with a red nose.
+ */
+function sleigh(): Mesh {
+  const b = new MeshBuilder();
+  const red: RGB = [196, 40, 48];
+  // The body: a tub with a high back and a curled front.
+  b.box(-0.36, 0, -0.035, 0.2, 0.12, 0.045, TEAM, MAT.team, { taper: 1.12 });
+  b.box(-0.455, 0, 0.005, 0.03, 0.134, 0.075, TEAM, MAT.team);
+  b.rod(
+    [-0.262, -0.058, 0.02],
+    [-0.262, 0.058, 0.02],
+    0.016,
+    0.016,
+    GOLD,
+    MAT.metal,
+  );
+  for (const s of [-1, 1]) {
+    const y = s * 0.055;
+    b.rod(
+      [-0.49, y, -0.075],
+      [-0.25, y, -0.075],
+      0.007,
+      0.007,
+      GOLD,
+      MAT.metal,
+    );
+    b.rod([-0.25, y, -0.075], [-0.2, y, -0.035], 0.007, 0.005, GOLD, MAT.metal);
+    b.rod([-0.43, y, -0.075], [-0.42, y, -0.03], 0.005, 0.005, GOLD, MAT.metal);
+    b.rod([-0.3, y, -0.075], [-0.31, y, -0.03], 0.005, 0.005, GOLD, MAT.metal);
+    // The reins.
+    b.rod(
+      [-0.26, s * 0.03, 0.03],
+      [0.36, s * 0.036, 0.018],
+      0.003,
+      0.003,
+      GOLD,
+    );
+  }
+  // The sack and what doesn't fit in it.
+  b.dome(-0.415, 0, 0.005, 0.052, 0.1, [122, 82, 48], MAT.matte, 10);
+  b.box(-0.375, 0.035, 0.01, 0.034, 0.034, 0.034, [58, 168, 104], MAT.matte, {
+    yaw: 0.4,
+  });
+  b.box(-0.378, -0.034, 0.01, 0.03, 0.03, 0.04, GOLD, MAT.matte, { yaw: 0.2 });
+  // Father Christmas.
+  b.dome(-0.312, 0, 0.005, 0.034, 0.066, red, MAT.matte, 10);
+  b.dome(-0.308, 0, 0.062, 0.02, 0.026, [240, 205, 178], MAT.matte, 8);
+  b.dome(-0.296, 0, 0.05, 0.017, 0.024, WHITE, MAT.matte, 8);
+  b.cyl(-0.31, 0, 0.082, 0.022, 0.022, 0.007, WHITE, MAT.matte, 8);
+  b.rod([-0.31, 0, 0.087], [-0.34, 0, 0.125], 0.019, 0.004, red);
+  b.box(-0.343, 0, 0.122, 0.013, 0.013, 0.013, WHITE);
+  // The team.
+  for (const [x, lead] of [
+    [0.0, false],
+    [0.36, true],
+  ] as const) {
+    for (const s of [-1, 1]) {
+      b.at(x + 0.04, s * 0.05);
+      const rudolph = lead && s === 1;
+      reindeer(
+        b,
+        rudolph ? [255, 40, 30] : DARK,
+        rudolph ? MAT.light : MAT.matte,
+      );
+    }
+  }
+  b.at(0, 0);
   return b.build();
 }
 
@@ -958,6 +1065,7 @@ export const VEHICLE_MODELS = {
   submarine,
   fighter,
   cargoPlane,
+  sleigh,
   atomBomb: () => rocket("atom"),
   hydrogenBomb: () => rocket("hydrogen"),
   mirv: () => rocket("mirv"),

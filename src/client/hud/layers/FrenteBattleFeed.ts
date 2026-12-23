@@ -9,6 +9,7 @@ import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { Controller } from "../../Controller";
 import { deviceProfile } from "../../DeviceProfile";
+import { NO_SNOW_CLASS, christmasOn } from "../../frente/Christmas";
 import { currentNight } from "../../FrenteVision";
 import { isWarning, warningHitsMe } from "../../FrenteWarnings";
 import { frenteFx, ShieldPulseKind, ShockKind } from "../../render/FrenteFx";
@@ -120,6 +121,10 @@ export class FrenteBattleFeed extends LitElement implements Controller {
       this.onEvent(e);
     }
     frenteFx.planet = this.game.config().planet().planet;
+    // Snow needs air: not on the Moon or Mars.
+    const earth = frenteFx.planet === "earth";
+    frenteFx.winter = earth && christmasOn();
+    document.body.classList.toggle(NO_SNOW_CLASS, !earth);
     if (!this.game.inSpawnPhase()) this.announcePlanet();
     // Which players are aliens (their buildings are drawn differently);
     // also picks them up in a replay or after joining late.
@@ -737,7 +742,7 @@ export class FrenteBattleFeed extends LitElement implements Controller {
         }"
       >
         <button
-          class="pointer-events-auto mb-1 rounded-md bg-black/60 px-2 py-0.5 text-xs font-semibold text-white/80 hover:bg-black/80"
+          class="pointer-events-auto mb-1 rounded-md hud-panel px-2.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
           title=${translateText("frente.feed.history")}
           @click=${() => (this.historyOpen = !this.historyOpen)}
         >

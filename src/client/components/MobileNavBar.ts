@@ -4,12 +4,9 @@ import "./FrenteLogo";
 import { NavNotificationsController } from "./NavNotificationsController";
 
 const MOBILE_ITEM =
-  "nav-menu-item block w-full text-left font-bold uppercase tracking-[0.05em] " +
-  "border-l-2 border-transparent pl-3 text-white/70 cursor-pointer " +
-  "transition-colors duration-150 motion-reduce:transition-none " +
-  "hover:text-white active:text-cyan-200 focus-visible:outline-2 " +
-  "focus-visible:outline-cyan-300 " +
-  "[&.active]:border-cyan-400 [&.active]:text-white " +
+  "nav-menu-item block w-full text-left font-bold " +
+  "text-white/70 transition-all duration-200 cursor-pointer " +
+  "hover:text-white [&.active]:text-white " +
   "text-[clamp(18px,2.8vh,32px)] py-[clamp(0.2rem,0.8vh,0.75rem)]";
 
 @customElement("mobile-nav-bar")
@@ -81,10 +78,8 @@ export class MobileNavBar extends LitElement {
         class="flex-1 w-full flex flex-col justify-start overflow-y-auto lg:pt-[clamp(1rem,3vh,4rem)] lg:pb-[clamp(0.5rem,2vh,2rem)] lg:px-[clamp(1rem,1.5vw,2rem)] pt-4 pb-4 px-5 gap-4 lg:gap-[clamp(1rem,3vh,3rem)]"
       >
         <!-- Logo + Menu -->
-        <div
-          class="flex flex-col text-malibu-blue mb-4 ml-[clamp(0.2rem,0.4vw,0.4vh)]"
-        >
-          <div class="flex flex-col items-center gap-1">
+        <div class="flex flex-col mb-4 ml-[clamp(0.2rem,0.4vw,0.4vh)]">
+          <div class="flex flex-col items-start gap-1">
             <frente-logo></frente-logo>
             <div
               id="game-version"

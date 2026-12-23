@@ -228,7 +228,7 @@ export class FrenteNationModal extends LitElement {
               🎲 ${translateText("frente.nation_random")}
             </button>
             <button
-              class="rounded-lg bg-gradient-to-r from-sky-500 to-cyan-400 px-6 py-2 font-black text-slate-900 hover:brightness-110"
+              class="rounded-lg bg-malibu-blue px-6 py-2 font-bold text-white hover:brightness-110"
               @click=${() => this.confirm()}
             >
               ${translateText("frente.nation_ready")}

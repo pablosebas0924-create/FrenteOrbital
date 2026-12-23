@@ -13,6 +13,7 @@ in float vDepth;
 
 uniform vec3 uEye;
 uniform float uTime;
+uniform vec2 uWinter;    // snow on this model's roofs (0 or 1), the map's height
 
 out vec4 fragColor;
 
@@ -30,6 +31,13 @@ float noise(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
              mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+// How far a place is under the Christmas snow, by its latitude: deep in the
+// north, thinning out towards the tropics.
+float snowfall(float y, float rough) {
+  float deg = (0.5 - y / uWinter.y) * 180.0;
+  return uWinter.x * smoothstep(33.0, 54.0, deg + rough);
 }
 
 vec3 sky(vec3 d) {
@@ -205,6 +213,15 @@ void main() {
       float seen = clamp(1.0 - max(w.x, w.y) * 5.0, 0.0, 1.0);
       base *= 1.0 - (mat == 5 ? 0.2 : 0.16) * max(l.x, l.y) * seen;
     }
+  }
+
+  // Christmas: snow lying on roofs, yards and trees.
+  if (uWinter.x > 0.0 && mat != 1 && mat != 3 && mat != 4 && mat != 7 && mat != 13) {
+    float lying = smoothstep(0.35, 0.75, n.z) * snowfall(vWorld.y, 0.0);
+    lying *= smoothstep(0.12, 0.42, noise(vLocal.xy * 13.0 + vMisc.x * 31.0) + 0.12);
+    base = mix(base, vec3(0.90, 0.94, 0.98), lying * 0.9);
+    mirror *= 1.0 - lying;
+    gloss *= 1.0 - lying;
   }
 
   // Ghosts and flashes are washed with the instance's colour.

@@ -141,6 +141,13 @@ const VEHICLES: Record<string, { model: ModelName; len: number; px: number }> =
     loaded: { model: "trainCarriageLoaded", len: 2.2, px: 4.6 },
   };
 
+/** At Christmas the freight between airports goes by sleigh. */
+const SLEIGH = { model: "sleigh", len: 10, px: 24 } as const;
+
+function vehicleOf(key: string) {
+  return key === UT_CARGO_PLANE && frenteFx.winter ? SLEIGH : VEHICLES[key];
+}
+
 const SHIPS: Readonly<Record<string, HullClass>> = {
   [UT_TRANSPORT]: HULLS.boat,
   [UT_TRADE_SHIP]: HULLS.cargo,
@@ -384,6 +391,7 @@ export class Scene3D {
       time: 0,
       planet: "earth",
       night: 0,
+      winter: false,
     };
     this.setFlat(false);
     view3d.drawnAt = (id) => {
@@ -851,6 +859,7 @@ export class Scene3D {
     f.time = (performance.now() - this.start) / 1000;
     f.planet = frenteFx.planet;
     f.night = frenteFx.night;
+    f.winter = frenteFx.winter;
     this.light.setMood(f.planet, f.night);
     if (this.dirty !== null && performance.now() - this.dirtyAt > 400) {
       const d = this.dirty;
@@ -888,7 +897,10 @@ export class Scene3D {
   drawStreets(light: boolean): void {
     const f = this.frame;
     if (light && f.night < 0.05) return;
-    this.cities.drawGround(this.groundCam, f.pxPerTile, f.night, light);
+    this.cities.drawGround(this.groundCam, f.pxPerTile, f.night, light, [
+      f.winter ? 1 : 0,
+      this.mapH,
+    ]);
   }
 
   /** Everything solid, then smoke; the result goes to the canvas. */
@@ -915,6 +927,7 @@ export class Scene3D {
       this.detail,
     );
     this.placeGhost(cssZoom);
+    const winter = [frame.winter ? 1 : 0, this.mapH] as const;
     models.prepare(this.list, frame.pxPerTile);
 
     gl.disable(gl.BLEND);
@@ -938,12 +951,12 @@ export class Scene3D {
       this.pictureH,
       light,
     );
-    models.draw(proj.viewProj, proj.eye, frame.time, light, false);
+    models.draw(proj.viewProj, proj.eye, frame.time, light, false, winter);
     // See-through things: tested against the rest but not hiding each other.
     gl.depthMask(false);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    models.draw(proj.viewProj, proj.eye, frame.time, light, true);
+    models.draw(proj.viewProj, proj.eye, frame.time, light, true, winter);
     const bright = 1 - 0.8 * frame.night;
     this.particles.draw(proj, [bright, bright, Math.min(1, bright + 0.05)]);
     light.release();
@@ -1498,7 +1511,7 @@ export class Scene3D {
       if (u.waitTicks > 0 || frenteFx.hidden.has(u.id)) continue;
       // Trains are drawn whole, by runTrains.
       if (type === UT_TRAIN) continue;
-      const v = VEHICLES[type];
+      const v = vehicleOf(type);
       if (v === undefined) continue;
       const scale = Math.max(v.len, v.px / cssZoom);
       const moving = t.speed > 0.1 && now - t.at < 1200;
@@ -1692,7 +1705,7 @@ export class Scene3D {
       const type = t.unit.unitType;
       const hull = SHIPS[type];
       if (hull === undefined) continue;
-      const v = VEHICLES[type];
+      const v = vehicleOf(type);
       const len = Math.max(v.len, v.px / cssZoom);
       const s = (t.ship ??= launchShip(t.unit.id, hull, len, t.x, t.y, t.yaw));
       s.len = len;
@@ -1787,7 +1800,7 @@ export class Scene3D {
     const step = (t: Track, gone: boolean): void => {
       const u = t.unit;
       const kind = u.unitType === UT_FIGHTER ? "fighter" : "cargo";
-      const v = VEHICLES[u.unitType];
+      const v = vehicleOf(u.unitType);
       const home = kind === "fighter" ? u.targetUnitId : t.homeId;
       let strip = this.stripOf(home);
       let p = t.plane;
@@ -1870,7 +1883,7 @@ export class Scene3D {
     );
     for (const a of this.arrivals) {
       step(a.t, true);
-      this.drawVessel(a.t, "cargoPlane", false, dt);
+      this.drawVessel(a.t, vehicleOf(UT_CARGO_PLANE).model, false, dt);
     }
   }
 

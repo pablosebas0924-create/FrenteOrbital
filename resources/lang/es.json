@@ -796,6 +796,7 @@
     "allies_trade_on": "Comerciar solo con aliados",
     "allies_trade_on_desc": "Tus puertos y aeropuertos solo comerciarán con aliados (menos oro, pero el comercio entre aliados da un 15% más)",
     "based_on": "Frente Orbital es una versión modificada de OpenFront (AGPL-3.0). No es un juego oficial de OpenFront.",
+    "christmas_edition": "Edición de Navidad",
     "day_minutes": "Día/noche · min de día",
     "debt": {
       "after": "Quedarás",
@@ -1061,8 +1062,12 @@
         "what": "Patrulla el mar, captura mercantes y hunde barcos y buques enemigos."
       }
     },
-    "how_to_play": "¿Cómo quieres jugar?",
-    "how_to_play_sub": "Elige un modo. Para jugar con amigos, uno crea la sala y comparte el código.",
+    "hud": {
+      "group_defense": "Defensa",
+      "group_economy": "Economía",
+      "group_forces": "Fuerzas",
+      "group_strategic": "Armas estratégicas"
+    },
     "mode_friends": "Partida con amigos",
     "mode_friends_cta": "Crear sala",
     "mode_friends_desc": "Crea una sala privada, elige mapa y reglas, y pasa el código a tus amigos.",
@@ -2659,6 +2664,8 @@
     "camera_movement": "Movimiento de la cámara",
     "center_camera": "Centrar cámara",
     "center_camera_desc": "Centra la cámara en el jugador",
+    "christmas_theme_desc": "Nieve, luces y trineos en el menú y en las partidas. Del 1 de diciembre al 6 de enero.",
+    "christmas_theme_label": "Navidad",
     "coordinate_grid_desc": "Alternar la superposición de cuadrícula alfanumérica",
     "coordinate_grid_label": "Cuadrícula de coordenadas",
     "cursor_cost_label_desc": "Mostrar el costo bajo el ícono del cursor de construcción",

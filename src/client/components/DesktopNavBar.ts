@@ -55,29 +55,25 @@ export class DesktopNavBar extends LitElement {
     // while another page covers it.
     return html`
       <nav
-        class="hidden lg:block w-full bg-surface/90 backdrop-blur-md border-b border-white/10 px-[clamp(1.5rem,3vw,3rem)] compact:px-4 shrink-0 z-50 relative"
+        class="fo-lights hidden lg:flex w-full bg-surface/90 backdrop-blur-md items-center gap-8 px-[clamp(1.5rem,3vw,3rem)] py-2 shrink-0 z-50 relative compact:[zoom:0.85]"
       >
-        <div
-          class="mx-auto flex h-16 compact:h-12 w-full lg:max-w-[20cm] 2xl:max-w-[24cm] desktop:lg:max-w-[min(100%,clamp(80rem,50%,90rem))] items-center gap-6 px-4"
-        >
-          <frente-logo class="hidden in-[.page-open]:block"></frente-logo>
-          <button
-            class="nav-menu-item ${
-              currentPage === "page-play" ? "active" : ""
-            } h-full border-b-2 border-transparent px-1 text-sm font-bold tracking-wider uppercase text-white/70 cursor-pointer transition-colors duration-150 motion-reduce:transition-none hover:text-white active:text-cyan-200 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-cyan-300 [&.active]:border-cyan-400 [&.active]:text-white"
-            data-page="page-play"
-            data-i18n="main.play"
-          ></button>
-          <div id="game-version" class="l-header__highlightText ml-auto"></div>
-          <!-- Utility cluster: bell, help, settings and the profile control are
-               account/notification/utility affordances rather than page links,
-               so they sit tight together behind a divider instead of in the nav
-               item list. -->
-          <div
-            class="flex items-center gap-1 pl-4 -ml-2 border-l border-white/10"
-          >
-            <nav-utility-icons size="desktop"></nav-utility-icons>
-          </div>
+        <div class="flex items-baseline gap-3">
+          <frente-logo></frente-logo>
+          <div id="game-version" class="l-header__highlightText text-sm"></div>
+        </div>
+        <button
+          class="nav-menu-item ${
+            currentPage === "page-play" ? "active" : ""
+          } text-white/70 hover:text-white font-bold cursor-pointer transition-colors [&.active]:text-white "
+          data-page="page-play"
+          data-i18n="main.play"
+        ></button>
+        <!-- Utility cluster: bell, help, settings and the profile control are
+             account/notification/utility affordances rather than page links,
+             so they sit tight together at the far end instead of in the nav
+             item list. -->
+        <div class="ml-auto flex items-center gap-1">
+          <nav-utility-icons size="desktop"></nav-utility-icons>
         </div>
       </nav>
     `;

@@ -164,36 +164,10 @@ function loadFfaRatingPanel(): Promise<unknown> {
   return import("../../components/ffaRating/FfaRatingPanel");
 }
 
-// The glyphs proprietary/fonts/OpenFront.ttf has. A title with any other
-// character falls back to the UI font as a whole, never letter by letter.
-const DISPLAY_FONT_GLYPHS = /^[ !"$%&'()+,\-.0-9=?@A-Z[\]a-z]*$/;
-
-// The font has no accented letters, so "gagné" is drawn as "gagne"; the
-// no-break spaces French puts before "!" and "?" become plain ones.
-function foldForDisplayFont(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[\u00A0\u202F]/g, " ");
-}
-
-// In OpenFront.ttf "!" and "?" are as tall as the capitals but sit lower, by
-// 80 and 33 units of 1000, so each is raised by that much to line up. A
-// translate, not `top`: layout rounds `top` to whole pixels, the text is not.
-const RAISED_GLYPHS: Record<string, string> = {
-  "!": "inline-block -translate-y-[0.08em]",
-  "?": "inline-block -translate-y-[0.033em]",
-};
-
-function raisePunctuation(text: string): (string | TemplateResult)[] {
-  return text
-    .split(/([!?])/)
-    .map((part) =>
-      part in RAISED_GLYPHS
-        ? html`<span class=${RAISED_GLYPHS[part]}>${part}</span>`
-        : part,
-    );
-}
+// The letters the display font (Overpass) has: Latin, accents included. A
+// title with any other character falls back to the UI font as a whole, never
+// letter by letter.
+const DISPLAY_FONT_GLYPHS = /^[ -~\u00a0-\u017f\u2018-\u201d\u2026\u202f]*$/;
 
 /** The patterns a post-game offer can show. */
 function purchasablePatterns(
@@ -685,16 +659,12 @@ export class WinModal extends LitElement implements Controller {
     </button>`;
   }
 
-  // A fixed headline is drawn in the game's pixel font when the font has
+  // A fixed headline is drawn in the game's display font when the font has
   // every letter of it. A title with a name in it never is: a name can be in
   // any script, and uppercase would rewrite it.
   private renderTitle(): TemplateResult {
     const title = this._title ?? "";
-    const folded = this.titleIsHeadline ? foldForDisplayFont(title) : null;
-    // The text to draw in the pixel font, or null for the UI font.
-    const displayText =
-      folded !== null && DISPLAY_FONT_GLYPHS.test(folded) ? folded : null;
-    const display = displayText !== null;
+    const display = this.titleIsHeadline && DISPLAY_FONT_GLYPHS.test(title);
     return html`<h2
       id="win-modal-title"
       data-title-font=${display ? "display" : "ui"}
@@ -704,15 +674,7 @@ export class WinModal extends LitElement implements Controller {
           : "text-2xl font-extrabold leading-tight"
       } ${this.isWin ? "text-cyber-yellow" : "text-white/90"}"
     >
-      ${
-        displayText === null
-          ? title
-          : displayText !== title
-            ? html`<span aria-hidden="true"
-                  >${raisePunctuation(displayText)}</span
-                ><span class="sr-only">${title}</span>`
-            : raisePunctuation(title)
-      }
+      ${title}
     </h2>`;
   }
 

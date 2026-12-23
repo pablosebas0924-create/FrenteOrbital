@@ -165,7 +165,7 @@ export class NavUtilityIcons extends LitElement {
       "text-white/70 cursor-pointer transition-colors duration-150 " +
       "motion-reduce:transition-none hover:bg-white/10 hover:text-white " +
       "active:bg-white/20 focus-visible:outline-2 " +
-      "focus-visible:outline-cyan-300 [&.active]:text-cyan-300"
+      "focus-visible:outline-blue-300 [&.active]:text-blue-300"
     );
   }
 

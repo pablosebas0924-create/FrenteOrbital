@@ -42,6 +42,7 @@ import {
   type DesktopDisplaySnapshot,
 } from "./DesktopDisplay";
 import { isDesktopShell } from "./DesktopShell";
+import { applyChristmas, isChristmasSeason } from "./frente/Christmas";
 import { KeyboardLayoutController } from "./KeyboardLayout";
 import { pushMapLayerState } from "./MapLayerSettings";
 import { KEYBOARD_DETECTED_EVENT, Platform } from "./Platform";
@@ -614,6 +615,11 @@ export class UserSettingModal extends BaseModal {
       "halloween-theme",
       isHalloweenSeason() && this.userSettings.halloweenTheme(),
     );
+  }
+
+  private toggleChristmasTheme() {
+    this.userSettings.toggleChristmasTheme();
+    applyChristmas(this.userSettings.christmasTheme());
   }
 
   private togglePerformanceOverlay() {
@@ -2319,6 +2325,17 @@ export class UserSettingModal extends BaseModal {
               id="halloween-theme-toggle"
               .checked=${this.userSettings.halloweenTheme()}
               @change=${this.toggleHalloweenTheme}
+            ></setting-toggle>`
+          : null
+      }
+      ${
+        isChristmasSeason()
+          ? html`<setting-toggle
+              label="${translateText("user_setting.christmas_theme_label")}"
+              description="${translateText("user_setting.christmas_theme_desc")}"
+              id="christmas-theme-toggle"
+              .checked=${this.userSettings.christmasTheme()}
+              @change=${this.toggleChristmasTheme}
             ></setting-toggle>`
           : null
       }

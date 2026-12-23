@@ -7,7 +7,6 @@ import { ClientEnv } from "src/client/ClientEnv";
 import { getDesktopSessionState } from "./Auth";
 import { FRENTE_SELF_HOSTED } from "./components/FrenteConfig";
 import "./components/FrenteDevicePicker";
-import "./components/FrenteLogo";
 import "./components/OfIcon";
 import {
   canJoinTrustedLobby,
@@ -291,6 +290,18 @@ export function shouldBlockJoin(
 ): boolean {
   if (!joinIsGateable(lobby)) return false;
   return shouldBlockSocketSourcedAction(update, session);
+}
+
+/** One way to play, on the menu. */
+interface ModeEntry {
+  icon: OfIconName;
+  title: string;
+  desc: string;
+  cta: string;
+  onClick: () => void;
+  badge?: number;
+  /** Needs the multiplayer service. */
+  gated?: boolean;
 }
 
 @customElement("game-mode-selector")
@@ -631,7 +642,7 @@ export class GameModeSelector extends LitElement {
       ${
         canRetry
           ? html`<button
-              class="px-4 py-2 rounded-md bg-cyan-400 text-slate-950 text-sm font-bold cursor-pointer transition-colors duration-150 motion-reduce:transition-none hover:bg-cyan-300 active:bg-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-cyan-400"
+              class="px-4 py-2 rounded-md bg-blue-400 text-slate-950 text-sm font-bold cursor-pointer transition-colors duration-150 motion-reduce:transition-none hover:bg-blue-300 active:bg-blue-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-blue-400"
               ?disabled=${this.retryCoolingDown}
               @click=${this.retryLobbies}
             >
@@ -689,74 +700,84 @@ export class GameModeSelector extends LitElement {
   render() {
     const ffa = this.lobbies?.games?.["ffa"]?.[0];
     return html`
-      <div class="flex flex-col gap-4 w-full px-4 pb-4 mx-auto sm:px-0 sm:pb-0">
-        <section
-          class="relative rounded-2xl border border-white/10 bg-surface/90 p-4 sm:p-6 shadow-[0_8px_32px_rgba(0,0,0,0.35)]"
-        >
-          <!-- Below lg the top bar carries the logo. -->
-          <div class="hidden lg:flex justify-center pt-2 pb-6">
-            <frente-logo size="lg"></frente-logo>
-          </div>
-          <div class="flex items-center sm:items-end justify-between gap-4">
-            <div class="min-w-0">
-              <h2 class="text-lg sm:text-2xl font-bold text-white">
-                ${translateText("frente.how_to_play")}
-              </h2>
-              <p class="mt-1 hidden sm:block text-sm text-white/70">
-                ${translateText("frente.how_to_play_sub")}
-              </p>
-            </div>
-            <frente-device-picker
-              class="shrink-0"
-              .locked=${this.inLobby}
-            ></frente-device-picker>
-          </div>
-          <div
-            class="mt-4 sm:mt-6 grid grid-cols-1 lg:grid-cols-[2fr_3fr] lg:grid-rows-3 gap-2 sm:gap-3"
-          >
-            ${this.renderModeCard({
-              icon: "team",
-              title: translateText("frente.mode_friends"),
-              desc: translateText("frente.mode_friends_desc"),
-              cta: translateText("frente.mode_friends_cta"),
-              onClick: this.openHostLobby,
-              primary: true,
-              gated: true,
-            })}
-            ${this.renderModeCard({
-              icon: "alliance",
-              title: translateText("frente.mode_join"),
-              desc: translateText("frente.mode_join_desc"),
-              cta: translateText("frente.mode_join_cta"),
-              onClick: this.openJoinLobby,
-              badge: this.hostedLobbyCount(),
-              gated: true,
-            })}
-            ${this.renderModeCard({
-              icon: "nation",
-              title: translateText("frente.mode_solo"),
-              desc: translateText("frente.mode_solo_desc"),
-              cta: translateText("frente.mode_solo_cta"),
-              onClick: this.openSinglePlayerModal,
-            })}
-            ${this.renderModeCard({
-              icon: "info",
-              title: translateText("frente.mode_tutorial"),
-              desc: translateText("frente.mode_tutorial_desc"),
-              cta: translateText("frente.mode_tutorial_cta"),
-              onClick: this.startTutorial,
-            })}
-          </div>
+      <div class="flex flex-col gap-10 w-full px-4 pb-6 mx-auto sm:px-0">
+        <section class="flex w-full flex-col lg:max-w-[30rem]">
+          ${this.renderMainMode({
+            icon: "team",
+            title: translateText("frente.mode_friends"),
+            desc: translateText("frente.mode_friends_desc"),
+            cta: translateText("frente.mode_friends_cta"),
+            onClick: this.openHostLobby,
+            gated: true,
+          })}
+          ${this.renderMode({
+            icon: "alliance",
+            title: translateText("frente.mode_join"),
+            desc: translateText("frente.mode_join_desc"),
+            cta: translateText("frente.mode_join_cta"),
+            onClick: this.openJoinLobby,
+            badge: this.hostedLobbyCount(),
+            gated: true,
+          })}
+          ${this.renderMode({
+            icon: "nation",
+            title: translateText("frente.mode_solo"),
+            desc: translateText("frente.mode_solo_desc"),
+            cta: translateText("frente.mode_solo_cta"),
+            onClick: this.openSinglePlayerModal,
+          })}
+          ${this.renderMode({
+            icon: "info",
+            title: translateText("frente.mode_tutorial"),
+            desc: translateText("frente.mode_tutorial_desc"),
+            cta: translateText("frente.mode_tutorial_cta"),
+            onClick: this.startTutorial,
+          })}
+          <frente-device-picker
+            class="mt-1"
+            .locked=${this.inLobby}
+          ></frente-device-picker>
         </section>
 
         <section
-          class="rounded-2xl border border-white/10 bg-surface/90 p-4 sm:p-6"
+          class="flex flex-col gap-3 bg-surface/85 p-4 sm:p-6 backdrop-blur-md"
         >
-          <h3 class="text-sm font-bold uppercase tracking-wider text-amber-300">
+          <h3 class="text-lg font-bold text-white">
+            ${translateText("frente.public_title")}
+          </h3>
+          <div class="flex flex-col gap-4 sm:grid sm:grid-cols-[2fr_1fr]">
+            <div class="min-w-0 h-56 sm:h-64">
+              ${
+                ffa?.gameConfig
+                  ? this.renderLobbyCard(ffa, getGameModeLabel(ffa.gameConfig))
+                  : this.offlineForLobbies()
+                    ? this.renderLobbiesUnavailable()
+                    : html`<div
+                        class="flex items-center justify-center h-full rounded-2xl bg-surface"
+                        role="status"
+                        aria-label=${translateText("common.loading")}
+                      >
+                        <span
+                          class="size-16 rounded-full border-[6px] border-blue-500/30 border-t-blue-500 animate-spin"
+                        ></span>
+                      </div>`
+              }
+            </div>
+            <div class="flex flex-col gap-3 min-w-0">
+              ${this.renderUpcomingHeading()}
+              <p class="text-xs leading-relaxed text-white/50 px-1">
+                ${translateText("frente.public_hint")}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-surface/85 p-4 sm:p-6 backdrop-blur-md">
+          <h3 class="text-lg font-bold text-white">
             ${translateText("frente.new_title")}
           </h3>
           <div
-            class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4"
+            class="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3"
           >
             ${(
               [
@@ -806,51 +827,19 @@ export class GameModeSelector extends LitElement {
             ).map(
               ([icon, key, descKey]) =>
                 html`<div class="flex items-start gap-3">
-                  <span class="mt-0.5 text-cyan-300 shrink-0"
+                  <span class="mt-0.5 text-aquarius shrink-0"
                     ><of-icon name=${icon} size="22"></of-icon
                   ></span>
                   <span class="min-w-0">
                     <span class="block text-sm font-semibold text-white"
                       >${translateText(key)}</span
                     >
-                    <span
-                      class="mt-0.5 block text-xs leading-snug text-white/70"
+                    <span class="block text-[13px] leading-snug text-slate-300"
                       >${translateText(descKey)}</span
                     >
                   </span>
                 </div>`,
             )}
-          </div>
-        </section>
-
-        <section class="flex flex-col gap-3">
-          <h3 class="text-sm font-bold uppercase tracking-wider text-white/80">
-            ${translateText("frente.public_title")}
-          </h3>
-          <div class="flex flex-col gap-4 sm:grid sm:grid-cols-[2fr_1fr]">
-            <div class="min-w-0 h-56 sm:h-64">
-              ${
-                ffa?.gameConfig
-                  ? this.renderLobbyCard(ffa, getGameModeLabel(ffa.gameConfig))
-                  : this.offlineForLobbies()
-                    ? this.renderLobbiesUnavailable()
-                    : html`<div
-                        class="flex items-center justify-center h-full rounded-2xl bg-surface"
-                        role="status"
-                        aria-label=${translateText("common.loading")}
-                      >
-                        <span
-                          class="size-16 rounded-full border-[6px] border-cyan-400/25 border-t-cyan-400 animate-spin"
-                        ></span>
-                      </div>`
-              }
-            </div>
-            <div class="flex flex-col gap-3 min-w-0">
-              ${this.renderUpcomingHeading()}
-              <p class="text-xs leading-relaxed text-white/70">
-                ${translateText("frente.public_hint")}
-              </p>
-            </div>
           </div>
         </section>
 
@@ -866,74 +855,87 @@ export class GameModeSelector extends LitElement {
     `;
   }
 
-  private renderModeCard(card: {
-    icon: OfIconName;
-    title: string;
-    desc: string;
-    cta: string;
-    onClick: () => void;
-    /** The one that stands out, twice the size on wide screens. */
-    primary?: boolean;
-    badge?: number;
-    gated?: boolean;
-  }) {
+  /** How a mode button stands: not usable now, or refused with a reason. */
+  private modeState(gated: boolean | undefined) {
     const blocked =
-      (card.gated ?? false) &&
+      (gated ?? false) &&
       shouldBlockMultiplayerAction(
         this.desktopUpdateState,
         this.desktopSessionState,
         this.backendOutage,
       );
     const disabled = !this.inputValid || this.inLobby;
-    const primary = card.primary ?? false;
+    return {
+      disabled,
+      refused: blocked || this.inLobby,
+      look: disabled
+        ? DISABLED
+        : blocked
+          ? "opacity-50 cursor-not-allowed"
+          : "",
+    };
+  }
+
+  /** The first choice, playing with friends: the menu's one big button. */
+  private renderMainMode(mode: ModeEntry) {
+    const { disabled, refused, look } = this.modeState(mode.gated);
     return html`
       <button
-        @click=${card.onClick}
+        @click=${mode.onClick}
         ?disabled=${disabled}
-        aria-disabled=${blocked || this.inLobby}
-        class="group/mode relative flex items-center gap-4 rounded-xl border p-3 sm:p-4 text-left cursor-pointer transition duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
-          primary
-            ? "max-sm:flex-wrap lg:row-span-3 lg:flex-col lg:items-start lg:p-6 border-cyan-400/50 bg-cyan-400/10 hover:border-cyan-300 hover:bg-cyan-400/15 active:bg-cyan-400/25"
-            : "border-white/10 bg-white/5 hover:border-white/30 hover:bg-white/10 active:bg-white/15"
-        } ${
-          disabled ? DISABLED : blocked ? "opacity-50 cursor-not-allowed" : ""
-        }"
+        aria-disabled=${refused}
+        class="fo-primary fo-snowcap group/mode relative mb-2 flex items-center gap-4 rounded-lg bg-malibu-blue px-4 py-4 text-left text-white transition-colors hover:bg-bright-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${look}"
       >
-        <span
-          class="flex size-10 shrink-0 items-center justify-center rounded-lg ${
-            primary
-              ? "lg:size-14 bg-cyan-400 text-slate-950"
-              : "bg-white/10 text-cyan-300"
-          }"
-          ><of-icon name=${card.icon} size="24"></of-icon
-        ></span>
+        <of-icon name=${mode.icon} size="32" class="shrink-0"></of-icon>
         <span class="min-w-0 flex-1">
-          <span
-            class="block text-base font-bold text-white ${primary ? "lg:text-2xl" : ""}"
-            >${card.title}</span
+          <span class="block text-xl font-bold leading-tight"
+            >${mode.title}</span
           >
-          <span
-            class="mt-0.5 block text-xs sm:text-sm leading-snug text-white/70 ${primary ? "lg:mt-2" : "lg:text-xs"}"
-            >${card.desc}</span
+          <span class="mt-0.5 block text-sm leading-snug text-white/85"
+            >${mode.desc}</span
+          >
+        </span>
+        <span class="max-sm:hidden shrink-0 text-sm font-bold"
+          >${mode.cta}</span
+        >
+      </button>
+    `;
+  }
+
+  /** The other modes: a plain list under it. */
+  private renderMode(mode: ModeEntry) {
+    const { disabled, refused, look } = this.modeState(mode.gated);
+    return html`
+      <button
+        @click=${mode.onClick}
+        ?disabled=${disabled}
+        aria-disabled=${refused}
+        class="group/mode relative flex items-center gap-4 border-b border-white/15 px-4 py-3 text-left transition-colors hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-aquarius ${look}"
+      >
+        <of-icon
+          name=${mode.icon}
+          size="24"
+          class="mx-1 shrink-0 text-slate-300 group-hover/mode:text-white"
+        ></of-icon>
+        <span class="min-w-0 flex-1">
+          <span class="block text-base font-bold leading-tight text-white"
+            >${mode.title}${
+              mode.badge
+                ? html`<span
+                    class="ml-2 inline-block min-w-5 rounded-full bg-cyber-yellow px-1.5 text-center text-xs leading-5 text-slate-950"
+                    >${mode.badge}</span
+                  >`
+                : nothing
+            }</span
+          >
+          <span class="mt-0.5 block text-[13px] leading-snug text-slate-300"
+            >${mode.desc}</span
           >
         </span>
         <span
-          class="shrink-0 whitespace-nowrap text-sm font-bold ${
-            primary
-              ? "max-sm:w-full max-sm:text-center rounded-lg bg-cyan-400 px-4 py-2 text-slate-950 transition-colors duration-150 motion-reduce:transition-none group-hover/mode:bg-cyan-300 lg:w-full lg:py-3 lg:text-center lg:text-base"
-              : "text-cyan-300 group-hover/mode:text-cyan-200"
-          }"
-          ><span class=${primary ? "" : "hidden sm:inline"}>${card.cta}</span
-          ><span aria-hidden="true"> →</span></span
+          class="max-sm:hidden shrink-0 text-sm font-bold text-cyber-yellow group-hover/mode:text-white"
+          >${mode.cta}</span
         >
-        ${
-          card.badge
-            ? html`<span
-                class="absolute -top-2 -right-2 min-w-6 h-6 px-1.5 flex items-center justify-center rounded-full bg-amber-300 text-slate-950 text-xs font-bold"
-                >${card.badge}</span
-              >`
-            : nothing
-        }
       </button>
     `;
   }
@@ -1065,7 +1067,7 @@ export class GameModeSelector extends LitElement {
         <button
           @click=${this.openDetailedView}
           ?disabled=${disabled}
-          class="group/upcoming flex w-full items-center justify-between gap-2 rounded-lg border border-white/10 bg-surface/90 p-2 pl-3 cursor-pointer transition-colors duration-150 motion-reduce:transition-none hover:border-white/30 hover:bg-white/10 active:bg-white/15 focus-visible:outline-2 focus-visible:outline-cyan-300 ${
+          class="group/upcoming flex w-full items-center justify-between gap-2 rounded-lg border border-white/10 bg-surface/90 p-2 pl-3 cursor-pointer transition-colors duration-150 motion-reduce:transition-none hover:border-white/30 hover:bg-white/10 active:bg-white/15 focus-visible:outline-2 focus-visible:outline-blue-300 ${
             disabled ? DISABLED : ""
           }"
         >
@@ -1074,7 +1076,7 @@ export class GameModeSelector extends LitElement {
             >${translateText("public_lobby.upcoming")}</span
           >
           <span
-            class="flex shrink-0 items-center gap-0.5 text-xs font-bold text-cyan-300 group-hover/upcoming:text-cyan-200"
+            class="flex shrink-0 items-center gap-0.5 text-xs font-bold text-blue-300 group-hover/upcoming:text-blue-200"
           >
             ${
               count > 0

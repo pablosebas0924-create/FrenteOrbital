@@ -1595,6 +1595,42 @@ describe("UnitDisplay tiles", () => {
   });
 });
 
+describe("the build bar's groups (Frente Orbital)", () => {
+  const groups = (display: UnitDisplay) =>
+    [...display.querySelectorAll<HTMLElement>("[data-group]")].map((e) => [
+      e.dataset.unit,
+      e.dataset.group,
+    ]);
+
+  test("the first unit of each group carries its name", async () => {
+    const { display } = makeDisplay();
+    try {
+      await display.updateComplete;
+      expect(groups(display)).toEqual([
+        ["city", "frente.hud.group_economy"],
+        ["defense_post", "frente.hud.group_defense"],
+        ["warship", "frente.hud.group_forces"],
+        ["missile_silo", "frente.hud.group_strategic"],
+      ]);
+    } finally {
+      display.remove();
+    }
+  });
+
+  test("a unit the game disables hands its group's name on", async () => {
+    const { display } = makeDisplay(null, [UnitType.City]);
+    try {
+      await display.updateComplete;
+      expect(groups(display)[0]).toEqual([
+        "factory",
+        "frente.hud.group_economy",
+      ]);
+    } finally {
+      display.remove();
+    }
+  });
+});
+
 describe("why a unit cannot be built", () => {
   /** Gives my player the gold and the buildings a test asks for. */
   function own(display: UnitDisplay, gold: bigint, owned: UnitType[] = []) {

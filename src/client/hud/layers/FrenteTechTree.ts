@@ -125,7 +125,7 @@ export class FrenteTechTree extends LitElement implements Controller {
           );
     return html`
       <button
-        class="fixed left-2 top-[45%] z-[60] flex items-center gap-1 rounded-lg border border-cyan-400/40 bg-slate-900/80 px-2 py-1 text-xs font-bold text-cyan-100 shadow hover:bg-slate-800"
+        class="fixed left-2 lg:left-3 top-[45%] z-[60] flex items-center gap-1 rounded-lg hud-panel px-2.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
         title=${translateText("frente.tech.title")}
         @click=${() => (this.open = !this.open)}
       >

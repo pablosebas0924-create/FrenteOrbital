@@ -85,7 +85,14 @@ export class Cities {
     private detail: number,
   ) {
     this.program = createProgram(gl, groundVert, groundFrag, "Cities");
-    for (const k of ["uCamera", "uPxPerTile", "uNight", "uTime", "uLayer"]) {
+    for (const k of [
+      "uCamera",
+      "uPxPerTile",
+      "uNight",
+      "uTime",
+      "uLayer",
+      "uWinter",
+    ]) {
       this.u[k] = gl.getUniformLocation(this.program, k);
     }
     [this.yardVao, this.yardVbo] = this.makeVao();
@@ -409,6 +416,8 @@ export class Cities {
     pxPerTile: number,
     night: number,
     light: boolean,
+    /** The Christmas snow (0 or 1) and the map's height. */
+    winter: readonly [number, number],
   ): void {
     if (this.shown.length + this.yards.length + this.creep.length === 0) return;
     const gl = this.gl;
@@ -416,6 +425,7 @@ export class Cities {
     gl.uniformMatrix3fv(this.u.uCamera, false, camera);
     gl.uniform1f(this.u.uPxPerTile, pxPerTile);
     gl.uniform1f(this.u.uNight, night);
+    gl.uniform2f(this.u.uWinter, winter[0], winter[1]);
     gl.uniform1f(this.u.uTime, (performance.now() / 1000) % 3141.59);
     gl.enable(gl.BLEND);
     if (light) gl.blendFunc(gl.SRC_ALPHA, gl.ONE);

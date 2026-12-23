@@ -222,6 +222,8 @@ import { isReplayShellHost } from "./VersionedReplay";
 
 import "./components/DesktopNavBar";
 import "./components/Footer";
+import "./components/FrenteGlobe";
+import "./components/FrenteSnow";
 import "./components/MainLayout";
 import "./components/MobileNavBar";
 import "./components/PlayPage";
@@ -661,13 +663,6 @@ class Client {
     // Wait for components to render before setting version
     await customElements.whenDefined("mobile-nav-bar");
     await customElements.whenDefined("desktop-nav-bar");
-
-    const openFrontFont = new FontFace(
-      "OpenFront",
-      `url(${assetUrl("fonts/OpenFront.ttf")})`,
-    );
-    document.fonts.add(openFrontFont);
-    openFrontFont.load().catch(() => {});
 
     // The tagged version only, so a player's version reads the same across web
     // and Steam. The build's full identity -- the commit on an untagged build,
@@ -2848,7 +2843,25 @@ class Client {
 }
 
 // Initialize the client when the DOM is loaded
+// Frente Orbital's lettering, for the menu and the HUD (styles.css). The
+// system's own font shows until it is here.
+function loadFonts(): void {
+  for (const [file, weight] of [
+    ["overpass", "100 500"],
+    ["overpass-bold", "600 900"],
+  ]) {
+    const font = new FontFace(
+      "Frente",
+      `url(${assetUrl(`fonts/${file}.woff`)})`,
+      { weight, display: "swap" },
+    );
+    document.fonts.add(font);
+    font.load().catch(() => {});
+  }
+}
+
 const bootstrap = () => {
+  loadFonts();
   // First, so the error hooks are in place for everything below. No-op
   // without a collector URL (see Telemetry.ts); never awaited.
   void initTelemetry();

@@ -62,7 +62,7 @@ interface BuildNeeds {
 // 648px tall they stay 48px; under 556px the column scrolls. Without a
 // mouse each column is 30px wide, for its 24px icons.
 const TILE =
-  "relative flex w-full items-center justify-center rounded-sm border px-0.5 text-white cursor-pointer transition-colors h-7.5 lg:min-w-11 side-bar:h-[clamp(2.25rem,calc((100dvh/var(--hud-zoom,1)-14.5rem)/9),3rem)] side-bar:min-w-6.5";
+  "relative flex w-full items-center justify-center rounded-sm border px-0.5 text-white cursor-pointer transition-colors h-7.5 lg:h-9 lg:min-w-11 side-bar:h-[clamp(2.25rem,calc((100dvh/var(--hud-zoom,1)-14.5rem)/9),3rem)] side-bar:min-w-6.5";
 // The armed unit (picked, waiting for a spot on the map) is filled blue.
 const TILE_SELECTION = {
   idle: "border-white/15 pointer-fine:hover:bg-white/10 active:bg-white/15",
@@ -149,6 +149,42 @@ const HOTKEY_LOCKED = "side-bar:[@container(height<46px)]:hidden";
 const COUNT =
   "hidden lg:block col-start-2 row-start-2 justify-self-start text-xs leading-none tabular-nums hud-caps";
 const COUNT_EMPTY = "text-white/45";
+
+/** The build bar's groups, in the order its units are drawn. */
+const BUILD_GROUPS: readonly (readonly [
+  string,
+  readonly PlayerBuildableUnitType[],
+])[] = [
+  [
+    "frente.hud.group_economy",
+    [UnitType.City, UnitType.Factory, UnitType.Port, UnitType.Airport],
+  ],
+  [
+    "frente.hud.group_defense",
+    [UnitType.DefensePost, UnitType.SAMLauncher, UnitType.PulseShield],
+  ],
+  [
+    "frente.hud.group_forces",
+    [
+      UnitType.Warship,
+      UnitType.MilitaryBase,
+      UnitType.Fighter,
+      UnitType.Submarine,
+      UnitType.AircraftCarrier,
+    ],
+  ],
+  [
+    "frente.hud.group_strategic",
+    [
+      UnitType.MissileSilo,
+      UnitType.AtomBomb,
+      UnitType.HydrogenBomb,
+      UnitType.MIRV,
+      UnitType.Railgun,
+      UnitType.RailgunShot,
+    ],
+  ],
+];
 
 /** How long a build button has to be held before it shows its details (cost etc.) */
 const PEEK_HOLD_MS = 450;
@@ -743,6 +779,20 @@ export class UnitDisplay extends LitElement implements Controller {
     });
   }
 
+  /**
+   * The name of the group a unit opens in the build bar, or nothing: the bar
+   * is in four groups (styles/frente/theme.css draws the names and gaps from
+   * lg up). A unit the game disables hands it on to the next one.
+   */
+  private groupOpenedBy(unitType: PlayerBuildableUnitType): string | null {
+    for (const [key, units] of BUILD_GROUPS) {
+      if (units.find((u) => this.isUnitDisplayed(u)) === unitType) {
+        return translateText(key);
+      }
+    }
+    return null;
+  }
+
   private isUnitDisplayed(unitType: PlayerBuildableUnitType): boolean {
     return (
       !this.game.config().isUnitDisabled(unitType) &&
@@ -1057,6 +1107,7 @@ export class UnitDisplay extends LitElement implements Controller {
       <div
         class="flex flex-col items-center relative"
         data-unit=${structureKey}
+        data-group=${this.groupOpenedBy(unitType) ?? nothing}
         @mouseenter=${(event: MouseEvent) => {
           const item = event.currentTarget as HTMLElement;
           this._hoveredUnitTooltip = {

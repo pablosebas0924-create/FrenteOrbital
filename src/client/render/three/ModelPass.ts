@@ -81,6 +81,8 @@ interface Batch {
   paint: WebGLBuffer;
   vertices: number;
   height: number;
+  /** Stands on the ground, where snow gathers on it. */
+  ground: boolean;
   list: ModelInstance[];
   first: number;
 }
@@ -107,7 +109,7 @@ export class ModelPass {
       shadowFrag,
       "ModelPass.shadow",
     );
-    for (const k of ["uViewProj", "uEye", "uTime"]) {
+    for (const k of ["uViewProj", "uEye", "uTime", "uWinter"]) {
       this.u[k] = gl.getUniformLocation(this.program, k);
     }
     this.uShadowViewProj = gl.getUniformLocation(
@@ -156,6 +158,7 @@ export class ModelPass {
       paint,
       vertices: mesh.vertices,
       height: mesh.height,
+      ground: model in BUILDING_MODELS || model in STRUCTURE_MODELS,
       list: [],
       first: 0,
     };
@@ -230,8 +233,12 @@ export class ModelPass {
   }
 
   /** Runs of a batch's instances that pass a test, as few calls as possible. */
-  private runs(want: (m: ModelInstance) => boolean): void {
+  private runs(
+    want: (m: ModelInstance) => boolean,
+    before?: (b: Batch) => void,
+  ): void {
     for (const b of this.batches.values()) {
+      if (b.list.length > 0) before?.(b);
       let from = -1;
       for (let i = 0; i <= b.list.length; i++) {
         const ok = i < b.list.length && want(b.list[i]);
@@ -258,6 +265,8 @@ export class ModelPass {
     time: number,
     light: Light,
     ghosts: boolean,
+    /** The Christmas snow (0 or 1) and the map's height. */
+    winter: readonly [number, number],
   ): void {
     const gl = this.gl;
     gl.useProgram(this.program);
@@ -265,7 +274,10 @@ export class ModelPass {
     gl.uniformMatrix4fv(this.u.uViewProj, false, viewProj);
     gl.uniform3f(this.u.uEye, eye[0], eye[1], eye[2]);
     gl.uniform1f(this.u.uTime, time);
-    this.runs((m) => (m.alpha ?? 1) < 1 === ghosts);
+    this.runs(
+      (m) => (m.alpha ?? 1) < 1 === ghosts,
+      (b) => gl.uniform2f(this.u.uWinter, b.ground ? winter[0] : 0, winter[1]),
+    );
   }
 
   dispose(): void {

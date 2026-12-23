@@ -30,6 +30,8 @@ export interface GroundFrame {
   time: number;
   planet: Planet;
   night: number;
+  /** The Christmas edition: the north lies under snow. */
+  winter: boolean;
 }
 
 /** Inverse of a column-major mat3. */
@@ -181,6 +183,7 @@ export class GroundPass {
     gl.uniform1f(this.loc(p, "uPeak"), this.field.max);
     gl.uniform1f(this.loc(p, "uMotion"), this.motion ? 1 : 0);
     gl.uniform1i(this.loc(p, "uPlanet"), PLANETS[f.planet]);
+    gl.uniform2f(this.loc(p, "uWinter"), f.winter ? 1 : 0, this.mapH);
     gl.uniform3f(this.loc(p, "uEye"), f.eye[0], f.eye[1], f.eye[2]);
     gl.uniform3f(this.loc(p, "uSunDir"), SUN[0], SUN[1], SUN[2]);
     gl.disable(gl.BLEND);
